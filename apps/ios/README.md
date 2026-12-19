@@ -12,6 +12,7 @@ On the Mac that has Xcode (cMBP), from this folder:
 ./run.sh large      # iPhone 18 Pro Max
 ./run.sh standard -leftHand YES   # words after the size go to the app as launch arguments
 ./run.sh test       # unit tests
+./run.sh uitest     # UI tests
 ```
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.

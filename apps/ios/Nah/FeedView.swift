@@ -28,11 +28,13 @@ struct FeedView: View {
                 header
                 Rectangle().fill(.surface4).frame(height: 1)
                 feed.overlay(alignment: .leading) {
-                    if !reduced {
+                    if !reduced && !plusOpen {
                         TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling).frame(width: 64)
                     }
                 }
             }
+            .blur(radius: plusOpen ? 12 : 0)
+            .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand)
         }
     }

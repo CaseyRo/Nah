@@ -1,20 +1,159 @@
 import SwiftUI
 
-/// Overlaid above everything, in a bottom corner. Only the disc so far; the bloom comes later.
+enum MomentKind: CaseIterable, Identifiable {
+    case text, voice, photo, music
+    var id: Self { self }
+    var name: String {
+        switch self { case .text: "Text"; case .voice: "Voice"; case .photo: "Photo"; case .music: "Music" }
+    }
+    var symbol: String {
+        switch self { case .text: "text.alignleft"; case .voice: "mic"; case .photo: "camera"; case .music: "music.note" }
+    }
+    var slot: Int { Self.allCases.firstIndex(of: self)! }  // 0, 30, 60, 90 degrees from straight out
+}
+
+/// Pomegranate Hover and a slight shrink while pressed, 150ms ease-out, no haptic.
+private struct DiscStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 56, height: 56)
+            .background(configuration.isPressed ? Color.pomegranateHover : Color.pomegranate, in: .circle)
+            .shadow(color: Color.pomegranate.opacity(0.15), radius: 6, y: 4)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// Overlaid above everything, in a bottom corner: the + and the four moment types that bloom from it.
 struct PlusMenu: View {
     @Binding var isOpen: Bool
     let leftHand: Bool
+    @State private var chosen: MomentKind?
+    @State private var landed = 0
+    @Environment(\.accessibilityReduceMotion) private var systemReduce
+    @AccessibilityFocusState private var focus: MomentKind?
+    @AccessibilityFocusState private var plusFocused: Bool
+
+    #if DEBUG
+    private let reduce = UserDefaults.standard.bool(forKey: "reduceMotionDemo")
+    #else
+    private let reduce = false
+    #endif
+    private var noMotion: Bool { reduce || systemReduce }
+    private var raised: Bool { isOpen || chosen != nil }  // the + stays a close mark and the dim stays while the sheet is up
 
     var body: some View {
-        ZStack {
-            Color.pomegranate
-            Capsule().fill(Color.onPomegranate).frame(width: 24, height: 2.5)
-            Capsule().fill(Color.onPomegranate).frame(width: 2.5, height: 24)
+        ZStack(alignment: leftHand ? .bottomLeading : .bottomTrailing) {
+            Color.ink.opacity(raised ? 0.6 : 0).ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { close() }
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(true)
+                .animation(noMotion ? nil : .easeOut(duration: 0.25), value: raised)
+            ZStack {
+                ForEach(MomentKind.allCases) { item($0) }
+                Button { isOpen ? close() : open() } label: {
+                    ZStack {
+                        Capsule().fill(Color.onPomegranate).frame(width: 24, height: 2.5)
+                        Capsule().fill(Color.onPomegranate).frame(width: 2.5, height: 24)
+                    }
+                    .rotationEffect(.degrees(raised ? 45 : 0))
+                    .animation(noMotion ? nil : .easeOut(duration: 0.25), value: raised)
+                }
+                .buttonStyle(DiscStyle())
+                .accessibilityLabel("New moment")
+                .accessibilityValue(isOpen ? "open" : "closed")
+                .accessibilityIdentifier("plus")
+                .accessibilityFocused($plusFocused)
+            }
+            .padding(24)
         }
-        .frame(width: 56, height: 56)
-        .clipShape(.circle)
-        .shadow(color: Color.pomegranate.opacity(0.15), radius: 6, y: 4)
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: leftHand ? .bottomLeading : .bottomTrailing)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityAddTraits(isOpen ? .isModal : [])
+        .accessibilityAction(.escape) { if isOpen { close() } }
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
+        .sheet(item: $chosen) { kind in
+            Text(kind.name).font(.bodyLine).foregroundStyle(.text2)
+                .accessibilityIdentifier("sheet.title")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .presentationDetents([.height(180)])
+                .presentationCornerRadius(12)
+                .presentationDragIndicator(.visible)
+                .presentationBackground(.surface1)
+                .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when the sheet lands
+        }
+        #if DEBUG
+        .task { await demo() }
+        #endif
     }
+
+    private func open() {
+        isOpen = true
+        focus = .text
+    }
+
+    private func close() {
+        isOpen = false
+        plusFocused = true
+    }
+
+    private func item(_ kind: MomentKind) -> some View {
+        let out = isOpen || chosen == kind
+        let angle = Double(kind.slot) * 30 * .pi / 180
+        let dx = (leftHand ? 1 : -1) * 120 * cos(angle), dy = -120 * sin(angle)
+        let delay = 0.03 * Double(kind.slot)
+        // Out: the bloom spring, one after another. Back: the settle spring, or 200ms when another item was chosen.
+        let move: Animation? = noMotion ? nil : out ? .spring(response: 0.4, dampingFraction: 0.8).delay(delay)
+            : chosen != nil ? .easeOut(duration: 0.2) : .spring(response: 0.25, dampingFraction: 1)
+        return Button { choose(kind) } label: {
+            SwiftUI.Circle().fill(.surface1).overlay { SwiftUI.Circle().stroke(.surface4, lineWidth: 1) }
+                .overlay { Image(systemName: kind.symbol).font(.system(size: 22)).foregroundStyle(.text1) }
+                .frame(width: 48, height: 48)
+                .scaleEffect(chosen == kind ? 1.1 : 1)
+                .frame(width: 56, height: 56)
+                .overlay(alignment: kind == .music ? .top : leftHand ? .trailing : .leading) { label(kind, out: out, delay: delay) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .offset(x: out ? dx : 0, y: out ? dy : 0)
+        .opacity(out ? 1 : 0)
+        .animation(move, value: out)
+        .animation(noMotion ? nil : .easeOut(duration: 0.2), value: chosen)
+        .allowsHitTesting(isOpen)
+        .accessibilityHidden(!isOpen)
+        .accessibilityLabel(kind.name)
+        .accessibilityIdentifier("plus.\(kind.name.lowercased())")
+        .accessibilityFocused($focus, equals: kind)
+    }
+
+    private func label(_ kind: MomentKind, out: Bool, delay: Double) -> some View {
+        Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
+            .padding(kind == .music ? .vertical : .horizontal, 6)
+            .contentShape(Rectangle())
+            .alignmentGuide(kind == .music ? .top : leftHand ? .trailing : .leading) { d in
+                kind == .music ? d[.bottom] : leftHand ? d[.leading] : d[.trailing]
+            }
+            .opacity(out ? 1 : 0)
+            // Fades in over the last 100ms of the bloom.
+            .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
+            .accessibilityHidden(true)
+    }
+
+    private func choose(_ kind: MomentKind) {
+        isOpen = false
+        chosen = kind
+    }
+
+    #if DEBUG
+    /// `-demoPlus YES`: open, hold, close, open, choose Voice, dismiss, for recordings.
+    private func demo() async {
+        guard UserDefaults.standard.bool(forKey: "demoPlus") else { return }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await wait(1.5); open()
+        await wait(2); close()
+        await wait(1.5); open()
+        await wait(1.5); choose(.voice)
+        await wait(3); chosen = nil
+    }
+    #endif
 }
