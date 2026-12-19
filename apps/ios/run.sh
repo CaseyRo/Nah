@@ -23,14 +23,15 @@ fi
 xcodegen generate --quiet
 if [ "$size" = test ] || [ "$size" = uitest ]; then
   xcrun simctl bootstatus "$udid" -b >/dev/null
-  xcodebuild test -quiet -project Nah.xcodeproj -scheme Nah -destination "id=$udid" \
-    -derivedDataPath build -only-testing:$([ "$size" = test ] && echo NahTests || echo NahUITests)
-  exit
+  rc=0
+  xcodebuild test -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build \
+    -only-testing:$([ "$size" = test ] && echo NahTests || echo NahUITests) > build/test.log 2>&1 || rc=$?
+  grep -E "Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" build/test.log || true
+  exit $rc
 fi
 
-# A generic destination: Xcode's own device lookup fails when its CoreSimulator component is out of date.
-xcodebuild build -quiet -project Nah.xcodeproj -scheme Nah -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build
 xcrun simctl bootstatus "$udid" -b >/dev/null
+xcodebuild build -quiet -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build
 xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Nah.app
 xcrun simctl launch --terminate-running-process "$udid" berlin.casey.nah "$@"
 echo "Running on $name ($udid)"
