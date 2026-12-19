@@ -25,6 +25,8 @@ extension ShapeStyle where Self == Color {
     nonisolated static var pomegranateTint: Color { Color(rgb(0xFFD9D4)) }
     /// Text 1 in both modes, for text on a pomegranate tone.
     nonisolated static var ink: Color { Color(rgb(0x1A1A1A)) }
+    /// The Clock shadow: 10% black in light mode, none in dark (the stroke is the edge).
+    nonisolated static var clockShadow: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(white: 0, alpha: 0.10) }) }
     /// The glyph on the + (white on pomegranate).
     nonisolated static var onPomegranate: Color { Color(rgb(0xFFFFFF)) }
 }

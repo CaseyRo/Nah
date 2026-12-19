@@ -30,6 +30,8 @@ private struct MomentText: View {
 struct MomentRow: View {
     let moment: Moment
     let isMine: Bool
+    /// Reduce Motion: this is the lane label nearest the feed's middle.
+    var emphasis = false
     @Binding var labelY: CGFloat
 
     var body: some View {
@@ -37,7 +39,17 @@ struct MomentRow: View {
             Text(clock24(moment.at))
                 .font(.nahCaption).foregroundStyle(.text2)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .frame(width: 52, alignment: .trailing).padding(.trailing, 12)
+                .opacity(emphasis ? 0 : 1)
+                .frame(width: 52, alignment: .trailing)
+                .overlay(alignment: .topTrailing) {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
+                        Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2).multilineTextAlignment(.trailing)
+                    }
+                    .fixedSize(horizontal: false, vertical: true).opacity(emphasis ? 1 : 0)
+                }
+                .animation(.easeInOut(duration: 0.15), value: emphasis)
+                .padding(.trailing, 12)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
             content.padding(.leading, 17)  // 1pt rail + 16pt
         }

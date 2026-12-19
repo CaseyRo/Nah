@@ -1,13 +1,86 @@
 import SwiftUI
 
-struct ClockLabel: Identifiable {
+nonisolated struct ClockLabel: Identifiable {
     let id: Int
     /// Vertical centre of the moment's time label, in scroll-content coordinates.
     let y: CGFloat
     let time: Date
 }
 
-/// Overlaid on the feed's lane area, not inside the scroll content. Drawn in a later stage.
+nonisolated struct ClockReading: Equatable {
+    /// The time the hands show.
+    let time: Date
+    /// How far the second hand has turned, 0...1.
+    let turn: Double
+    /// The moment whose day the date line shows.
+    let day: Date
+}
+
+/// The hands between two moments `a` (newer) and `b` (older), a fraction `f` of the way down.
+nonisolated func clockStep(from a: Date, to b: Date, f: Double) -> ClockReading {
+    let gap = a.timeIntervalSince(b), half = 12.0 * 3600
+    if gap <= half {
+        let t = a.addingTimeInterval(-f * gap)
+        return ClockReading(time: t, turn: f, day: t)
+    }
+    // Over twelve hours the hands go about once round and still land on b's time of day.
+    var g = gap.truncatingRemainder(dividingBy: half)
+    if g < half / 2 { g += half }
+    return ClockReading(time: a.addingTimeInterval(-f * g), turn: f, day: f < 0.5 ? a : b)
+}
+
+/// `labels` run top to bottom (newest first). Rows the lazy feed has not drawn are simply absent.
+nonisolated func clockReading(labels: [ClockLabel], middleY: CGFloat) -> ClockReading? {
+    guard let first = labels.first, let last = labels.last else { return nil }
+    if middleY <= first.y { return ClockReading(time: first.time, turn: 0, day: first.time) }
+    if middleY >= last.y { return ClockReading(time: last.time, turn: 0, day: last.time) }
+    let i = labels.indices.dropLast().last { labels[$0].y <= middleY }!
+    let (a, b) = (labels[i], labels[i + 1])
+    return clockStep(from: a.time, to: b.time, f: Double((middleY - a.y) / (b.y - a.y)))
+}
+
+nonisolated func nearestLabelID(labels: [ClockLabel], middleY: CGFloat) -> Int? {
+    labels.min { abs($0.y - middleY) < abs($1.y - middleY) }?.id
+}
+
+/// "Sat 13 Sep"
+func clockDate(_ d: Date) -> String {
+    d.formatted(Date.VerbatimFormatStyle(
+        format: "\(weekday: .abbreviated) \(day: .defaultDigits) \(month: .abbreviated)",
+        locale: Locale(identifier: "en_US"), timeZone: .current, calendar: .current))
+}
+
+private struct ClockFace: View {
+    let time: Date
+    let turn: Double
+
+    var body: some View {
+        ZStack {
+            SwiftUI.Circle().fill(.surface1).shadow(color: .clockShadow, radius: 6, x: 0, y: 4)
+            Canvas { c, _ in
+                let mid = CGPoint(x: 24, y: 24)
+                c.stroke(Path(ellipseIn: CGRect(x: 0.5, y: 0.5, width: 47, height: 47)), with: .color(.surface4), lineWidth: 1)
+                func spoke(_ angle: Double, from r0: CGFloat, to r1: CGFloat) -> Path {
+                    var p = Path()
+                    p.move(to: CGPoint(x: mid.x + r0 * sin(angle), y: mid.y - r0 * cos(angle)))
+                    p.addLine(to: CGPoint(x: mid.x + r1 * sin(angle), y: mid.y - r1 * cos(angle)))
+                    return p
+                }
+                let round = { (w: CGFloat) in StrokeStyle(lineWidth: w, lineCap: .round) }
+                for k in 0..<4 { c.stroke(spoke(Double(k) * .pi / 2, from: 19, to: 21.5), with: .color(.text4), style: round(1.5)) }
+                let t = Calendar.current.dateComponents([.hour, .minute, .second], from: time)
+                let sec = Double((t.hour ?? 0) % 12 * 3600 + (t.minute ?? 0) * 60 + (t.second ?? 0))
+                c.stroke(spoke(sec / 43200 * 2 * .pi, from: 0, to: 11), with: .color(.text1), style: round(3))
+                c.stroke(spoke(sec.truncatingRemainder(dividingBy: 3600) / 3600 * 2 * .pi, from: 0, to: 16), with: .color(.text1), style: round(1.5))
+                c.stroke(spoke(turn * 2 * .pi, from: -4, to: 18), with: .color(.pomegranate), style: round(1.25))
+                c.fill(Path(ellipseIn: CGRect(x: 24 - 1.75, y: 24 - 1.75, width: 3.5, height: 3.5)), with: .color(.pomegranate))
+            }
+        }
+        .frame(width: 48, height: 48)
+    }
+}
+
+/// Overlaid on the feed's lane area, not inside the scroll content.
 struct TimelineClockLayer: View {
     let labels: [ClockLabel]
     /// Midpoint of the feed's visible area, in scroll-content coordinates.
@@ -15,5 +88,37 @@ struct TimelineClockLayer: View {
     /// True while the scroll view is not idle.
     let scrolling: Bool
 
-    var body: some View { EmptyView() }
+    @State private var shown = false
+    @State private var hide: Task<Void, Never>?
+
+    var body: some View {
+        let reading = clockReading(labels: labels, middleY: middleY)
+        GeometryReader { g in
+            // The visible area's midpoint: the layer's own centre sits half the bottom inset too low.
+            let mid = (g.size.height + g.safeAreaInsets.top - g.safeAreaInsets.bottom) / 2
+            if let reading {
+                ClockFace(time: reading.time, turn: reading.turn).position(x: 32, y: mid)
+                Text(clockDate(reading.day))
+                    .font(.caption.weight(.medium)).foregroundStyle(.text2)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: clockDate(reading.day))
+                    .frame(width: 64).position(x: 32, y: mid + 24 + 4 + 8)
+            }
+        }
+        .opacity(shown ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: scrolling) { _, now in
+            hide?.cancel()
+            if now {
+                withAnimation(.easeOut(duration: 0.15)) { shown = true }
+            } else {
+                hide = Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeOut(duration: 0.25)) { shown = false }
+                }
+            }
+        }
+    }
 }
