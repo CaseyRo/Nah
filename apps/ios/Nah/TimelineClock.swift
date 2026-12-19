@@ -69,7 +69,8 @@ private struct ClockFace: View {
                 let round = { (w: CGFloat) in StrokeStyle(lineWidth: w, lineCap: .round) }
                 for k in 0..<4 { c.stroke(spoke(Double(k) * .pi / 2, from: 19, to: 21.5), with: .color(.text4), style: round(1.5)) }
                 let t = Calendar.current.dateComponents([.hour, .minute, .second], from: time)
-                let sec = Double((t.hour ?? 0) % 12 * 3600 + (t.minute ?? 0) * 60 + (t.second ?? 0))
+                let h = Double((t.hour ?? 0) % 12), m = Double(t.minute ?? 0), s = Double(t.second ?? 0)
+                let sec: Double = h * 3600 + m * 60 + s
                 c.stroke(spoke(sec / 43200 * 2 * .pi, from: 0, to: 11), with: .color(.text1), style: round(3))
                 c.stroke(spoke(sec.truncatingRemainder(dividingBy: 3600) / 3600 * 2 * .pi, from: 0, to: 16), with: .color(.text1), style: round(1.5))
                 c.stroke(spoke(turn * 2 * .pi, from: -4, to: 18), with: .color(.pomegranate), style: round(1.25))
