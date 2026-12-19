@@ -2,7 +2,7 @@
 
 ## 1. Ground
 
-- [ ] 1.1 Add a dated note to ADR-0001 and update the Platform line in `PRODUCT.md`, then recompile the wiki; verify `docs/wiki/topics/mobile.md` names the native app and markdownlint passes
+- [x] 1.1 Add a dated note to ADR-0001 and update the Platform line in `PRODUCT.md`, then recompile the wiki; verify `docs/wiki/topics/mobile.md` names the native app and markdownlint passes
 - [x] 1.2 Scaffold `apps/ios` (`project.yml`, app entry, `.gitignore` for the generated project); verify `xcodegen generate` succeeds on cMBP
 - [x] 1.3 Clone the repo on cMBP, add a worktree for this branch, and add `apps/ios/run.sh` that builds, installs and launches on this change's own simulators; verify the app opens on an empty Surface 2 ground and a screenshot lands in `~/Desktop`
 

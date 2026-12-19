@@ -6,6 +6,7 @@ The structure and conventions of this wiki. It was generated on the first compil
 
 - `server`: the Go server in `apps/server`.
 - `mobile`: the Flutter app in `apps/mobile`.
+- `ios`: the native SwiftUI prototype in `apps/ios`.
 - `spike`: the measurement harness in `spike`.
 - `delivery`: hooks, workflows, the container image and the toolchain pin.
 
@@ -42,3 +43,4 @@ Concept pages use Pattern, Instances, What This Means and Sources, with front ma
 ## Evolution log
 
 - 2026-09-14: initial schema from four topics and two concepts. `quickstart.md` replaces the compiler's `INDEX.md` and `CONTEXT.md`, and Running It replaces its `API Surface` and `Data` sections, to follow the repository's wiki doctrine.
+- 2026-12-19: added the `ios` topic, one page per part, for the native SwiftUI prototype in `apps/ios`.
