@@ -28,7 +28,8 @@ if [ "$size" = test ]; then
   exit
 fi
 
-xcodebuild build -quiet -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build
+# A generic destination: Xcode's own device lookup fails when its CoreSimulator component is out of date.
+xcodebuild build -quiet -project Nah.xcodeproj -scheme Nah -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Nah.app
 xcrun simctl launch --terminate-running-process "$udid" berlin.casey.nah "$@"
