@@ -8,6 +8,8 @@ product
 
 Native app for iOS and Android, built with Flutter. Design in the platform's conventions: the app should feel native on each, not translated.
 
+Since 2026-12-19 the interface is prototyped first as a native SwiftUI app for iPhone, in `apps/ios`, on mocked data ([CDI-2444](https://linear.app/cdit/issue/CDI-2444)); the Flutter app in `apps/mobile` is the M1 walking skeleton. See the note on [ADR-0001](docs/decisions/0001-flutter-over-pwa.md).
+
 ## Users
 
 Adults who've outgrown algorithmic social media and miss what Path felt like in 2012. Mostly iPhone-leaning, design-literate, privacy-aware. They have between 30 and 150 people they actually care about, and no good place to share the ordinary moments of life with that specific circle.

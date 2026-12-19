@@ -10,6 +10,8 @@ date: 2026-04-26
 
 Accepted (2026-04-26). Repo materially pivoted 2026-05-19. See also the [Flutter decision blog post]({{ '/2026/05/19/the-flutter-decision/' | relative_url }}).
 
+**Amended 2026-12-19.** The interface is now being built first as a native SwiftUI app for iPhone, in `apps/ios` ([CDI-2444](https://linear.app/cdit/issue/CDI-2444)), with every person and moment mocked. Casey chose this having built several native iOS apps since this record, to feel the feed, the clock and the + on a phone before an MVP is built on them. The Flutter app in `apps/mobile` stays as the M1 walking skeleton and is not extended. This does not yet replace Flutter: whether the MVP is native, and what that means for Android, is decided once the prototype has been used. The detail is in the `cdi-2444-native-ios-interface-prototype` OpenSpec change.
+
 ## Context
 
 The original Nah? framing was SvelteKit + Mastodon, shipped as a PWA. That choice was made in early 2026 when the question "Native vs Flutter vs PWA" (CDI-775 on Linear) was still open. PWA was picked as the act-small default.

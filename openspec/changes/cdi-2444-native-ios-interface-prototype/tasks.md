@@ -1,0 +1,52 @@
+# Tasks
+
+## 1. Ground
+
+- [ ] 1.1 Add a dated note to ADR-0001 and update the Platform line in `PRODUCT.md`, then recompile the wiki; verify `docs/wiki/topics/mobile.md` names the native app and markdownlint passes
+- [ ] 1.2 Scaffold `apps/ios` (`project.yml`, app entry, `.gitignore` for the generated project); verify `xcodegen generate` succeeds on cMBP
+- [ ] 1.3 Clone the repo on cMBP, add a worktree for this branch, and add `apps/ios/run.sh` that builds, installs and launches on this change's own simulators; verify the app opens on an empty Surface 2 ground and a screenshot lands in `~/Desktop`
+
+## 2. Design values
+
+- [ ] 2.1 Add the colours, type styles and spacing from `DESIGN.md` in one file, light and dark; verify no view file contains a literal colour (grep)
+- [ ] 2.2 Bundle Nunito with its licence; verify the wordmark renders in Nunito in a simulator screenshot
+
+## 3. The mocked circle
+
+- [ ] 3.1 Add `Person`, `Moment` and the mocked circle: all four types across several days, one of the reader's own with reactions, a long text with a title, a deleted moment, a gap over twelve hours; verify a unit test finds every type and newest-first order
+
+## 4. The feed
+
+- [ ] 4.1 Build the header (three faces, wordmark, own avatar, hairline) and the two lanes with the rail; verify against `.impeccable/review/phone-light.png`
+- [ ] 4.2 Build the four moment treatments, the own-moment reaction foot, the deleted marker and the end of the feed; verify screenshots in light and dark
+- [ ] 4.3 Check the feed on the smallest, standard and largest simulator and at the largest standard text size; verify nothing is cut off or overlaps the + (the `ios-app` layout scenarios)
+
+## 5. The clock
+
+- [ ] 5.1 Write the reading function (time at the middle line, second-hand turn, date, the long-gap rule); verify unit tests for on-a-label, between two moments, across midnight and across a gap over twelve hours
+- [ ] 5.2 Draw the face to board 04 and place it in the lane; fade in on scroll start, out two seconds after rest, never on a still feed; verify with a simulator recording
+- [ ] 5.3 Reduce Motion: no face, the nearest lane label emphasised with the date under it; verify a screenshot with Reduce Motion on
+
+## 6. The +
+
+- [ ] 6.1 Build the disc: size, place, shadow, pressed state; verify against board 01
+- [ ] 6.2 Build the bloom: rotation to a close mark, four items on the arc with stagger and the bloom spring, labels, dim and blur, the feed held still and the clock hidden while open; verify with a recording against board 02
+- [ ] 6.3 Choosing an item opens a sheet naming the type; the close mark, the dim and a swipe close without starting anything; verify a UI test opens the +, finds four items, chooses one and closes
+- [ ] 6.4 Left-hand placement, VoiceOver labels and states, Reduce Motion; verify the UI test's accessibility audit passes
+
+## 7. On Casey's phone
+
+- [ ] 7.1 Add signing settings and a stand-in app icon; verify a Release archive for a generic iOS device builds on cMBP
+- [ ] 7.2 Add `apps/ios/testflight.sh` after Hauswetter's recipe and upload the first build; verify the build shows in TestFlight for `berlin.casey.nah`
+
+## 8. Feel round
+
+- [ ] 8.1 Put a recording and screenshots of the first slice on `~/Desktop`, on the simulator and in TestFlight; verify Casey's notes are recorded as new tasks in this file
+
+## Later slices
+
+These join this file as task groups when their turn comes: focus, the composer, reacting, pull to refresh, your circle, a person's page, the first run.
+
+## Workflow follow-up
+
+- Archive the change when Casey accepts the prototype as the base for the MVP; CDI-2444 moves to In Review then.

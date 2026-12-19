@@ -1,0 +1,26 @@
+import Foundation
+import Testing
+@testable import Nah
+
+struct CircleTests {
+    // Before and after 22:00, so both anchors of day 0 are covered.
+    @Test(arguments: [10, 23])
+    func mockedCircle(hour: Int) {
+        let now = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)!
+        let moments = Circle.mocked(now: now).moments
+        var kinds = Set<String>()
+        for m in moments {
+            switch m.body {
+            case .text: kinds.insert("text")
+            case .photo: kinds.insert("photo")
+            case .voice: kinds.insert("voice")
+            case .music: kinds.insert("music")
+            case .deleted: kinds.insert("deleted")
+            }
+        }
+        #expect(kinds.count == 5)
+        #expect(zip(moments, moments.dropFirst()).allSatisfy { $0.at > $1.at })
+        #expect(moments.allSatisfy { $0.at <= now })
+        #expect(zip(moments, moments.dropFirst()).contains { $0.at.timeIntervalSince($1.at) > 12 * 3600 })
+    }
+}

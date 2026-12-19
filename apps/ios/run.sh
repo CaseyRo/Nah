@@ -1,0 +1,35 @@
+#!/bin/sh
+# Runs ON cmbp, from the worktree. ./run.sh [standard|small|large|test] [launch arguments...]
+# Uses only its own simulators ("Nah standard", "Nah small", "Nah large"); never touches another one.
+set -eu
+cd "$(dirname "$0")"
+export PATH="/opt/homebrew/bin:$PATH"
+
+size=${1:-standard}
+[ $# -gt 0 ] && shift
+case $size in
+  standard|test) type=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro; name="Nah standard" ;;
+  small) type=com.apple.CoreSimulator.SimDeviceType.iPhone-17e; name="Nah small" ;;
+  large) type=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max; name="Nah large" ;;
+  *) echo "usage: ./run.sh [standard|small|large|test] [launch arguments]" >&2; exit 2 ;;
+esac
+
+udid=$(xcrun simctl list devices | sed -n "s/^ *$name (\([0-9A-F-]*\)).*/\1/p" | head -1)
+if [ -z "$udid" ]; then
+  runtime=$(xcrun simctl list runtimes | awk '$NF ~ /SimRuntime\.iOS-27-[0-9]+$/ {print $NF}' | tail -1)
+  udid=$(xcrun simctl create "$name" "$type" "$runtime")
+fi
+
+xcodegen generate --quiet
+if [ "$size" = test ]; then
+  xcrun simctl bootstatus "$udid" -b >/dev/null
+  xcodebuild test -quiet -project Nah.xcodeproj -scheme Nah -destination "id=$udid" \
+    -derivedDataPath build -only-testing:NahTests
+  exit
+fi
+
+xcodebuild build -quiet -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build
+xcrun simctl bootstatus "$udid" -b >/dev/null
+xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Nah.app
+xcrun simctl launch --terminate-running-process "$udid" berlin.casey.nah "$@"
+echo "Running on $name ($udid)"

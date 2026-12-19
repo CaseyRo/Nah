@@ -1,0 +1,52 @@
+name: Nah
+options:
+  bundleIdPrefix: berlin.casey
+  deploymentTarget: { iOS: "27.0" }
+settings:
+  base:
+    DEVELOPMENT_TEAM: NNG4K76GR2
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  Nah:
+    type: application
+    platform: iOS
+    sources:
+      - Nah
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: berlin.casey.nah
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: "Nah?"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+  NahTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [NahTests]
+    dependencies:
+      - target: Nah
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: berlin.casey.nah.tests
+  NahUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [NahUITests]
+    dependencies:
+      - target: Nah
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: berlin.casey.nah.uitests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated # XCTestCase's initialisers are nonisolated
+        TEST_TARGET_NAME: Nah
+schemes:
+  Nah:
+    build:
+      targets: { Nah: all }
+    test:
+      targets: [NahTests, NahUITests]
