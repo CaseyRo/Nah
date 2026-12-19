@@ -29,8 +29,8 @@
 
 ## 6. The +
 
-- [ ] 6.1 Build the disc: size, place, shadow, pressed state; verify against board 01
-- [ ] 6.2 Build the bloom: rotation to a close mark, four items on the arc with stagger and the bloom spring, labels, dim and blur, the feed held still and the clock hidden while open; verify with a recording against board 02
+- [x] 6.1 Build the disc: size, place, shadow, pressed state; verify against board 01
+- [x] 6.2 Build the bloom: rotation to a close mark, four items on the arc with stagger and the bloom spring, labels, dim and blur, the feed held still and the clock hidden while open; verify with a recording against board 02
 - [ ] 6.3 Choosing an item opens a sheet naming the type; the close mark, the dim and a swipe close without starting anything; verify a UI test opens the +, finds four items, chooses one and closes
 - [ ] 6.4 Left-hand placement, VoiceOver labels and states, Reduce Motion; verify the UI test's accessibility audit passes
 

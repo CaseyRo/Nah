@@ -26,4 +26,4 @@ It generates the Xcode project (`xcodegen`), builds into `build/`, and installs 
 
 ## Not built yet
 
-The clock (`TimelineClock.swift` is an empty seam), the + and its bloom (`Plus.swift` draws only the disc), reacting, focus, the composer, pull to refresh, a person's page, your circle, the first run, the app icon and TestFlight.
+The clock (`TimelineClock.swift` is an empty seam), reacting, focus, the composer, pull to refresh, a person's page, your circle, the first run, the app icon and TestFlight.
