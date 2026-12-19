@@ -23,9 +23,9 @@
 
 ## 5. The clock
 
-- [ ] 5.1 Write the reading function (time at the middle line, second-hand turn, date, the long-gap rule); verify unit tests for on-a-label, between two moments, across midnight and across a gap over twelve hours
-- [ ] 5.2 Draw the face to board 04 and place it in the lane; fade in on scroll start, out two seconds after rest, never on a still feed; verify with a simulator recording
-- [ ] 5.3 Reduce Motion: no face, the nearest lane label emphasised with the date under it; verify a screenshot with Reduce Motion on
+- [x] 5.1 Write the reading function (time at the middle line, second-hand turn, date, the long-gap rule); verify unit tests for on-a-label, between two moments, across midnight and across a gap over twelve hours
+- [x] 5.2 Draw the face to board 04 and place it in the lane; fade in on scroll start, out two seconds after rest, never on a still feed; verify with a simulator recording
+- [x] 5.3 Reduce Motion: no face, the nearest lane label emphasised with the date under it; verify a screenshot with Reduce Motion on
 
 ## 6. The +
 
