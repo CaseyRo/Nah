@@ -17,7 +17,13 @@ On the Mac that has Xcode (cMBP), from this folder:
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
+## TestFlight
+
+On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsigned, then `xcodebuild -exportArchive` signs it and uploads it, with the App Store Connect API key read from 1Password. The build number is the time. It needs an app record for `berlin.casey.nah` in App Store Connect, which only the web interface can create.
+
 ## Stand-ins
+
+- The app icon is a plain stand-in: a Pomegranate disc with a white + on #FAFAFA.
 
 - Faces are initials on Pomegranate Light, DESIGN.md's fallback.
 - Photos and album artwork are drawn placeholders (a sky and sea, a night sky), varied by a seed.
@@ -26,4 +32,4 @@ It generates the Xcode project (`xcodegen`), builds into `build/`, and installs 
 
 ## Not built yet
 
-The clock (`TimelineClock.swift` is an empty seam), reacting, focus, the composer, pull to refresh, a person's page, your circle, the first run, the app icon and TestFlight.
+The clock (`TimelineClock.swift` is an empty seam), reacting, focus, the composer, pull to refresh, a person's page, your circle and the first run.
