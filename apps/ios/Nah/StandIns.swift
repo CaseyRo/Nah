@@ -33,7 +33,7 @@ struct ReactionFace: View {
         if reaction == .love {
             ZStack {
                 Image(systemName: "heart.fill").foregroundStyle(.pomegranate)
-                Image(systemName: "heart").foregroundStyle(.text1)
+                Image(systemName: "heart").foregroundStyle(.ink)
             }
             .font(.system(size: 20, weight: .semibold))
             .frame(width: 22, height: 22)
@@ -41,29 +41,29 @@ struct ReactionFace: View {
             Canvas { c, _ in
                 let face = Path(ellipseIn: CGRect(x: 0.75, y: 0.75, width: 20.5, height: 20.5))
                 c.fill(face, with: .color(.pomegranateTint))
-                c.stroke(face, with: .color(.text1), lineWidth: 1.5)
+                c.stroke(face, with: .color(.ink), lineWidth: 1.5)
                 func eye(_ x: CGFloat) {
-                    c.fill(Path(ellipseIn: CGRect(x: x - 1.2, y: 7.8, width: 2.4, height: 2.4)), with: .color(.text1))
+                    c.fill(Path(ellipseIn: CGRect(x: x - 1.2, y: 7.8, width: 2.4, height: 2.4)), with: .color(.ink))
                 }
                 func curve(_ y: CGFloat, _ bend: CGFloat) {
                     var p = Path()
                     p.move(to: CGPoint(x: 6.5, y: y))
                     p.addQuadCurve(to: CGPoint(x: 15.5, y: y), control: CGPoint(x: 11, y: y + bend))
-                    c.stroke(p, with: .color(.text1), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    c.stroke(p, with: .color(.ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 }
                 eye(7.5)
                 if reaction == .wink {
                     var p = Path()
                     p.move(to: CGPoint(x: 12.8, y: 9))
                     p.addLine(to: CGPoint(x: 16.2, y: 9))
-                    c.stroke(p, with: .color(.text1), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    c.stroke(p, with: .color(.ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 } else {
                     eye(14.5)
                 }
                 switch reaction {
                 case .sad: curve(16, -4)
                 case .wow:
-                    c.stroke(Path(ellipseIn: CGRect(x: 9, y: 12.5, width: 4, height: 5)), with: .color(.text1), lineWidth: 1.5)
+                    c.stroke(Path(ellipseIn: CGRect(x: 9, y: 12.5, width: 4, height: 5)), with: .color(.ink), lineWidth: 1.5)
                 default: curve(13, 5)
                 }
             }
@@ -78,7 +78,7 @@ struct Waveform: View {
     var body: some View {
         Canvas { c, size in
             for i in 0..<Int(size.width / 5) {
-                let h = size.height * (0.25 + 0.75 * abs(sin(Double(i * 7 + seed * 13) * 0.9)))
+                let h = size.height * (0.25 + 0.75 * abs(sin(Double(i) * 0.55 + Double(seed)) * cos(Double(i) * 0.21)))
                 let bar = Path(roundedRect: CGRect(x: CGFloat(i) * 5, y: (size.height - h) / 2, width: 2, height: h), cornerRadius: 1)
                 c.fill(bar, with: .color(.text2))
             }

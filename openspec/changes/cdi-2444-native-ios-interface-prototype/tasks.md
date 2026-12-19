@@ -3,13 +3,13 @@
 ## 1. Ground
 
 - [ ] 1.1 Add a dated note to ADR-0001 and update the Platform line in `PRODUCT.md`, then recompile the wiki; verify `docs/wiki/topics/mobile.md` names the native app and markdownlint passes
-- [ ] 1.2 Scaffold `apps/ios` (`project.yml`, app entry, `.gitignore` for the generated project); verify `xcodegen generate` succeeds on cMBP
-- [ ] 1.3 Clone the repo on cMBP, add a worktree for this branch, and add `apps/ios/run.sh` that builds, installs and launches on this change's own simulators; verify the app opens on an empty Surface 2 ground and a screenshot lands in `~/Desktop`
+- [x] 1.2 Scaffold `apps/ios` (`project.yml`, app entry, `.gitignore` for the generated project); verify `xcodegen generate` succeeds on cMBP
+- [x] 1.3 Clone the repo on cMBP, add a worktree for this branch, and add `apps/ios/run.sh` that builds, installs and launches on this change's own simulators; verify the app opens on an empty Surface 2 ground and a screenshot lands in `~/Desktop`
 
 ## 2. Design values
 
-- [ ] 2.1 Add the colours, type styles and spacing from `DESIGN.md` in one file, light and dark; verify no view file contains a literal colour (grep)
-- [ ] 2.2 Bundle Nunito with its licence; verify the wordmark renders in Nunito in a simulator screenshot
+- [x] 2.1 Add the colours, type styles and spacing from `DESIGN.md` in one file, light and dark; verify no view file contains a literal colour (grep)
+- [x] 2.2 Bundle Nunito with its licence; verify the wordmark renders in Nunito in a simulator screenshot
 
 ## 3. The mocked circle
 
@@ -17,9 +17,9 @@
 
 ## 4. The feed
 
-- [ ] 4.1 Build the header (three faces, wordmark, own avatar, hairline) and the two lanes with the rail; verify against `.impeccable/review/phone-light.png`
-- [ ] 4.2 Build the four moment treatments, the own-moment reaction foot, the deleted marker and the end of the feed; verify screenshots in light and dark
-- [ ] 4.3 Check the feed on the smallest, standard and largest simulator and at the largest standard text size; verify nothing is cut off or overlaps the + (the `ios-app` layout scenarios)
+- [x] 4.1 Build the header (three faces, wordmark, own avatar, hairline) and the two lanes with the rail; verify against `.impeccable/review/phone-light.png`
+- [x] 4.2 Build the four moment treatments, the own-moment reaction foot, the deleted marker and the end of the feed; verify screenshots in light and dark
+- [x] 4.3 Check the feed on the smallest, standard and largest simulator and at the largest standard text size; verify nothing is cut off or overlaps the + (the `ios-app` layout scenarios)
 
 ## 5. The clock
 

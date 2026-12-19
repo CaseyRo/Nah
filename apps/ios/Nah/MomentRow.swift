@@ -36,7 +36,7 @@ struct MomentRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(clock24(moment.at))
                 .font(.nahCaption).foregroundStyle(.text2)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(0.6)
                 .frame(width: 52, alignment: .trailing).padding(.trailing, 12)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
             content.padding(.leading, 17)  // 1pt rail + 16pt

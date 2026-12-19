@@ -1,6 +1,6 @@
 import SwiftUI
 
-let feedSpace = "feed"
+nonisolated let feedSpace = "feed"
 
 struct FeedView: View {
     let circle: Circle
@@ -47,10 +47,10 @@ struct FeedView: View {
         ScrollView {
             VStack(spacing: 0) {
                 ForEach(circle.moments) { m in
-                    MomentRow(moment: m, isMine: m.by == circle.me, labelY: $labelYs[m.id, default: 0])
+                    MomentRow(moment: m, isMine: m.by == circle.me, labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
                 }
                 Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
-                    .padding(.leading, 81).padding(.top, 8)
+                    .padding(.leading, 81).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
             }
             .coordinateSpace(.named(feedSpace))
             .padding(.bottom, 104)  // clears the 56pt + 24pt above the safe area, with room
