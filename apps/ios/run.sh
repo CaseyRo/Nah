@@ -26,7 +26,7 @@ if [ "$size" = test ] || [ "$size" = uitest ]; then
   rc=0
   xcodebuild test -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build \
     -only-testing:$([ "$size" = test ] && echo NahTests || echo NahUITests) > build/test.log 2>&1 || rc=$?
-  grep -E "Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" build/test.log || true
+  grep -E "✔|✘|Test run|Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" build/test.log || true
   exit $rc
 fi
 

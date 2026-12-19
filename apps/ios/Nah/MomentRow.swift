@@ -125,7 +125,7 @@ struct MomentRow: View {
                         }
                     }
                 }
-                .padding(.trailing, 16)
+                .padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
             }
         } else {
             HStack(spacing: 12) {

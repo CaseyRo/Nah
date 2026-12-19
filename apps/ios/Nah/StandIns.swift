@@ -5,12 +5,13 @@ import SwiftUI
 struct Avatar: View {
     let person: Person
     let size: CGFloat
+    @ScaledMetric(relativeTo: .body) private var scale = 1
 
     var body: some View {
         Text(person.name.prefix(1))
-            .font(.system(size: size * 0.42, weight: .semibold))
+            .font(size < 32 ? .caption2.weight(.semibold) : .footnote.weight(.semibold))
             .foregroundStyle(.ink)
-            .frame(width: size, height: size)
+            .frame(width: size * scale, height: size * scale)
             .background(.pomegranateLight, in: .circle)
     }
 }

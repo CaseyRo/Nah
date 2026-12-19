@@ -33,14 +33,12 @@ extension ShapeStyle where Self == Color {
 
 // DESIGN.md sizes through system text styles, so they follow Dynamic Type.
 extension Font {
-    static var wordmark: Font { .custom("Nunito", fixedSize: 24).weight(.bold) }
+    static var wordmark: Font { .custom("Nunito", size: 24, relativeTo: .title2).weight(.bold) }
     static var name: Font { .callout.weight(.semibold) }
     static var moment: Font { .body }
     static var momentTitle: Font { .title3.weight(.semibold) }
     static var bodyLine: Font { .callout }
-    static var label: Font {
-        Font(UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 14, weight: .medium)))
-    }
+    static var label: Font { .system(.subheadline, weight: .medium) }
     static var nahCaption: Font { .footnote.weight(.medium).monospacedDigit() }
     static var marker: Font { .subheadline }
 }

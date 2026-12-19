@@ -44,7 +44,7 @@ struct PlusMenu: View {
 
     var body: some View {
         ZStack(alignment: leftHand ? .bottomLeading : .bottomTrailing) {
-            Color.ink.opacity(raised ? 0.6 : 0).ignoresSafeArea()
+            Color.ink.opacity(raised ? 0.7 : 0).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
                 .allowsHitTesting(isOpen)
@@ -69,6 +69,7 @@ struct PlusMenu: View {
             .padding(24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)  // keeps the + its own 56pt element instead of the whole overlay
         .accessibilityAddTraits(isOpen ? .isModal : [])
         .accessibilityAction(.escape) { if isOpen { close() } }
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
