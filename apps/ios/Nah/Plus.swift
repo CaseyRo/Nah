@@ -128,13 +128,12 @@ struct PlusMenu: View {
 
     @ViewBuilder private func label(_ kind: MomentKind, out: Bool, delay: Double) -> some View {
         let text = Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
+        // A zero-size frame at the disc's edge, with the label hanging out of it away from the disc.
         Group {
             if kind == .music {
-                text.padding(.vertical, 6).contentShape(Rectangle()).alignmentGuide(.top) { $0[.bottom] }
-            } else if leftHand {
-                text.padding(.horizontal, 6).contentShape(Rectangle()).alignmentGuide(.trailing) { $0[.leading] }
+                text.padding(.vertical, 6).contentShape(Rectangle()).frame(height: 0, alignment: .bottom)
             } else {
-                text.padding(.horizontal, 6).contentShape(Rectangle()).alignmentGuide(.leading) { $0[.trailing] }
+                text.padding(.horizontal, 6).contentShape(Rectangle()).frame(width: 0, alignment: leftHand ? .leading : .trailing)
             }
         }
         .opacity(out ? 1 : 0)
