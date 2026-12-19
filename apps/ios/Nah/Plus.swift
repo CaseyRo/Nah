@@ -126,17 +126,21 @@ struct PlusMenu: View {
         .accessibilityFocused($focus, equals: kind)
     }
 
-    private func label(_ kind: MomentKind, out: Bool, delay: Double) -> some View {
-        Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
-            .padding(kind == .music ? .vertical : .horizontal, 6)
-            .contentShape(Rectangle())
-            .alignmentGuide(kind == .music ? .top : leftHand ? .trailing : .leading) { d in
-                kind == .music ? d[.bottom] : leftHand ? d[.leading] : d[.trailing]
+    @ViewBuilder private func label(_ kind: MomentKind, out: Bool, delay: Double) -> some View {
+        let text = Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
+        Group {
+            if kind == .music {
+                text.padding(.vertical, 6).contentShape(Rectangle()).alignmentGuide(.top) { $0[.bottom] }
+            } else if leftHand {
+                text.padding(.horizontal, 6).contentShape(Rectangle()).alignmentGuide(.trailing) { $0[.leading] }
+            } else {
+                text.padding(.horizontal, 6).contentShape(Rectangle()).alignmentGuide(.leading) { $0[.trailing] }
             }
-            .opacity(out ? 1 : 0)
-            // Fades in over the last 100ms of the bloom.
-            .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
-            .accessibilityHidden(true)
+        }
+        .opacity(out ? 1 : 0)
+        // Fades in over the last 100ms of the bloom.
+        .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
+        .accessibilityHidden(true)
     }
 
     private func choose(_ kind: MomentKind) {
