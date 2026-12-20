@@ -23,8 +23,6 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 
 ## Stand-ins
 
-- The app icon is a plain stand-in: a Pomegranate disc with a white + on #FAFAFA.
-
 - Faces are initials on Pomegranate Light, DESIGN.md's fallback.
 - Photos and album artwork are drawn placeholders (a sky and sea, a night sky), varied by a seed.
 - The five reactions are simple drawn faces and a heart, not the real illustrations.
