@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 
 nonisolated let feedSpace = "feed"
 
@@ -146,7 +147,9 @@ struct FeedView: View {
     }
 
     private func refreshReduced() async {
+        Logger(subsystem: "nahdebug", category: "d").notice("DBG start \(arrived == nil)")
         try? await Task.sleep(for: .milliseconds(1200))
+        Logger(subsystem: "nahdebug", category: "d").notice("DBG slept \(Task.isCancelled) \(arrived == nil)")
         if arrived == nil { withAnimation(.easeInOut(duration: 0.25)) { arrived = circle.arriving } }
     }
 
