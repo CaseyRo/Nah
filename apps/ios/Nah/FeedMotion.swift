@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How far a view has come in from the scroll view's bottom edge: 0 while its top is on the edge, 1 once it is `lead + span` above it, on an ease-out curve.
 /// Read inside `visualEffect`, so scrolling never causes a layout pass.
-func entered(_ p: GeometryProxy, lead: CGFloat = 0, span: CGFloat) -> CGFloat {
+nonisolated func entered(_ p: GeometryProxy, lead: CGFloat = 0, span: CGFloat) -> CGFloat {
     let t = min(max(((p.bounds(of: .scrollView)?.maxY ?? .infinity) - lead) / span, 0), 1)
     return 1 - pow(1 - t, 3)
 }
