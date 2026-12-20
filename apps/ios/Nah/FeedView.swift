@@ -34,6 +34,7 @@ struct FeedView: View {
                 }
             }
             .blur(radius: plusOpen ? 12 : 0)
+            .accessibilityHidden(plusOpen)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand)
         }
