@@ -28,7 +28,7 @@ extension ShapeStyle where Self == Color {
     /// The Clock shadow: 10% black in light mode, none in dark (the stroke is the edge).
     nonisolated static var clockShadow: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(white: 0, alpha: 0.10) }) }
     /// The 0.5pt edge of a photo or cover: Text 1 at 8% in light mode, white at 8% in dark.
-    nonisolated static var photoEdge: Color { Color(UIColor { UIColor($0.userInterfaceStyle == .dark ? .white : rgb(0x1D1917)).withAlphaComponent(0.08) }) }
+    nonisolated static var photoEdge: Color { Color(UIColor { ($0.userInterfaceStyle == .dark ? UIColor.white : rgb(0x1D1917)).withAlphaComponent(0.08) }) }
     /// The glyph on the + (white on pomegranate).
     nonisolated static var onPomegranate: Color { Color(rgb(0xFFFFFF)) }
 }
