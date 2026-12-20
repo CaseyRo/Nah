@@ -37,7 +37,7 @@
 ## 7. On Casey's phone
 
 - [x] 7.1 Add signing settings and a stand-in app icon; verify a Release archive for a generic iOS device builds on cMBP
-- [ ] 7.2 Add `apps/ios/testflight.sh` after Hauswetter's recipe and upload the first build; verify the build shows in TestFlight for `berlin.casey.nah`
+- [x] 7.2 Add `apps/ios/testflight.sh` after Hauswetter's recipe and upload the first build; verify the build shows in TestFlight for `berlin.casey.nah`
 
 ## 8. Feel round
 
