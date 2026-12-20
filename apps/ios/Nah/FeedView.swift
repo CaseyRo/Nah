@@ -66,6 +66,7 @@ struct FeedView: View {
                 Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
                     .padding(.leading, 81).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollTargetLayout()
             .coordinateSpace(.named(feedSpace))
             .padding(.bottom, 104)  // clears the 56pt + 24pt above the safe area, with room
         }
@@ -76,6 +77,10 @@ struct FeedView: View {
         .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
         #if DEBUG
         .scrollPosition($position)
+        .task {  // `-demoScrollTo 10`: jump to that moment's id, for stills
+            let id = UserDefaults.standard.integer(forKey: "demoScrollTo")
+            if id > 0 { try? await Task.sleep(for: .seconds(1)); position.scrollTo(id: id, anchor: .center) }
+        }
         .task {
             guard UserDefaults.standard.bool(forKey: "demoScroll") else { return }
             try? await Task.sleep(for: .seconds(2))

@@ -13,7 +13,7 @@
 
 ## 3. The mocked circle
 
-- [ ] 3.1 Add `Person`, `Moment` and the mocked circle: all four types across several days, one of the reader's own with reactions, a long text with a title, a deleted moment, a gap over twelve hours; verify a unit test finds every type and newest-first order
+- [x] 3.1 Add `Person`, `Moment` and the mocked circle: all four types across several days, one of the reader's own with reactions, a long text with a title, a deleted moment, a gap over twelve hours; verify a unit test finds every type and newest-first order
 
 ## 4. The feed
 
@@ -31,8 +31,8 @@
 
 - [x] 6.1 Build the disc: size, place, shadow, pressed state; verify against board 01
 - [x] 6.2 Build the bloom: rotation to a close mark, four items on the arc with stagger and the bloom spring, labels, dim and blur, the feed held still and the clock hidden while open; verify with a recording against board 02
-- [ ] 6.3 Choosing an item opens a sheet naming the type; the close mark, the dim and a swipe close without starting anything; verify a UI test opens the +, finds four items, chooses one and closes
-- [ ] 6.4 Left-hand placement, VoiceOver labels and states, Reduce Motion; verify the UI test's accessibility audit passes
+- [x] 6.3 Choosing an item opens a sheet naming the type; the close mark, the dim and a swipe close without starting anything; verify a UI test opens the +, finds four items, chooses one and closes
+- [x] 6.4 Left-hand placement, VoiceOver labels and states, Reduce Motion; verify the UI test's accessibility audit passes
 
 ## 7. On Casey's phone
 
