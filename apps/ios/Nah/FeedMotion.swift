@@ -27,7 +27,7 @@ extension View {
     }
 
     /// The system spinner, only where the authored pull is off (Reduce Motion).
-    @ViewBuilder func refreshable(if on: Bool, action: @escaping @Sendable () async -> Void) -> some View {
-        if on { refreshable(action: action) } else { self }
+    @ViewBuilder func refreshable(if on: Bool, action: @escaping @MainActor @Sendable () async -> Void) -> some View {
+        if on { refreshable { await action() } } else { self }
     }
 }

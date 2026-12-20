@@ -90,7 +90,8 @@ struct FeedView: View {
     }
 
     private var feed: some View {
-        ScrollView {
+        let held = hold
+        return ScrollView {
             VStack(spacing: 0) {
                 if let arrived {
                     row(arrived, arriving: true).transition(reduced ? .opacity : .identity)
@@ -106,7 +107,7 @@ struct FeedView: View {
                 .scrollTargetLayout()
                 .visualEffect { c, p in  // the held gap: what the native pull leaves of 72pt, filled in without a jump on release
                     let top = p.frame(in: .scrollView).minY - p.frame(in: .named(feedSpace)).minY
-                    return c.offset(y: max(0, hold - max(0, top)))
+                    return c.offset(y: max(0, held - max(0, top)))
                 }
             }
             .coordinateSpace(.named(feedSpace))
