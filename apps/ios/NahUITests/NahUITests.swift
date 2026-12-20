@@ -44,8 +44,16 @@ final class NahUITests: XCTestCase {
     }
 
     @MainActor
-    func testPullBringsOneMomentThenNothing() throws {
+    func testPullBringsOneMomentThenNothing() { pullBringsOneMomentThenNothing([]) }
+
+    /// Reduce Motion: the system spinner and a crossfade, same result.
+    @MainActor
+    func testPullUnderReduceMotion() { pullBringsOneMomentThenNothing(["-reduceMotionDemo", "YES"]) }
+
+    @MainActor
+    private func pullBringsOneMomentThenNothing(_ args: [String]) {
         let app = XCUIApplication()
+        app.launchArguments = args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
