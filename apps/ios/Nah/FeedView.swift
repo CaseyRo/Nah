@@ -67,6 +67,7 @@ struct FeedView: View {
             Wordmark()
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // chrome: the wordmark and faces must not meet
     }
 
     private var feed: some View {
