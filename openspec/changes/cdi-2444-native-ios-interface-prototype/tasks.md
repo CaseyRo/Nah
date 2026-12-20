@@ -43,6 +43,17 @@
 
 - [ ] 8.1 Put a recording and screenshots of the first slice on `~/Desktop`, on the simulator and in TestFlight; verify Casey's notes are recorded as new tasks in this file
 
+## 9. Polish: feed flow and details
+
+Casey, 2026-12-20: the feed feels too static, too clean, too SaaS; Path's beauty was the attention to each posted item and the flow of the feed. He chose Unsplash photos for the mock moments, a mix of photo faces and initials, and this round's scope: feed flow and details (reacting and focus wait).
+
+- [ ] 9.1 Unsplash photos for the three photo moments, the three album covers and five faces, with credits in `apps/ios/MOCK-PHOTOS.md`; verify every file is under 500 KB and every credit links a free Unsplash photo
+- [ ] 9.2 A face on the rail at every moment, the lane widened to 72pt, a hollow bead for a deleted moment; verify screenshots on all three phones in light and dark and at the largest text size
+- [ ] 9.3 Details: warm light neutrals, the logo's red dot in the header wordmark, a hairline on photos, speech-shaped waveforms, the record in the music sleeve, a drawing at the end of the feed, press states; verify screenshots and DESIGN.md updated with dated notes
+- [ ] 9.4 Feed flow: faces land on the rail and moments settle as they scroll into view, photos drift inside their frames, the record slides out of its sleeve; verify a recording, and Reduce Motion turns all of it off
+- [ ] 9.5 Pull to refresh as DESIGN.md describes, with a mocked new moment arriving on the first pull; verify a recording of both the arriving and the nothing-new case
+- [ ] 9.6 Motion review of the recordings and a new TestFlight build; verify the reviewer's verdict and the build number
+
 ## Later slices
 
 These join this file as task groups when their turn comes: focus, the composer, reacting, pull to refresh, your circle, a person's page, the first run.
