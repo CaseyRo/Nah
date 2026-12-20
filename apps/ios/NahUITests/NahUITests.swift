@@ -63,9 +63,7 @@ final class NahUITests: XCTestCase {
         }
         XCTAssertFalse(kettle.exists)
         pull()
-        let ok = kettle.waitForExistence(timeout: 6)
-        if !ok { print("DEBUGTREE", app.debugDescription) }
-        XCTAssertTrue(ok)
+        XCTAssertTrue(kettle.waitForExistence(timeout: 6))
         Thread.sleep(forTimeInterval: 1.5)
         pull()
         Thread.sleep(forTimeInterval: 3)

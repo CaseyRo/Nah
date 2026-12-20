@@ -1,5 +1,4 @@
 import SwiftUI
-import os
 
 nonisolated let feedSpace = "feed"
 
@@ -124,12 +123,7 @@ struct FeedView: View {
             if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !refreshing { Task { await refresh() } }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: pull >= pullAt) { _, past in past && !reduced }
-        .refreshable(if: reduced) {
-            Logger(subsystem: "nahdebug", category: "d").notice("refresh start \(Task.isCancelled)")
-            try? await Task.sleep(for: .milliseconds(1200))
-            Logger(subsystem: "nahdebug", category: "d").notice("refresh slept \(Task.isCancelled) \(arrived == nil)")
-            if arrived == nil { withAnimation(.easeInOut(duration: 0.25)) { arrived = circle.arriving } }
-        }
+        .refreshable(if: reduced) { await refreshReduced() }
         #if DEBUG
         .scrollPosition($position)
         .task {  // `-demoScrollTo 10`: jump to that moment's id, for stills
@@ -149,6 +143,11 @@ struct FeedView: View {
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
         MomentRow(moment: m, isMine: m.by == circle.me, emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
+    }
+
+    private func refreshReduced() async {
+        try? await Task.sleep(for: .milliseconds(1200))
+        if arrived == nil { withAnimation(.easeInOut(duration: 0.25)) { arrived = circle.arriving } }
     }
 
     /// Released past the line: hold the gap at 72pt for a mocked load of 1.2s. The first pull of a launch brings one moment; later ones find nothing.
