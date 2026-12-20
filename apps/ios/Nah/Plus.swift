@@ -44,7 +44,7 @@ struct PlusMenu: View {
 
     var body: some View {
         ZStack(alignment: leftHand ? .bottomLeading : .bottomTrailing) {
-            Color.ink.opacity(raised ? 0.7 : 0).ignoresSafeArea()
+            Color.ink.opacity(raised ? 0.6 : 0).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
                 .allowsHitTesting(isOpen)
