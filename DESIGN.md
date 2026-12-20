@@ -7,14 +7,14 @@ colors:
   pomegranate-light: "#FF6B5B"
   pomegranate-tint: "#FFD9D4"
   surface-1: "#FFFFFF"
-  surface-2: "#FAFAFA"
-  surface-3: "#F5F5F5"
-  surface-4: "#EBEBEB"
-  surface-5: "#E0E0E0"
-  text-1: "#1A1A1A"
-  text-2: "#6B6B6B"
-  text-3: "#9E9E9E"
-  text-4: "#BDBDBD"
+  surface-2: "#FDF9F7"
+  surface-3: "#F9F4F2"
+  surface-4: "#EFEAE7"
+  surface-5: "#E4DFDC"
+  text-1: "#1D1917"
+  text-2: "#706A67"
+  text-3: "#A39D99"
+  text-4: "#C2BCB8"
   text-inverse: "#FFFFFF"
   surface-1-dark: "#201E1C"
   surface-2-dark: "#171514"
@@ -91,7 +91,7 @@ spacing:
   "8": "32px"
   "10": "40px"
   "12": "48px"
-  lane: "64px"
+  lane: "72px"
   fab-inset: "24px"
 components:
   button-primary:
@@ -170,7 +170,7 @@ Nah is a walled garden. Mutual-entry only, hard-capped at 150 people, tended slo
 
 The components are warm and considered. Soft 8–12px corners across the board, generous internal padding, handmade-adjacent rather than razor-precise. Spring physics on press and entrance, never sharp linear transitions. Every interactive surface should feel touched, not assembled. This is the antidote to dense product UI: nothing is crowded, nothing demands attention, everything earns it.
 
-Color is Restrained: warm whites carry 90% of every screen, pomegranate red carries the remaining 10%. The light neutrals are still pure greys; the dark palette (set 2026-09-15) is the first to realize the long-standing direction of tinting neutrals toward the pomegranate hue, and never reaches pure black. Type is split between Nunito for moments of brand voice (logo, screen titles, onboarding) and the platform default sans for everything else (body, labels, data, controls). The platform body font matters: Nah should feel native on iOS and native on Android, not translated.
+Color is Restrained: warm whites carry 90% of every screen, pomegranate red carries the remaining 10%. The light neutrals were warmed 2026-12-20 to match; the dark palette (set 2026-09-15) is the first to realize the long-standing direction of tinting neutrals toward the pomegranate hue, and never reaches pure black. Type is split between Nunito for moments of brand voice (logo, screen titles, onboarding) and the platform default sans for everything else (body, labels, data, controls). The platform body font matters: Nah should feel native on iOS and native on Android, not translated.
 
 The feed (designed 2026-09-15) is a day read down a time axis, not a stack of posts. Time runs down a narrow left lane, people and their moments sit on the ground to its right, and the analog clock rides the lane as the cursor. There are no card boxes on the feed.
 
@@ -199,14 +199,16 @@ A restrained warm palette. The pomegranate carries the brand; the warm whites ca
 ### Neutral
 
 - **Surface 1** (`#FFFFFF`): sheet and modal surfaces, the clock face, the reaction button, chips at rest. The room's white walls.
-- **Surface 2** (`#FAFAFA`): page background and the feed's ground. Subtle warmth distinguishes from Surface 1.
-- **Surface 3** (`#F5F5F5`): inset surfaces, search input backgrounds, skeleton bases, the voice moment's play disc.
-- **Surface 4** (`#EBEBEB`): dividers, chip borders, the feed rail and the header hairline, skeleton shimmer highlight.
-- **Surface 5** (`#E0E0E0`): disabled control backgrounds.
-- **Text 1** (`#1A1A1A`): primary content text. Never pure black.
-- **Text 2** (`#6B6B6B`): timestamps, places, metadata, secondary captions, the waveform.
-- **Text 3** (`#9E9E9E`): placeholder text, disabled labels.
-- **Text 4** (`#BDBDBD`): hint text, decorative dividers, the clock's four ticks.
+- **Surface 2** (`#FDF9F7`): page background and the feed's ground. Subtle warmth distinguishes from Surface 1.
+- **Surface 3** (`#F9F4F2`): inset surfaces, search input backgrounds, skeleton bases, the voice moment's play disc.
+- **Surface 4** (`#EFEAE7`): dividers, chip borders, the feed rail and the header hairline, skeleton shimmer highlight.
+- **Surface 5** (`#E4DFDC`): disabled control backgrounds.
+- **Text 1** (`#1D1917`): primary content text. Never pure black.
+- **Text 2** (`#706A67`): timestamps, places, metadata, secondary captions, the waveform.
+- **Text 3** (`#A39D99`): placeholder text, disabled labels.
+- **Text 4** (`#C2BCB8`): hint text, decorative dividers, the clock's four ticks.
+
+Warmed 2026-12-20 toward the dark palette's hue, OKLCH chroma 0.005 to 0.009 (Surface 1 stays `#FFFFFF`).
 
 ### Dark palette
 
@@ -232,7 +234,7 @@ Pomegranate, Pomegranate Light and Pomegranate Tint do not change in dark mode.
 
 **The One Voice Rule.** Pomegranate appears on ≤10% of any rendered surface. Its rarity is the point. When two pomegranate elements are visible at once (e.g., the FAB and a primary button), neither is decorative — both are doing work.
 
-**The No-Black Rule.** Pure black (`#000000`) is forbidden. Text uses `#1A1A1A`. Future palette refinements should tint neutrals toward the pomegranate hue (chroma 0.005–0.01 in OKLCH) rather than expanding the grey scale.
+**The No-Black Rule.** Pure black (`#000000`) is forbidden. Text uses `#1D1917`. Future palette refinements should tint neutrals toward the pomegranate hue (chroma 0.005–0.01 in OKLCH) rather than expanding the grey scale.
 
 **The Same Red Rule.** *(Added 2026-09-15.)* Pomegranate `#EE3423` is the one red in both modes. Dark mode does not lighten it; it would fail the glyph's 3:1 and the light-mode red already passes on the dark ground.
 
@@ -266,7 +268,7 @@ In the Paper frames Inter stands in for SF Pro; the app uses the platform sans.
 
 **The System-Body Rule.** Body text always uses the platform default sans, never Nunito. The trade is intentional: a small loss of cross-platform pixel-identity, a large gain in feeling-like-the-OS.
 
-**The Wordmark-Only Rule.** *(Added 2026-09-15.)* On the feed, Nunito appears once: the wordmark. Names, times, places and moment text are the platform sans.
+**The Wordmark-Only Rule.** *(Added 2026-09-15.)* On the feed the wordmark is the logo drawing (2026-12-20) and no Nunito text appears. Names, times, places and moment text are the platform sans.
 
 ## 4. Layout
 
@@ -274,13 +276,14 @@ In the Paper frames Inter stands in for SF Pro; the app uses the platform sans.
 
 The feed is two lanes on the Surface 2 ground, with no card boxes. Moments sit directly on the ground.
 
-- **Time lane:** 64pt wide on the left. Each moment's time sits at the top of its row in Caption, Text 2, tabular figures, right-aligned with 12pt padding from the lane's right edge. A 1pt Surface 4 rail runs along the lane's right edge for the length of the feed.
-- **Content column:** everything to the right of the rail, padded 16pt left and right. Rows are padded 16pt above and 20pt below, with 8 to 10pt between name, body and foot.
+- **Time lane:** 72pt wide on the left *(was 64, 2026-12-20)*. A 1pt Surface 4 rail runs along the lane's right edge for the length of the feed. Each moment's time sits on the name line in Caption, Text 2, tabular figures, right-aligned with its right edge 22pt left of the rail.
+- **The face on the rail** *(2026-12-20)*: each moment carries its poster's 28pt face, centred on the rail and on the name line, with a 3pt ring in the ground colour so the rail passes behind it like a bead on a thread. A deleted moment has no face: a hollow 8pt bead on the rail (1.5pt Surface 4 stroke, ground fill), its time kept.
+- **Content column:** everything to the right of the face, starting 12pt from its edge (26pt from the rail) *(2026-12-20)* and padded 16pt on the right. Rows are padded 16pt above and 20pt below, with 8 to 10pt between name, body and foot.
 - **Row order:** name, then the moment's body, then the foot line. The foot line starts with the 32pt reaction button, then the place, 12pt apart. The right end of the foot stays free so the + never covers a control.
 - **Photos** ignore the right padding and bleed to the right screen edge.
-- **Markers keep their place in the lane.** A deleted moment keeps its time in the lane and reads "Maya deleted this moment." in Marker type in the content column.
-- **The end of the feed** sits outside the lane structure: "You're all caught up." in Marker type at the content column's left edge, with no rail beside it. The rail ends with the last moment.
-- **Header:** three overlapping 24pt faces on the left (opens your circle), the wordmark centred in Headline, your 32pt avatar on the right, and a 1pt Surface 4 hairline below. Nothing else sits above the feed.
+- **Markers keep their place in the lane.** A deleted moment keeps its time in the lane and reads "Maya deleted this moment." in Marker type in the content column, beside its bead.
+- **The end of the feed** sits outside the lane structure: a 40pt line drawing in the Private Garden spirit (a short stem and two leaves in Text 2 at 1.5pt, round caps, one 7pt Pomegranate fruit with a tiny crown; a Shape, decorative, hidden from accessibility) above "You're all caught up." in Marker type, at the content column's left edge, with no rail beside it (2026-12-20). The rail ends with the last moment.
+- **Header:** three overlapping 24pt faces on the left (opens your circle; photos and initials mixed), the logo centred, drawn as two vectors, the body in Text 1 and the question mark's dot in Pomegranate (2026-12-20), your 32pt avatar on the right, and a 1pt Surface 4 hairline below. Nothing else sits above the feed.
 - **Chrome:** the timeline clock in the lane and the + at bottom-right are the only chrome over the feed. There is no tab bar.
 
 **The Two-Lane Rule.** Time on the left, people on the right. The lane, the rail and the clock are what make it the feed; every moment treatment fits inside the content column and never draws a box around itself.
@@ -333,9 +336,11 @@ Warm and considered. Soft corners, generous padding, handmade-adjacent geometry.
 Every moment is name, body, foot inside the content column. The four types differ only in the body ([ADR-0006](docs/decisions/0006-three-moment-types.md)):
 
 1. **Text:** the text in Moment type (17px/25px), Text 1. Foot: reaction button, place. A text with a title shows it above the text in Moment Title. A text longer than six lines shows its first six, ending in an ellipsis at the line's end rather than a fade, and then "Read on" in Label, Text 2, plain words with no chevron, which opens it in focus *(ruled 2026-09-23)*.
-2. **Photo:** the photo bleeds from the content column's left edge to the right screen edge, 4:3 shown at 206pt tall, with an 8px radius on the left corners only and square corners at the screen edge. A short line in Body (16px/22px) below, then the foot with the place.
-3. **Voice:** a 40pt Surface 3 disc carrying a Text 1 play glyph on the left, a waveform of 2pt bars in Text 2 across the middle, the duration in Caption on the right. A short line in Body and the foot below. Nothing plays on the feed: the disc opens the moment in focus and starts it there (see Focus). *(Designed 2026-09-15; playback moved to focus 2026-09-16.)*
-4. **Music:** 64pt artwork with a 6px radius on the left; song title in Name and artist in 14px Text 2 stacked on the right. Tapping opens the moment in focus, where a sample plays and the one action opens the song in the reader's own service.
+2. **Photo:** the photo (an image filling and cropped, never stretched, in a reserved frame) bleeds from the content column's left edge to the right screen edge, 4:3 shown at 206pt tall, with an 8px radius on the left corners only and square corners at the screen edge, with a 0.5pt inner hairline (Text 1 at 8% in light, white at 8% in dark) on the rounded edge, top and bottom so a pale photo never melts into the ground (2026-12-20). A short line in Body (16px/22px) below, then the foot with the place.
+3. **Voice:** a 40pt Surface 3 disc carrying a Text 1 play glyph on the left, a waveform of 2pt bars in Text 2 across the middle, shaped like speech: bars from a seeded envelope that swells and falls in phrases with short pauses, varied per moment and the same every launch (2026-12-20), the duration in Caption on the right. A short line in Body and the foot below. Nothing plays on the feed: the disc opens the moment in focus and starts it there (see Focus). *(Designed 2026-09-15; playback moved to focus 2026-09-16.)*
+4. **Music:** 64pt artwork with a 6px radius on the left, and behind it a 58pt record peeking 22pt out to its right: a Text 1 disc (never pure black), three faint grooves (white at 10%), a 20pt centre label cut from the cover itself and a 3pt hole in the ground colour (2026-12-20; static for now); song title in Name and artist in 14px Text 2 stacked on the right. Tapping opens the moment in focus, where a sample plays and the one action opens the song in the reader's own service.
+
+**Press:** the photo, the voice disc, the music row and the reaction button scale to 0.97 over 150ms ease-out on press and return on a spring (response 0.25, damping 1.0) (2026-12-20).
 
 **Your own moment** shows no reaction button. Its foot is the reactions it received: each as a 24pt face, the 22pt reaction illustration, and the name in Caption, in a row.
 
@@ -399,6 +404,7 @@ There is no tab bar. The feed is the whole screen, and your circle and you open 
 
 - **Sizes:** xs 24px (the header's circle faces, reactions on your own moment), sm 32px (the header's own avatar), md 40px (your circle), lg 56px, xl 80px (the top of a person's page, which has no cover photo).
 - **Shape:** circular.
+- **Rail size** *(2026-12-20)*: 28pt, on every moment. A mix of photos and initials: Maya, Sam, Jonas, Lotte and you have photos; Ana and Bram show initials.
 - **Fallback:** initials in Text 1 on a Pomegranate Light background, in both modes. White measures about 2.8:1 there, under WCAG AA; Text 1 measures about 6.2:1.
 
 ## 7. Do's and Don'ts
@@ -408,7 +414,7 @@ There is no tab bar. The feed is the whole screen, and your circle and you open 
 - **Do** keep Pomegranate at ≤10% of any rendered screen. It is a focal point, not a fill.
 - **Do** keep Pomegranate `#EE3423` as the one red in both modes. Dark mode changes the neutrals, never the red.
 - **Do** use Nunito for the logo, screen titles, and onboarding headings. Use the platform default sans everywhere else, names included.
-- **Do** set feed moments directly on the ground in the two-lane structure: 64pt time lane, 1pt rail, content column padded 16pt. No box around a moment on the feed.
+- **Do** set feed moments directly on the ground in the two-lane structure: 72pt time lane, 1pt rail, a 28pt face on the rail, content column padded 16pt on the right. No box around a moment on the feed.
 - **Do** use 8px corner radius on the left corners of feed photos, 6px on album artwork, 12px on bottom sheets, full-radius pills on buttons and chips. Never sharp 90° corners on touchable surfaces.
 - **Do** ship spring physics on every entrance, press, and dismiss. 400ms with overshoot for entrances, 250ms ease-out for exits.
 - **Do** use the 48px timeline clock fixed at the middle of the time lane as the signature scroll companion, its hands turning through the time between moments as the feed moves under it. It is the single most recognizable Nah element.

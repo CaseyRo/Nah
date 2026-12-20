@@ -63,8 +63,8 @@ struct EndOfFeedSprig: View {
             Canvas { c, _ in
                 c.fill(Path(ellipseIn: CGRect(x: 10.5, y: 3.5, width: 7, height: 7)), with: .color(.pomegranate))
                 var crown = Path()
-                for (x0, x1, y1) in [(12.6, 12.0, 1.2), (14.0, 14.0, 0.6), (15.4, 16.0, 1.2)] {
-                    crown.move(to: CGPoint(x: x0, y: 3.8)); crown.addLine(to: CGPoint(x: x1, y: y1))
+                for (x0, x1, y1) in [(13.0, 12.4, 2.2), (14.0, 14.0, 1.6), (15.0, 15.6, 2.2)] {
+                    crown.move(to: CGPoint(x: x0, y: 3.9)); crown.addLine(to: CGPoint(x: x1, y: y1))
                 }
                 c.stroke(crown, with: .color(.pomegranate), style: StrokeStyle(lineWidth: 1, lineCap: .round))
             }
