@@ -59,8 +59,7 @@ final class NahUITests: XCTestCase {
         let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
         func pull() {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 220)), withVelocity: .slow, thenHoldForDuration: 0.5)
-            if !args.isEmpty { start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 420)), withVelocity: .default, thenHoldForDuration: 0.1) }
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)  // far enough for the system spinner's threshold too
         }
         XCTAssertFalse(kettle.exists)
         pull()
