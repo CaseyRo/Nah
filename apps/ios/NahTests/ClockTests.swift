@@ -12,7 +12,7 @@ struct ClockTests {
 
     @Test func onALabel() {
         let l = two(at(13, 17, 40), at(13, 15, 40))
-        #expect(clockReading(labels: l, middleY: 300) == ClockReading(time: l[1].time, turn: 0, day: l[1].time))
+        #expect(clockReading(labels: l, middleY: 300) == ClockReading(time: l[1].time, day: l[1].time))
         #expect(clockReading(labels: l, middleY: 0)?.time == l[0].time)  // above the first
         #expect(clockReading(labels: l, middleY: 999)?.time == l[1].time)  // below the last
     }
@@ -20,7 +20,6 @@ struct ClockTests {
     @Test func halfwayBetweenTwoHoursApart() {
         let r = clockReading(labels: two(at(13, 17, 40), at(13, 15, 40)), middleY: 200)!
         #expect(tod(r.time) == tod(at(13, 16, 40)))
-        #expect(r.turn == 0.5)
     }
 
     @Test func acrossMidnightWithinNineAndAHalfHours() {
@@ -36,8 +35,16 @@ struct ClockTests {
         #expect(cal.component(.day, from: clockReading(labels: l, middleY: 100 + 200 * 0.5)!.day) == 13)
         let end = clockStep(from: a, to: b, f: 1)
         #expect(tod(end.time) == tod(b))  // lands on the next moment's time of day
-        #expect(end.turn == 1)
         #expect(tod(clockStep(from: a, to: b, f: 0).time) == tod(a))
+    }
+
+    @Test func secondHandRunsForwardBothWays() {
+        let l = [ClockLabel(id: 1, y: 100, time: at(13, 18)), ClockLabel(id: 2, y: 300, time: at(13, 16)),
+                 ClockLabel(id: 3, y: 400, time: at(13, 15))]
+        #expect(secondHandAdvance(labels: l, from: 100, to: 200) == 0.5)  // half a step down
+        #expect(secondHandAdvance(labels: l, from: 200, to: 100) == 0.5)  // back up: still forward
+        #expect(secondHandAdvance(labels: l, from: 100, to: 400) == 2)  // one turn per moment, however tall its row
+        #expect(secondHandAdvance(labels: l, from: 0, to: 100) == 0)  // above the first moment
     }
 
     @Test func oneLabelAndNone() {

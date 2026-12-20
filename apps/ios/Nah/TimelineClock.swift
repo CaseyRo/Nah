@@ -10,8 +10,6 @@ nonisolated struct ClockLabel: Identifiable {
 nonisolated struct ClockReading: Equatable {
     /// The time the hands show.
     let time: Date
-    /// How far the second hand has turned, 0...1.
-    let turn: Double
     /// The moment whose day the date line shows.
     let day: Date
 }
@@ -21,22 +19,32 @@ nonisolated func clockStep(from a: Date, to b: Date, f: Double) -> ClockReading 
     let gap = a.timeIntervalSince(b), half = 12.0 * 3600
     if gap <= half {
         let t = a.addingTimeInterval(-f * gap)
-        return ClockReading(time: t, turn: f, day: t)
+        return ClockReading(time: t, day: t)
     }
     // Over twelve hours the hands go about once round and still land on b's time of day.
     var g = gap.truncatingRemainder(dividingBy: half)
     if g < half / 2 { g += half }
-    return ClockReading(time: a.addingTimeInterval(-f * g), turn: f, day: f < 0.5 ? a : b)
+    return ClockReading(time: a.addingTimeInterval(-f * g), day: f < 0.5 ? a : b)
 }
 
 /// `labels` run top to bottom (newest first). Rows the lazy feed has not drawn are simply absent.
 nonisolated func clockReading(labels: [ClockLabel], middleY: CGFloat) -> ClockReading? {
     guard let first = labels.first, let last = labels.last else { return nil }
-    if middleY <= first.y { return ClockReading(time: first.time, turn: 0, day: first.time) }
-    if middleY >= last.y { return ClockReading(time: last.time, turn: 0, day: last.time) }
+    if middleY <= first.y { return ClockReading(time: first.time, day: first.time) }
+    if middleY >= last.y { return ClockReading(time: last.time, day: last.time) }
     let i = labels.indices.dropLast().last { labels[$0].y <= middleY }!
     let (a, b) = (labels[i], labels[i + 1])
     return clockStep(from: a.time, to: b.time, f: Double((middleY - a.y) / (b.y - a.y)))
+}
+
+/// How far the second hand moves, in turns, as the middle line goes from `old` to `new`:
+/// one turn per moment passed, and forward whichever way the feed scrolls, because a second hand never runs back.
+nonisolated func secondHandAdvance(labels: [ClockLabel], from old: CGFloat, to new: CGFloat) -> Double {
+    let (lo, hi) = (min(old, new), max(old, new))
+    return zip(labels, labels.dropFirst()).reduce(0) { sum, step in
+        let overlap = min(hi, step.1.y) - max(lo, step.0.y)
+        return overlap > 0 ? sum + Double(overlap / (step.1.y - step.0.y)) : sum
+    }
 }
 
 nonisolated func nearestLabelID(labels: [ClockLabel], middleY: CGFloat) -> Int? {
@@ -90,6 +98,8 @@ struct TimelineClockLayer: View {
     let scrolling: Bool
 
     @State private var shown = false
+    @State private var secondTurn = 0.0
+    @State private var lastTick = Date.distantPast
     @State private var hide: Task<Void, Never>?
 
     var body: some View {
@@ -98,7 +108,7 @@ struct TimelineClockLayer: View {
             // The visible area's midpoint: the layer's own centre sits half the bottom inset too low.
             let mid = (g.size.height + g.safeAreaInsets.top - g.safeAreaInsets.bottom) / 2
             if let reading {
-                ClockFace(time: reading.time, turn: reading.turn).position(x: 32, y: mid)
+                ClockFace(time: reading.time, turn: secondTurn).position(x: 32, y: mid)
                 Text(clockDate(reading.day))
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -109,6 +119,12 @@ struct TimelineClockLayer: View {
         .opacity(shown ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .onChange(of: middleY) { old, new in
+            // A fling passes moments faster than the eye can follow a hand; past three turns a second it would seem to run backwards.
+            let now = Date(), dt = min(now.timeIntervalSince(lastTick), 1.0 / 30)
+            secondTurn += min(secondHandAdvance(labels: labels, from: old, to: new), 3 * dt)
+            lastTick = now
+        }
         .onChange(of: scrolling) { _, now in
             hide?.cancel()
             if now {
