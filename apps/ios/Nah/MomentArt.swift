@@ -44,7 +44,7 @@ struct RecordSleeve: View {
 
 /// A short stem, two leaves: a Shape, so a later stage can animate its trim.
 struct Sprig: Shape {
-    func path(in r: CGRect) -> Path {
+    nonisolated func path(in r: CGRect) -> Path {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x / 28 * r.width, y: r.minY + y / 40 * r.height) }
         var path = Path()
         path.move(to: p(14, 40)); path.addQuadCurve(to: p(14, 10.5), control: p(12, 26))
