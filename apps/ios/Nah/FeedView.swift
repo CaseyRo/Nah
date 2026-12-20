@@ -11,7 +11,7 @@ private struct Wordmark: View {
             Image("wordmark-body").resizable().scaledToFit().foregroundStyle(.text1)
             Image("wordmark-dot").resizable().scaledToFit().foregroundStyle(.pomegranate).accessibilityHidden(true)
         }
-        .frame(height: height).accessibilityElement(children: .ignore).accessibilityLabel("Nah?")
+        .frame(height: height).accessibilityElement(children: .ignore).accessibilityLabel("Nah?").accessibilityAddTraits(.isImage)
     }
 }
 
