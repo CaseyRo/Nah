@@ -2,6 +2,9 @@
 # Runs ON cmbp, from the worktree. ./run.sh [standard|small|large|test|uitest] [launch arguments...]
 # Uses only its own simulators ("Nah standard", "Nah small", "Nah large"); never touches another one.
 set -eu
+# cMBP idles to sleep during a long xcodebuild over ssh and drops the connection: run the whole script under caffeinate.
+[ -n "${NAH_CAFFEINATED:-}" ] || NAH_CAFFEINATED=1 exec caffeinate -i "$0" "$@"
+
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:$PATH"
 

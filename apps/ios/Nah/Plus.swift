@@ -112,7 +112,9 @@ struct PlusMenu: View {
                 .frame(width: 48, height: 48)
                 .scaleEffect(chosen == kind ? 1.1 : 1)
                 .frame(width: 56, height: 56)
-                .overlay(alignment: kind == .music ? .top : leftHand ? .trailing : .leading) { label(kind, out: out, delay: delay) }
+                .overlay(alignment: kind == .music ? .top : leftHand ? .trailing : .leading) { label(kind, out: out) }
+                // The label fades in over the last 100ms of the bloom.
+                .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -127,20 +129,21 @@ struct PlusMenu: View {
         .accessibilityFocused($focus, equals: kind)
     }
 
-    @ViewBuilder private func label(_ kind: MomentKind, out: Bool, delay: Double) -> some View {
+    @ViewBuilder private func label(_ kind: MomentKind, out: Bool) -> some View {
         let text = Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
         // A zero-size frame at the disc's edge, with the label hanging out of it away from the disc.
-        Group {
-            if kind == .music {
-                text.padding(.vertical, 6).contentShape(Rectangle()).frame(height: 0, alignment: .bottom)
-            } else {
-                text.padding(.horizontal, 6).contentShape(Rectangle()).frame(width: 0, alignment: leftHand ? .leading : .trailing)
+        // Only there while the item is out: a closed menu has no invisible white text for anything to read.
+        if out {
+            Group {
+                if kind == .music {
+                    text.padding(.vertical, 6).contentShape(Rectangle()).frame(height: 0, alignment: .bottom)
+                } else {
+                    text.padding(.horizontal, 6).contentShape(Rectangle()).frame(width: 0, alignment: leftHand ? .leading : .trailing)
+                }
             }
+            .transition(.opacity)
+            .accessibilityHidden(true)
         }
-        .opacity(out ? 1 : 0)
-        // Fades in over the last 100ms of the bloom.
-        .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
-        .accessibilityHidden(true)
     }
 
     private func choose(_ kind: MomentKind) {

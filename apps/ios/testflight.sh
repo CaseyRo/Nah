@@ -3,6 +3,9 @@
 # on cc1). Same recipe as ~/dev/hauswetter/apple/testflight.sh, without entitlements.
 # Signing comes from 1Password: "App Store Connect API key" in "terminal access".
 set -eu
+# cMBP idles to sleep during a long xcodebuild over ssh and drops the connection: run the whole script under caffeinate.
+[ -n "${NAH_CAFFEINATED:-}" ] || NAH_CAFFEINATED=1 exec caffeinate -i "$0" "$@"
+
 cd "$(dirname "$0")"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export PATH="/opt/homebrew/bin:$PATH"
