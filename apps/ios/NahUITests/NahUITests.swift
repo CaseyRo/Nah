@@ -31,7 +31,9 @@ final class NahUITests: XCTestCase {
         let title = app.staticTexts["sheet.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
         XCTAssertEqual(title.label, "Voice")
-        title.swipeDown(velocity: .fast)  // drags the sheet away; the app's own swipe would start on the feed behind it
+        // Drag from the sheet's own title well below it: an element swipe only travels inside the element's small frame.
+        let from = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
 
         plus.tap()
