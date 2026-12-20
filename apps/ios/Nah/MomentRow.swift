@@ -35,12 +35,27 @@ struct MomentRow: View {
     @Binding var labelY: CGFloat
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
+        content
+            .padding(.leading, Lane.content).padding(.top, 16).padding(.bottom, 20)
+            .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
+    }
+
+    /// The face (or the deleted moment's bead) on the rail and the time left of it, both centred on the first line.
+    private var lane: some View {
+        ZStack(alignment: .leading) {
+            if case .deleted = moment.body {
+                SwiftUI.Circle().fill(.surface2).overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1.5) }
+                    .frame(width: 8, height: 8).offset(x: Lane.rail - Lane.content - 4)
+            } else {
+                Avatar(person: moment.by, size: 28, scales: false)
+                    .padding(3).background(.surface2, in: .circle)
+                    .offset(x: Lane.rail - Lane.content - 17)
+            }
             Text(clock24(moment.at))
                 .font(.nahCaption).foregroundStyle(.text2)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .opacity(emphasis ? 0 : 1)
-                .frame(width: 52, alignment: .trailing)
+                .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .topTrailing) {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
@@ -49,21 +64,19 @@ struct MomentRow: View {
                     .fixedSize(horizontal: false, vertical: true).opacity(emphasis ? 1 : 0)
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
-                .padding(.trailing, 12)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
-            content.padding(.leading, 17)  // 1pt rail + 16pt
+                .offset(x: -Lane.content)
         }
-        .padding(.top, 16).padding(.bottom, 20)
-        .overlay(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, 64) }
     }
 
     @ViewBuilder private var content: some View {
         if case .deleted = moment.body {
             Text("\(moment.by.name) deleted this moment.").font(.marker).foregroundStyle(.text2)
                 .padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) { lane }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text(moment.by.name).font(.name).foregroundStyle(.text1)
+                Text(moment.by.name).font(.name).foregroundStyle(.text1).overlay(alignment: .leading) { lane }
                 momentBody
                 foot
             }
@@ -78,29 +91,35 @@ struct MomentRow: View {
                 Text(title).font(.momentTitle).foregroundStyle(.text1).padding(.trailing, 16)
             }
             MomentText(text: text).foregroundStyle(.text1).padding(.trailing, 16)
-        case .photo(let seed, let line):
-            Placeholder(seed: seed, night: false)
-                .aspectRatio(310.0 / 206.0, contentMode: .fit)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8))
+        case .photo(let image, let line):
+            Button {} label: { MomentPhoto(image: image) }.buttonStyle(PressStyle()).accessibilityLabel("Photo")
             caption(line)
         case .voice(let seconds, let line):
             HStack(spacing: 12) {
-                Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
-                    .frame(width: 40, height: 40).background(.surface3, in: .circle)
+                Button {} label: {
+                    Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
+                        .frame(width: 40, height: 40).background(.surface3, in: .circle)
+                        .padding(2).contentShape(.circle)  // 44pt tap area
+                }
+                .buttonStyle(PressStyle()).padding(-2).accessibilityLabel("Play")
                 Waveform(seed: moment.id)
                 Text("\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.nahCaption).foregroundStyle(.text2)
             }
             .padding(.trailing, 16)
             caption(line)
-        case .music(let title, let artist, let seed):
-            HStack(spacing: 12) {
-                Placeholder(seed: seed, night: true).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.name).foregroundStyle(.text1)
-                    Text(artist).font(.label).foregroundStyle(.text2)
+        case .music(let title, let artist, let art):
+            Button {} label: {
+                HStack(spacing: 12) {
+                    RecordSleeve(art: art)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.name).foregroundStyle(.text1)
+                        Text(artist).font(.label).foregroundStyle(.text2)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
             }
-            .padding(.trailing, 16)
+            .buttonStyle(PressStyle()).padding(.trailing, 16)
         case .deleted:
             EmptyView()
         }

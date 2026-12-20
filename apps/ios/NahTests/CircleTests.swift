@@ -23,4 +23,10 @@ struct CircleTests {
         #expect(moments.allSatisfy { $0.at <= now })
         #expect(zip(moments, moments.dropFirst()).contains { $0.at.timeIntervalSince($1.at) > 12 * 3600 })
     }
+
+    @Test func speechIsSeededAndPauses() {
+        let a = speechBars(seed: 5, count: 40)
+        #expect(a == speechBars(seed: 5, count: 40) && a != speechBars(seed: 6, count: 40))
+        #expect(a.allSatisfy { (0.1...1).contains($0) } && a.contains(0.1))
+    }
 }

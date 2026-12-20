@@ -1,29 +1,51 @@
 import SwiftUI
 
-// Everything here is drawn in code and stands in for real faces, photos, artwork and reaction art.
+// Faces and the drawn stand-ins for the reaction art.
 
 struct Avatar: View {
     let person: Person
     let size: CGFloat
+    /// The face on the rail keeps its size at every text size: the lane is fixed.
+    var scales = true
     @ScaledMetric(relativeTo: .body) private var scale = 1
 
     var body: some View {
-        Text(person.name.prefix(1))
-            .font(size < 32 ? .caption2.weight(.semibold) : .footnote.weight(.semibold))
-            .foregroundStyle(.ink)
-            .frame(width: size * scale, height: size * scale)
-            .background(.pomegranateLight, in: .circle)
+        let side = size * (scales ? scale : 1)
+        if let face = person.face {
+            Image(face).resizable().scaledToFill().frame(width: side, height: side).clipShape(.circle)
+                .overlay { SwiftUI.Circle().strokeBorder(Color.photoEdge, lineWidth: 0.5) }
+                .accessibilityHidden(true)  // the name is beside it
+        } else {
+            Text(person.name.prefix(1))
+                .font(size < 32 ? .caption2.weight(.semibold) : .footnote.weight(.semibold))
+                .foregroundStyle(.ink)
+                .frame(width: side, height: side)
+                .background(.pomegranateLight, in: .circle)
+        }
+    }
+}
+
+/// Every pressable thing scales to 0.97 over 150ms on press and springs back.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(configuration.isPressed ? .easeOut(duration: 0.15) : .spring(response: 0.25, dampingFraction: 1), value: configuration.isPressed)
     }
 }
 
 struct ReactionButton: View {
     var body: some View {
-        Image(systemName: "heart")
-            .font(.system(size: 15))
-            .foregroundStyle(.text2)
-            .frame(width: 32, height: 32)
-            .background(.surface1, in: .circle)
-            .overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1) }
+        Button {} label: {
+            Image(systemName: "heart")
+                .font(.system(size: 15))
+                .foregroundStyle(.text2)
+                .frame(width: 32, height: 32)
+                .background(.surface1, in: .circle)
+                .overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1) }
+                .padding(6).contentShape(.circle)  // the 44pt tap area
+        }
+        .buttonStyle(PressStyle()).padding(-6).accessibilityLabel("React")
     }
 }
 
@@ -73,43 +95,34 @@ struct ReactionFace: View {
     }
 }
 
+/// Bar heights (0.1 to 1) shaped like speech: phrases that swell and fall, split by short pauses. The same for a seed, every launch.
+nonisolated func speechBars(seed: Int, count: Int) -> [Double] {
+    var state = UInt64(truncatingIfNeeded: seed) &* 2862933555777941757 &+ 3037000493
+    func next() -> Double {  // an LCG, since Swift's own hashing changes every launch
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return Double(state >> 40) / Double(1 << 24)
+    }
+    var bars: [Double] = []
+    while bars.count < count {
+        let length = 5 + Int(next() * 7), peak = 0.55 + 0.45 * next()
+        for i in 0..<length { bars.append(max(0.15, peak * sin(.pi * (Double(i) + 0.5) / Double(length)) * (0.65 + 0.35 * next()))) }
+        bars += Array(repeating: 0.1, count: 1 + Int(next() * 3))
+    }
+    return Array(bars.prefix(count))
+}
+
 struct Waveform: View {
     let seed: Int
 
     var body: some View {
         Canvas { c, size in
-            for i in 0..<Int(size.width / 5) {
-                let h = size.height * (0.25 + 0.75 * abs(sin(Double(i) * 0.55 + Double(seed)) * cos(Double(i) * 0.21)))
-                let bar = Path(roundedRect: CGRect(x: CGFloat(i) * 5, y: (size.height - h) / 2, width: 2, height: h), cornerRadius: 1)
-                c.fill(bar, with: .color(.text2))
+            let bars = speechBars(seed: seed, count: Int(size.width / 5))
+            for (i, level) in bars.enumerated() {
+                let h = size.height * level
+                c.fill(Path(roundedRect: CGRect(x: CGFloat(i) * 5, y: (size.height - h) / 2, width: 2, height: h), cornerRadius: 1), with: .color(.text2))
             }
         }
         .frame(height: 28)
-    }
-}
-
-/// A sky, a sea and a sun (photos), or a starry night (artwork).
-struct Placeholder: View {
-    let seed: Int
-    let night: Bool
-
-    var body: some View {
-        Canvas { c, size in
-            let s = night ? Stand.night(seed) : Stand.day(seed)
-            let full = Path(CGRect(origin: .zero, size: size))
-            c.fill(full, with: .linearGradient(Gradient(colors: s.sky), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            if night {
-                for i in 0..<14 {
-                    let x = abs(sin(Double(i * 12 + seed))) * size.width, y = abs(sin(Double(i * 5 + seed * 3))) * size.height * 0.7
-                    c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)), with: .color(s.sun))
-                }
-                return
-            }
-            let horizon = size.height * 0.62, r = size.height * 0.11
-            let cx = size.width * (0.3 + 0.12 * Double(seed % 4))
-            c.fill(Path(ellipseIn: CGRect(x: cx - r, y: horizon - r * 1.4, width: r * 2, height: r * 2)), with: .color(s.sun))
-            c.fill(Path(CGRect(x: 0, y: horizon, width: size.width, height: size.height - horizon)), with: .color(s.sea))
-        }
     }
 }
 

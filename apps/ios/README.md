@@ -23,8 +23,7 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 
 ## Stand-ins
 
-- Faces are initials on Pomegranate Light, DESIGN.md's fallback.
-- Photos and album artwork are drawn placeholders (a sky and sea, a night sky), varied by a seed.
+- Faces, photos and album covers are Unsplash images (`MOCK-PHOTOS.md`); Ana and Bram keep initials on Pomegranate Light, DESIGN.md's fallback.
 - The five reactions are simple drawn faces and a heart, not the real illustrations.
 - Time is a fixed 24-hour `HH:mm`.
 

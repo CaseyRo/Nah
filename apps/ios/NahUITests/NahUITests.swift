@@ -1,7 +1,7 @@
 import XCTest
 
 final class NahUITests: XCTestCase {
-    /// Two known false positives. The lane's times sit in a fixed 64pt lane and shrink to fit instead of growing, which the
+    /// Two known false positives. The lane's times sit in a fixed 72pt lane and shrink to fit instead of growing, which the
     /// audit reads as clipped. A face's initial is a stand-in for a photo, so it has no Dynamic Type size of its own.
     private func audit(_ app: XCUIApplication, menuOpen: Bool = false) throws {
         try app.performAccessibilityAudit { issue in
@@ -17,7 +17,7 @@ final class NahUITests: XCTestCase {
     func testPlusBloomChooseAndClose() throws {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Nah?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         try audit(app)
 
         let plus = app.buttons["plus"]

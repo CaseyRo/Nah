@@ -108,12 +108,12 @@ struct TimelineClockLayer: View {
             // The visible area's midpoint: the layer's own centre sits half the bottom inset too low.
             let mid = (g.size.height + g.safeAreaInsets.top - g.safeAreaInsets.bottom) / 2
             if let reading {
-                ClockFace(time: reading.time, turn: secondTurn).position(x: 32, y: mid)
+                ClockFace(time: reading.time, turn: secondTurn).position(x: Lane.width / 2, y: mid)
                 Text(clockDate(reading.day))
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: clockDate(reading.day))
-                    .frame(width: 64).position(x: 32, y: mid + 24 + 4 + 8)
+                    .frame(width: Lane.width).position(x: Lane.width / 2, y: mid + 24 + 4 + 8)
             }
         }
         .opacity(shown ? 1 : 0)

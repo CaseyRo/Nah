@@ -2,6 +2,19 @@ import SwiftUI
 
 nonisolated let feedSpace = "feed"
 
+/// The logo as two single-colour vectors: the body in Text 1, the dot in Pomegranate. The wordmark's 24pt cap height is 20pt of this viewBox.
+private struct Wordmark: View {
+    @ScaledMetric(relativeTo: .title2) private var height = 20
+
+    var body: some View {
+        ZStack {
+            Image("wordmark-body").resizable().scaledToFit().foregroundStyle(.text1)
+            Image("wordmark-dot").resizable().scaledToFit().foregroundStyle(.pomegranate).accessibilityHidden(true)
+        }
+        .frame(height: height).accessibilityElement(children: .ignore).accessibilityLabel("Nah?")
+    }
+}
+
 struct FeedView: View {
     let circle: Circle
     @AppStorage("leftHand") private var leftHand = false
@@ -29,7 +42,7 @@ struct FeedView: View {
                 Rectangle().fill(.surface4).frame(height: 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
-                        TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling).frame(width: 64)
+                        TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling).frame(width: Lane.width)
                     }
                 }
             }
@@ -51,7 +64,7 @@ struct FeedView: View {
                 Spacer()
                 Avatar(person: circle.me, size: 32)
             }
-            Text("Nah?").font(.wordmark).tracking(-0.24).foregroundStyle(.text1)
+            Wordmark()
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
     }
@@ -63,8 +76,11 @@ struct FeedView: View {
                 ForEach(circle.moments) { m in
                     MomentRow(moment: m, isMine: m.by == circle.me, emphasis: m.id == nearest, labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
                 }
-                Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
-                    .padding(.leading, 81).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 12) {
+                    EndOfFeedSprig()
+                    Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
+                }
+                .padding(.leading, Lane.content).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollTargetLayout()
             .coordinateSpace(.named(feedSpace))
