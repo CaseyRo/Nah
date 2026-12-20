@@ -29,4 +29,4 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 
 ## Not built yet
 
-The clock (`TimelineClock.swift` is an empty seam), reacting, focus, the composer, pull to refresh, a person's page, your circle and the first run.
+Reacting, focus, the composer, a person's page, your circle and the first run.
