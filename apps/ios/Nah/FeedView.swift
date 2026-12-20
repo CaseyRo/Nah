@@ -125,7 +125,7 @@ struct FeedView: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: pull >= pullAt) { _, past in past && !reduced }
         .refreshable(if: reduced) {
-            Logger(subsystem: "nahdebug", category: "d").notice("refresh start \(Task.isCancelled)")
+            arrived = circle.arriving
             try? await Task.sleep(for: .milliseconds(1200))
             Logger(subsystem: "nahdebug", category: "d").notice("refresh slept \(Task.isCancelled) \(arrived == nil)")
             if arrived == nil { withAnimation(.easeInOut(duration: 0.25)) { arrived = circle.arriving } }
