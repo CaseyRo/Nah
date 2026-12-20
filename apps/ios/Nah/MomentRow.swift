@@ -54,7 +54,7 @@ struct MomentRow: View {
             Text(clock24(moment.at))
                 .font(.nahCaption).foregroundStyle(.text2)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // the lane is a fixed width
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)  // the lane is a fixed width
                 .opacity(emphasis ? 0 : 1)
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .topTrailing) {
