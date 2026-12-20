@@ -42,4 +42,23 @@ final class NahUITests: XCTestCase {
         XCTAssertEqual(plus.value as? String, "closed")
         XCTAssertFalse(app.buttons["plus.text"].isHittable)
     }
+
+    @MainActor
+    func testPullBringsOneMomentThenNothing() throws {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
+        func pull() {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 220)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
+        XCTAssertFalse(kettle.exists)
+        pull()
+        XCTAssertTrue(kettle.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1.5)
+        pull()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Kettle's on. Anyone still up?").count, 1)
+    }
 }

@@ -3,17 +3,28 @@ import SwiftUI
 /// A photo or cover in a reserved frame: the frame is drawn first, the image fills it and is cropped, never stretched.
 private struct Pic: View {
     let name: String
+    /// A window: the image is 12% taller than its frame and slides up to 6% either way, slower than the page.
+    var drift = false
+
     var body: some View {
-        Color.surface3.overlay { Image(name).resizable().scaledToFill() }
+        Color.surface3.overlay {
+            Color.clear.overlay { Image(name).resizable().scaledToFill().scaleEffect(drift ? 1.12 : 1) }
+                .visualEffect { c, p in
+                    guard drift, let seen = p.bounds(of: .scrollView) else { return c.offset(y: 0) }
+                    let u = min(max((seen.maxY - p.size.height / 2) / seen.height, 0), 1)  // 0 at the bottom of the feed, 1 at the top
+                    return c.offset(y: (2 * u - 1) * 0.06 * p.size.height)
+                }
+        }
     }
 }
 
 struct MomentPhoto: View {
     let image: String
+    let motion: Bool
 
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8)
-        Pic(name: image)
+        Pic(name: image, drift: motion)
             .aspectRatio(310.0 / 206.0, contentMode: .fit)
             .clipShape(shape)
             // Wider than the photo so the hairline of the bleeding right edge falls off screen.
@@ -24,16 +35,23 @@ struct MomentPhoto: View {
 /// A 64pt cover with a record peeking 22pt out of its sleeve; its centre label is cut from the cover.
 struct RecordSleeve: View {
     let art: String
+    let motion: Bool
 
     var body: some View {
         ZStack(alignment: .leading) {
             ZStack {
-                SwiftUI.Circle().fill(.ink)
-                ForEach([14.0, 18, 22], id: \.self) { d in SwiftUI.Circle().stroke(.white.opacity(0.10), lineWidth: 0.5).frame(width: d * 2, height: d * 2) }
+                SwiftUI.Circle().fill(.recordDisc)
+                SwiftUI.Circle().strokeBorder(.recordRim, lineWidth: 1)
+                ForEach([14.0, 18, 22], id: \.self) { d in SwiftUI.Circle().stroke(.recordGroove, lineWidth: 0.5).frame(width: d * 2, height: d * 2) }
                 Image(art).resizable().scaledToFill().frame(width: 20, height: 20).clipShape(.circle)
                 SwiftUI.Circle().fill(.surface2).frame(width: 3, height: 3)
             }
-            .frame(width: 58, height: 58).padding(.leading, 28)
+            .frame(width: 58, height: 58)
+            .visualEffect { c, p in  // tucked behind the cover as the row enters, out to its 22pt peek once its top is 35% up
+                let e = motion ? entered(p, span: 0.35 * (p.bounds(of: .scrollView)?.height ?? 600)) : 1
+                return c.rotationEffect(.degrees(-140 * (1 - e))).offset(x: -25 * (1 - e))
+            }
+            .padding(.leading, 28)
             Pic(name: art).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
         }
@@ -57,9 +75,16 @@ struct Sprig: Shape {
 
 /// The end of the feed: the sprig, a pomegranate on its stem.
 struct EndOfFeedSprig: View {
+    /// Reduce Motion: shown drawn.
+    let still: Bool
+    @State private var trim: CGFloat = 0
+    @State private var fruit: CGFloat = 0
+    @State private var started = false
+
     var body: some View {
         ZStack {
-            Sprig().stroke(.text2, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            Sprig().trim(from: 0, to: still ? 1 : trim).stroke(.text2, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                .opacity(still || trim > 0 ? 1 : 0)  // a zero-length trim would still leave a round dot
             Canvas { c, _ in
                 c.fill(Path(ellipseIn: CGRect(x: 10.5, y: 3.5, width: 7, height: 7)), with: .color(.pomegranate))
                 var crown = Path()
@@ -68,8 +93,15 @@ struct EndOfFeedSprig: View {
                 }
                 c.stroke(crown, with: .color(.pomegranate), style: StrokeStyle(lineWidth: 1, lineCap: .round))
             }
+            .scaleEffect(still ? 1 : fruit, anchor: UnitPoint(x: 0.5, y: 0.175))
         }
         .frame(width: 28, height: 40)
         .accessibilityHidden(true)
+        .onScrollVisibilityChange(threshold: 0.5) { visible in  // once per launch, when the end of the feed first comes into view
+            guard visible, !started, !still else { return }
+            started = true
+            withAnimation(.easeOut(duration: 0.9)) { trim = 1 }
+            withAnimation(Animation.bloomScale.delay(0.9)) { fruit = 1 }
+        }
     }
 }

@@ -30,6 +30,8 @@ struct Circle {
     let me: Person
     let people: [Person]
     let moments: [Moment]  // newest first
+    /// What the first pull to refresh brings: newer than every moment above.
+    let arriving: Moment
 
     static func mocked(now: Date) -> Circle {
         let me = Person(id: 0, name: "You", face: "face-you")
@@ -73,6 +75,7 @@ struct Circle {
             Moment(id: 14, by: jonas, at: at(-6, 17, 25), body: .text(title: nil, "Flat viewing number fourteen. This one has a window.")),
             Moment(id: 15, by: ana, at: at(-6, 10, 40), body: .music(title: "Paper Boats", artist: "Mirelle Kant", art: "art-paper-boats")),
         ]
-        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments)
+        let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
+        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving)
     }
 }

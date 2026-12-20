@@ -21,6 +21,8 @@ struct CircleTests {
         #expect(kinds.count == 5)
         #expect(zip(moments, moments.dropFirst()).allSatisfy { $0.at > $1.at })
         #expect(moments.allSatisfy { $0.at <= now })
+        let arriving = Circle.mocked(now: now).arriving
+        #expect(moments.allSatisfy { $0.at < arriving.at && $0.id != arriving.id } && arriving.place == nil)
         #expect(zip(moments, moments.dropFirst()).contains { $0.at.timeIntervalSince($1.at) > 12 * 3600 })
     }
 

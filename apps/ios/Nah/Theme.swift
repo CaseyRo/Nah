@@ -29,6 +29,12 @@ extension ShapeStyle where Self == Color {
     nonisolated static var clockShadow: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(white: 0, alpha: 0.10) }) }
     /// The 0.5pt edge of a photo or cover: Text 1 at 8% in light mode, white at 8% in dark.
     nonisolated static var photoEdge: Color { Color(UIColor { ($0.userInterfaceStyle == .dark ? UIColor.white : rgb(0x1D1917)).withAlphaComponent(0.08) }) }
+    /// The record: Ink in light mode, a lifted #2E2926 in dark mode so it stays a disc against the ground.
+    nonisolated static var recordDisc: Color { dynamic(0x1D1917, 0x2E2926) }
+    /// The record's grooves: white at 10% in light mode, 12% in dark.
+    nonisolated static var recordGroove: Color { Color(UIColor { UIColor(white: 1, alpha: $0.userInterfaceStyle == .dark ? 0.12 : 0.10) }) }
+    /// The record's 1pt rim: Surface 4 in dark mode, none in light.
+    nonisolated static var recordRim: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(0x363230) : .clear }) }
     /// The glyph on the + (white on pomegranate).
     nonisolated static var onPomegranate: Color { Color(rgb(0xFFFFFF)) }
 }
@@ -51,4 +57,12 @@ nonisolated enum Lane {
     static let rail: CGFloat = 72.5
     /// The content column starts 26pt right of the rail.
     static let content: CGFloat = rail + 26
+}
+
+extension Animation {
+    /// DESIGN.md's two springs. Bloom may overshoot a position a little; settle never does.
+    static let bloom = Animation.spring(response: 0.4, dampingFraction: 0.8)
+    static let settle = Animation.spring(response: 0.25, dampingFraction: 1)
+    /// Bloom's response without its overshoot, for anything that scales.
+    static let bloomScale = Animation.spring(response: 0.4, dampingFraction: 1)
 }

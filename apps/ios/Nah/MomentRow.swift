@@ -32,12 +32,25 @@ struct MomentRow: View {
     let isMine: Bool
     /// Reduce Motion: this is the lane label nearest the feed's middle.
     var emphasis = false
+    /// False under Reduce Motion: nothing here moves with the scroll.
+    let motion: Bool
+    /// The moment a pull to refresh brings: its face lands on the bloom spring, its words follow 120ms later.
+    var arriving = false
     @Binding var labelY: CGFloat
+    @State private var faceDone = false
+    @State private var wordsDone = false
+    private var faceIn: Bool { !arriving || faceDone }
+    private var wordsIn: Bool { !arriving || wordsDone }
 
     var body: some View {
         content
             .padding(.leading, Lane.content).padding(.top, 16).padding(.bottom, 20)
             .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
+            .task {
+                guard arriving, motion else { return }
+                withAnimation(.bloomScale) { faceDone = true }
+                withAnimation(Animation.bloom.delay(0.12)) { wordsDone = true }
+            }
     }
 
     /// The face (or the deleted moment's bead) on the rail and the time left of it, both centred on the first line.
@@ -45,10 +58,11 @@ struct MomentRow: View {
         ZStack(alignment: .leading) {
             if case .deleted = moment.body {
                 SwiftUI.Circle().fill(.surface2).overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1.5) }
-                    .frame(width: 8, height: 8).offset(x: Lane.rail - Lane.content - 4)
+                    .frame(width: 8, height: 8).landing(motion, landed: faceIn).offset(x: Lane.rail - Lane.content - 4)
             } else {
                 Avatar(person: moment.by, size: 28, scales: false)
                     .padding(3).background(.surface2, in: .circle)
+                    .landing(motion, landed: faceIn)
                     .offset(x: Lane.rail - Lane.content - 17)
             }
             Text(clock24(moment.at))
@@ -56,6 +70,7 @@ struct MomentRow: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)  // the lane is a fixed width
                 .opacity(emphasis ? 0 : 1)
+                .rising(motion, lead: 8, landed: wordsIn)
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .topTrailing) {
                     VStack(alignment: .trailing, spacing: 0) {
@@ -73,15 +88,19 @@ struct MomentRow: View {
     @ViewBuilder private var content: some View {
         if case .deleted = moment.body {
             Text("\(moment.by.name) deleted this moment.").font(.marker).foregroundStyle(.text2)
+                .rising(motion, lead: 10, landed: wordsIn)
                 .padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .leading) { lane }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text(moment.by.name).font(.name).foregroundStyle(.text1).overlay(alignment: .leading) { lane }
+                Text(moment.by.name).font(.name).foregroundStyle(.text1)
                 momentBody
                 foot
             }
+            .rising(motion, lead: 10, landed: wordsIn)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Outside the rising column, so the face is already there when the words arrive; the hidden name is the line the lane centres on.
+            .overlay(alignment: .topLeading) { Text(moment.by.name).font(.name).hidden().overlay(alignment: .leading) { lane } }
         }
     }
 
@@ -93,7 +112,7 @@ struct MomentRow: View {
             }
             MomentText(text: text).foregroundStyle(.text1).padding(.trailing, 16)
         case .photo(let image, let line):
-            Button {} label: { MomentPhoto(image: image) }.buttonStyle(PressStyle()).accessibilityLabel("Photo")
+            Button {} label: { MomentPhoto(image: image, motion: motion) }.buttonStyle(PressStyle()).accessibilityLabel("Photo")
             caption(line)
         case .voice(let seconds, let line):
             HStack(spacing: 12) {
@@ -111,7 +130,7 @@ struct MomentRow: View {
         case .music(let title, let artist, let art):
             Button {} label: {
                 HStack(spacing: 12) {
-                    RecordSleeve(art: art)
+                    RecordSleeve(art: art, motion: motion)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.name).foregroundStyle(.text1)
                         Text(artist).font(.label).foregroundStyle(.text2)

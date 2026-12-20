@@ -139,3 +139,13 @@ struct TimelineClockLayer: View {
         }
     }
 }
+
+/// The clock of a pull to refresh: it reads now, its second hand sweeping.
+struct PullClock: View {
+    var body: some View {
+        TimelineView(.animation) { ctx in
+            ClockFace(time: ctx.date, turn: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) / 60)
+        }
+        .accessibilityHidden(true)
+    }
+}
