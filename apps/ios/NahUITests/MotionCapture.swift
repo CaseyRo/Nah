@@ -73,7 +73,7 @@ final class MotionCapture: XCTestCase {
         let app = try launch(extra)
         for _ in 0..<4 { drag(app, -300) }
         Thread.sleep(forTimeInterval: 1)
-        drag(app, -150, hold: 1)
-        drag(app, 150, hold: 1)
+        drag(app, -160, hold: 1)
+        drag(app, 160, hold: 1)
     }
 }
