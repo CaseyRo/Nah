@@ -188,4 +188,87 @@ final class MotionCapture: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         leave(app, hold: 2)
     }
+
+    private let reduced = ["-reduceMotionDemo", "YES"]
+
+    private func openComposer(_ app: XCUIApplication, _ kind: String) {
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        app.buttons["plus.\(kind)"].tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// Posting text: the sheet leaves, the new moment lands at the top of the feed.
+    func testPostText() throws { try postText([]) }
+    func testPostTextReduced() throws { try postText(reduced) }
+    private func postText(_ extra: [String]) throws {
+        let app = try launch(extra)
+        openComposer(app, "text")
+        let text = app.textViews["composer.text"]
+        text.tap()
+        Thread.sleep(forTimeInterval: 0.5)
+        text.typeText("Coffee on the balcony again")
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["composer.post"].tap()
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// Posting a take: record (played out from the clip), stop, post.
+    func testPostVoice() throws { try postVoice([]) }
+    func testPostVoiceReduced() throws { try postVoice(reduced) }
+    private func postVoice(_ extra: [String]) throws {
+        let app = try launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""] + extra)
+        openComposer(app, "voice")
+        let record = app.buttons["voice.record"]
+        record.tap()
+        Thread.sleep(forTimeInterval: 5)
+        record.tap()
+        XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["composer.post"].tap()
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// Bram's song focus, closed by the mark.
+    func testFocusCloseMark() throws { try focusCloseMark([]) }
+    func testFocusCloseMarkReduced() throws { try focusCloseMark(reduced) }
+    private func focusCloseMark(_ extra: [String]) throws {
+        let app = try focus(8, extra)
+        app.buttons["song.8"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// A long text focus, closed by a slow drag down from the top of the column (300pt in about 0.5 s).
+    func testFocusCloseDrag() throws { try focusCloseDrag([]) }
+    func testFocusCloseDragReduced() throws { try focusCloseDrag(reduced) }
+    private func focusCloseDrag(_ extra: [String]) throws {
+        let app = try focus(6, extra)
+        app.buttons["readon.6"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: XCUIGestureVelocity(600), thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// Someone else's song focus: react with Love at the foot, close, hold on the feed row.
+    func testFocusReact() throws { try focusReact([]) }
+    func testFocusReactReduced() throws { try focusReact(reduced) }
+    private func focusReact(_ extra: [String]) throws {
+        let app = try focus(8, extra)
+        app.buttons["song.8"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).allElementsBoundByIndex.first { $0.isHittable }
+        disc?.tap()
+        Thread.sleep(forTimeInterval: 1.4)
+        app.buttons.matching(NSPredicate(format: "label == 'Love'")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
 }
