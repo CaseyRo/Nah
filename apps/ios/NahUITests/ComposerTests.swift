@@ -13,7 +13,8 @@ final class ComposerTests: XCTestCase {
     @MainActor
     private func openComposer(_ app: XCUIApplication, _ kind: String) {
         app.buttons["plus"].tap()
-        app.buttons["plus.\(kind)"].tap()
+        // The disc's own centre: the label that hangs off Music's top edge is part of the button's frame.
+        app.buttons["plus.\(kind)"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: kind == "music" ? 0.9 : 0.5)).tap()
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForExistence(timeout: 3))
     }
 

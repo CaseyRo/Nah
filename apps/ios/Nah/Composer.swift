@@ -292,8 +292,10 @@ private struct DismissGuard: UIViewControllerRepresentable {
         }
         required init?(coder: NSCoder) { fatalError() }
 
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
+        override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); hook() }
+        override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); hook() }  // SwiftUI may set its delegate again
+
+        private func hook() {
             guard let p = presentationController, p.delegate !== self else { return }
             original = p.delegate as? NSObject
             p.delegate = self
