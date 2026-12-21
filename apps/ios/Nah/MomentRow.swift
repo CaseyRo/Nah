@@ -81,14 +81,14 @@ struct MomentRow: View {
                 }
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .topTrailing) {
-                    VStack(alignment: .trailing, spacing: 0) {
+                    if emphasis { VStack(alignment: .trailing, spacing: 0) {
                         Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
                         Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2)
                             .lineLimit(1).minimumScaleFactor(0.7)  // one line, right-aligned to the same edge, a little smaller before it wraps
                     }
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
-                    .fixedSize(horizontal: false, vertical: true).opacity(emphasis ? 1 : 0).accessibilityHidden(!emphasis)
+                    .fixedSize(horizontal: false, vertical: true).transition(.opacity) }
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
