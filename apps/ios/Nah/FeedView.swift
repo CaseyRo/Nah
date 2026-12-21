@@ -204,6 +204,7 @@ struct FeedView: View {
 
     /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
     private func post(_ m: Moment) {
+        print("MEAS post \(CACurrentMediaTime())")
         position.scrollTo(edge: .top)
         if reduced { withTransaction(Transaction(animation: nil)) { posted.insert(m, at: 0) } }
         else { withAnimation(.settle) { posted.insert(m, at: 0) } }
