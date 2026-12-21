@@ -52,7 +52,7 @@ Casey, 2026-12-20: the feed feels too static, too clean, too SaaS; Path's beauty
 - [x] 9.3 Details: warm light neutrals, the logo's red dot in the header wordmark, a hairline on photos, speech-shaped waveforms, the record in the music sleeve, a drawing at the end of the feed, press states; verify screenshots and DESIGN.md updated with dated notes
 - [x] 9.4 Feed flow: faces land on the rail and moments settle as they scroll into view, photos drift inside their frames, the record slides out of its sleeve; verify a recording, and Reduce Motion turns all of it off
 - [x] 9.5 Pull to refresh as DESIGN.md describes, with a mocked new moment arriving on the first pull; verify a recording of both the arriving and the nothing-new case
-- [ ] 9.6 Motion review of the recordings and a new TestFlight build; verify the reviewer's verdict and the build number
+- [x] 9.6 Motion review of the recordings and a new TestFlight build; verify the reviewer's verdict and the build number
 
 ## Later slices
 
