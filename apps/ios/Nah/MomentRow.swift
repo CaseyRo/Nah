@@ -29,7 +29,7 @@ private struct MomentText: View {
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readon.\(moment.id)")
             }
         }
-        .focusSource(focus, Focus(moment: moment), clip: .rect(cornerRadius: 8))
+        .focusSource(focus, Focus(moment: moment))
     }
 }
 
@@ -132,7 +132,7 @@ struct MomentRow: View {
         case .photo(let image, let line):
             Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, motion: motion) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
-                .focusSource(focus, Focus(moment: moment), clip: UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8))
+                .focusSource(focus, Focus(moment: moment))
             caption(line)
         case .voice(let seconds, let line):
             HStack(spacing: 12) {
@@ -142,7 +142,7 @@ struct MomentRow: View {
                         .padding(2).contentShape(.circle)  // 44pt tap area
                 }
                 .buttonStyle(PressStyle()).padding(-2).accessibilityLabel("Play").accessibilityIdentifier("play.\(moment.id)")
-                .focusSource(focus, Focus(moment: moment), clip: .circle)
+                .focusSource(focus, Focus(moment: moment), radius: 22)
                 Waveform(seed: moment.id)
                 Text("\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.nahCaption).foregroundStyle(.text2)
             }
@@ -153,7 +153,7 @@ struct MomentRow: View {
                     Text("Read it").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
                 }
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readit.\(moment.id)")
-                .focusSource(focus, Focus(moment: moment, reading: true), clip: .rect(cornerRadius: 8))
+                .focusSource(focus, Focus(moment: moment, reading: true))
             }
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
@@ -168,7 +168,7 @@ struct MomentRow: View {
                 }
             }
             .buttonStyle(PressStyle()).padding(.trailing, 16).accessibilityIdentifier("song.\(moment.id)")
-            .focusSource(focus, Focus(moment: moment), clip: .rect(cornerRadius: 8))
+            .focusSource(focus, Focus(moment: moment))
         case .deleted:
             EmptyView()
         }

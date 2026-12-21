@@ -17,8 +17,8 @@ struct FocusLink {
 
 extension View {
     /// The row element a moment grows from.
-    @ViewBuilder func focusSource<S: Shape>(_ link: FocusLink?, _ focus: Focus, clip: S) -> some View {
-        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(clip) } } else { self }
+    @ViewBuilder func focusSource(_ link: FocusLink?, _ focus: Focus, radius: CGFloat = 8) -> some View {
+        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(.rect(cornerRadius: radius)) } } else { self }
     }
 }
 
