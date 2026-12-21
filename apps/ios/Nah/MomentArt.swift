@@ -100,6 +100,7 @@ struct EndOfFeedSprig: View {
         .onScrollVisibilityChange(threshold: 0.5) { visible in  // once per launch, when the end of the feed first comes into view
             guard visible, !started, !still else { return }
             started = true
+            debugFlag(3, true)
             withAnimation(.easeOut(duration: 0.9)) { trim = 1 }
             withAnimation(Animation.bloomScale.delay(0.9)) { fruit = 1 }
         }

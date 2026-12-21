@@ -36,6 +36,9 @@ struct MomentRow: View {
     let motion: Bool
     /// The moment a pull to refresh brings: its face lands on the bloom spring, its words follow 120ms later.
     var arriving = false
+    /// The scrolling clock's dial centre in the scroll view and how visible it is (0 or 1): the lane time labels fade out of its way.
+    var clockMid: CGFloat = 0
+    var clockAmount: CGFloat = 0
     @Binding var labelY: CGFloat
     @State private var faceDone = false
     @State private var wordsDone = false
@@ -48,8 +51,9 @@ struct MomentRow: View {
             .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
             .task {
                 guard arriving, motion else { return }
-                withAnimation(.bloomScale) { faceDone = true }
-                withAnimation(Animation.bloom.delay(0.12)) { wordsDone = true }
+                // The refresh clock starts fading at this same instant; the face waits 80ms so the two never share pixels.
+                withAnimation(Animation.bloomScale.delay(0.08)) { faceDone = true }
+                withAnimation(Animation.bloom.delay(0.2)) { wordsDone = true }
             }
     }
 
@@ -71,12 +75,19 @@ struct MomentRow: View {
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)  // the lane is a fixed width
                 .opacity(emphasis ? 0 : 1)
                 .rising(motion, lead: 8, landed: wordsIn)
+                .visualEffect { [clockMid, clockAmount] c, p in  // out of the clock's way: its dial and the date under it
+                    let y = p.frame(in: .scrollView).midY, h = p.size.height / 2
+                    return c.opacity(labelOpacity(label: y - h...y + h, band: clockMid - 22...clockMid + 22 + 4 + 16, amount: clockAmount))
+                }
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .topTrailing) {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
-                        Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2).multilineTextAlignment(.trailing)
+                        Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2)
+                            .lineLimit(1).minimumScaleFactor(0.85)  // one line, right-aligned to the same edge, a little smaller before it wraps
                     }
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
                     .fixedSize(horizontal: false, vertical: true).opacity(emphasis ? 1 : 0)
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)

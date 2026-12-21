@@ -66,6 +66,7 @@ private struct ClockFace: View {
         ZStack {
             SwiftUI.Circle().fill(.surface1).shadow(color: .clockShadow, radius: 6, x: 0, y: 4)
             Canvas { c, _ in
+                c.scaleBy(x: 44 / 48, y: 44 / 48)  // drawn on the 48pt dial and scaled, so hands, ticks and strokes keep their proportions
                 let mid = CGPoint(x: 24, y: 24)
                 c.stroke(Path(ellipseIn: CGRect(x: 0.5, y: 0.5, width: 47, height: 47)), with: .color(.surface4), lineWidth: 1)
                 func spoke(_ angle: Double, from r0: CGFloat, to r1: CGFloat) -> Path {
@@ -85,7 +86,7 @@ private struct ClockFace: View {
                 c.fill(Path(ellipseIn: CGRect(x: 24 - 1.75, y: 24 - 1.75, width: 3.5, height: 3.5)), with: .color(.pomegranate))
             }
         }
-        .frame(width: 48, height: 48)
+        .frame(width: 44, height: 44)
     }
 }
 
@@ -97,7 +98,7 @@ struct TimelineClockLayer: View {
     /// True while the scroll view is not idle.
     let scrolling: Bool
 
-    @State private var shown = false
+    @Binding var shown: Bool
     @State private var secondTurn = 0.0
     @State private var lastTick = Date.distantPast
     @State private var hide: Task<Void, Never>?
@@ -108,12 +109,12 @@ struct TimelineClockLayer: View {
             // The visible area's midpoint: the layer's own centre sits half the bottom inset too low.
             let mid = (g.size.height + g.safeAreaInsets.top - g.safeAreaInsets.bottom) / 2
             if let reading {
-                ClockFace(time: reading.time, turn: secondTurn).position(x: Lane.width / 2, y: mid)
+                ClockFace(time: reading.time, turn: secondTurn).position(x: Lane.clockX, y: mid)
                 Text(clockDate(reading.day))
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: clockDate(reading.day))
-                    .frame(width: Lane.width).position(x: Lane.width / 2, y: mid + 24 + 4 + 8)
+                    .frame(width: Lane.clockWidth).position(x: Lane.clockX, y: mid + 22 + 4 + 8)
             }
         }
         .opacity(shown ? 1 : 0)

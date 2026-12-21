@@ -1,0 +1,78 @@
+import XCTest
+
+/// Drives the drags the motion review films (`apps/ios/capture.sh` records the simulator meanwhile). Skipped in a normal test run.
+final class MotionCapture: XCTestCase {
+    private func launch(_ extra: [String] = []) throws -> XCUIApplication {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NAH_CAPTURE"] != nil)
+        let app = XCUIApplication()
+        app.launchArguments = ["-debugStrip", "YES"] + extra
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5)
+        return app
+    }
+
+    private func drag(_ app: XCUIApplication, _ dy: CGFloat, hold: TimeInterval = 0.5, velocity: XCUIGestureVelocity = .slow) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: dy < 0 ? 0.8 : 0.25))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: velocity, thenHoldForDuration: hold)
+    }
+
+    /// The slow scroll top to bottom: the same drags every time, so two runs match offset for offset.
+    private func scroll(_ extra: [String]) throws {
+        let app = try launch(extra)
+        for _ in 0..<14 { drag(app, -300) }
+        Thread.sleep(forTimeInterval: 1)
+    }
+    func testScroll() throws { try scroll([]) }
+    func testScrollReduced() throws { try scroll(["-reduceMotionDemo", "YES"]) }
+    func testScrollDark() throws { try scroll([]) }  // the script puts the simulator in dark mode first
+
+    /// Down into a row's entrance, then back before it has finished.
+    func testScrollReverse() throws {
+        let app = try launch()
+        for _ in 0..<3 { drag(app, -300) }
+        drag(app, -90, hold: 0.6)
+        drag(app, 60, hold: 0.6)
+        drag(app, -60, hold: 0.6)
+        drag(app, 120, hold: 0.8)
+    }
+
+    private func pull(_ app: XCUIApplication, hold: TimeInterval = 0.3) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: hold)
+    }
+
+    /// First pull brings a moment, second finds nothing.
+    func testRefresh() throws {
+        let app = try launch()
+        pull(app, hold: 1.2)
+        Thread.sleep(forTimeInterval: 2.5)
+        pull(app, hold: 1.2)
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+
+    func testRefreshReduced() throws {
+        let app = try launch(["-reduceMotionDemo", "YES"])
+        pull(app, hold: 0.6)
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    /// Straight to the end of the feed, then wait for the sprig.
+    func testSprig(reduced: Bool = false) throws {
+        let app = try launch(reduced ? ["-reduceMotionDemo", "YES"] : [])
+        for _ in 0..<12 { drag(app, -500, hold: 0.1, velocity: .default) }
+        Thread.sleep(forTimeInterval: 3)
+    }
+    func testSprigReduced() throws { try testSprig(reduced: true) }
+
+    /// A photo at two offsets 150pt apart: scroll to it, hold, move 150pt, hold.
+    func testDrift() throws { try drift([]) }
+    func testDriftReduced() throws { try drift(["-reduceMotionDemo", "YES"]) }
+    private func drift(_ extra: [String]) throws {
+        let app = try launch(extra)
+        for _ in 0..<3 { drag(app, -300) }
+        Thread.sleep(forTimeInterval: 1)
+        drag(app, -150, hold: 1)
+        drag(app, 150, hold: 1)
+    }
+}

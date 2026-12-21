@@ -31,3 +31,36 @@ extension View {
         if on { refreshable { await action() } } else { self }
     }
 }
+
+/// The top gap a pull to refresh leaves: 72pt from release until the load resolves, whatever the scroll view does meanwhile; otherwise only what the pull itself opens.
+/// `hold` is the pinned gap (72 while the load runs, easing to 0 as it closes) and `pull` how far the feed is overscrolled.
+nonisolated func refreshGap(hold: CGFloat, pull: CGFloat) -> CGFloat { max(hold, pull) }
+
+/// The refresh clock exists only while the gap does.
+nonisolated func refreshClockVisible(holding: Bool, pull: CGFloat) -> Bool { holding || pull > 0 }
+
+/// A lane time label's opacity near the scrolling clock: 0 inside the band (the dial and the date under it), back to 1 over `ramp` points outside it.
+/// `amount` is how visible the clock is (0 hidden, 1 shown); at 0 the label is untouched.
+nonisolated func labelOpacity(label: ClosedRange<CGFloat>, band: ClosedRange<CGFloat>, amount: CGFloat, ramp: CGFloat = 16) -> CGFloat {
+    let d = max(0, band.lowerBound - label.upperBound, label.lowerBound - band.upperBound)
+    return 1 - amount * (1 - min(d / ramp, 1))
+}
+
+#if DEBUG
+/// Recordings only (`-debugStrip YES`): the scroll offset and the refresh's state as black and white cells along the top edge, read back from the video frame by frame.
+nonisolated(unsafe) var debugOffset: CGFloat = 0
+nonisolated(unsafe) var debugFlags: Int = 0
+
+struct DebugStrip: View {
+    var body: some View {
+        TimelineView(.animation) { _ in
+            let code = (Int((debugOffset + 512) * 8) & 0xFFFF) | (debugFlags & 0xFF) << 16
+            HStack(spacing: 0) {
+                ForEach(0..<24, id: \.self) { Rectangle().fill(code >> $0 & 1 == 1 ? .white : .black).frame(width: 12, height: 5) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+#endif

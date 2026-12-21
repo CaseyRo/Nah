@@ -26,7 +26,11 @@ struct FeedView: View {
     @State private var pull: CGFloat = 0
     /// The gap the pull's mocked load holds open, and the clock that sits in it.
     @State private var hold: CGFloat = 0
-    @State private var refreshing = false
+    /// From release until the load resolves; the refresh clock and the gap both hang on this and the pull, never on the scroll physics.
+    @State private var holding = false
+    /// Where the scrolling clock's dial sits in the scroll view, and whether it is on show (labels near it step aside).
+    @State private var clockMid: CGFloat = 0
+    @State private var clockShown = false
     @State private var fading = false
     @State private var arrived: Moment?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,7 +42,7 @@ struct FeedView: View {
     #endif
     private var reduced: Bool { reduceMotion || demoReduce }
     private let pullAt: CGFloat = 72
-    private var pulling: Bool { pull > 0 || refreshing }
+    private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
     private var nearest: Int? { reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil }
     private var clockLabels: [ClockLabel] {
         ((arrived.map { [$0] } ?? []) + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
@@ -52,15 +56,15 @@ struct FeedView: View {
                 Rectangle().fill(.surface4).frame(height: 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
-                        TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling && !pulling).frame(width: Lane.width)
+                        TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling && !pulling, shown: $clockShown).frame(width: Lane.width)
                             .opacity(pulling ? 0 : 1)  // the pull has its own clock
                     }
                 }
                 .overlay(alignment: .topLeading) {
                     if !reduced && pulling {
-                        PullClock().frame(width: Lane.width)
-                            .offset(y: min(max(pull, refreshing ? pullAt : 0), pullAt) - 60)  // rides the top of the gap, 12pt above the first moment
-                            .opacity(fading ? 0 : refreshing ? 1 : min(pull / pullAt, 1))
+                        PullClock().frame(width: Lane.clockWidth)
+                            .offset(y: min(refreshGap(hold: hold, pull: pull), pullAt) - 56)  // rides the top of the gap, 12pt above the first moment
+                            .opacity(fading ? 0 : holding ? 1 : min(pull / pullAt, 1))
                     }
                 }
                 .clipped()
@@ -69,6 +73,9 @@ struct FeedView: View {
             .accessibilityHidden(plusOpen)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand)
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "debugStrip") { DebugStrip() }
+            #endif
         }
     }
 
@@ -105,10 +112,10 @@ struct FeedView: View {
                     .padding(.leading, Lane.content).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollTargetLayout()
-                .visualEffect { c, p in  // the held gap: what the native pull leaves of 72pt, filled in without a jump on release
-                    let top = p.frame(in: .scrollView).minY - p.frame(in: .named(feedSpace)).minY
-                    return c.offset(y: max(0, held - max(0, top)))
-                }
+            }
+            .visualEffect { c, p in  // the held gap, arrived moment and all: what the native pull leaves of 72pt is filled in, without a jump on release
+                let top = max(0, p.frame(in: .scrollView).minY)
+                return c.offset(y: refreshGap(hold: held, pull: top) - top)
             }
             .coordinateSpace(.named(feedSpace))
             .padding(.bottom, 104)  // clears the 56pt + 24pt above the safe area, with room
@@ -117,10 +124,14 @@ struct FeedView: View {
         .onScrollGeometryChange(for: CGFloat.self, of: {
             $0.contentOffset.y + ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2
         }, action: { middleY = $1 })
+        .onScrollGeometryChange(for: CGFloat.self, of: { ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2 }, action: { clockMid = $1 })
         .onScrollGeometryChange(for: CGFloat.self, of: { max(0, -($0.contentOffset.y + $0.contentInsets.top)) }, action: { pull = $1 })
+        #if DEBUG
+        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { debugOffset = $1; debugFlag(4, $1 < -72) })
+        #endif
         .onScrollPhaseChange { old, phase in
             scrolling = phase.isScrolling
-            if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !refreshing { Task { await refresh() } }
+            if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !holding { Task { await refresh() } }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: pull >= pullAt) { _, past in past && !reduced }
         .refreshable(if: reduced) { await refreshReduced() }
@@ -142,6 +153,7 @@ struct FeedView: View {
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
         MomentRow(moment: m, isMine: m.by == circle.me, emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
+                  clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
     }
 
@@ -151,17 +163,29 @@ struct FeedView: View {
         if arrived == nil { withAnimation(.easeInOut(duration: 0.25)) { arrived = circle.arriving } }
     }
 
-    /// Released past the line: hold the gap at 72pt for a mocked load of 1.2s. The first pull of a launch brings one moment; later ones find nothing.
+    /// Released past the line: pin the gap at 72pt for a mocked load of 1.2s. The first pull of a launch brings one moment; later ones find nothing.
+    /// Either way the clock starts its 250ms fade the instant the load resolves; with nothing new the gap closes in those same 250ms.
     private func refresh() async {
-        (hold, refreshing) = (pullAt, true)
+        (hold, holding) = (pullAt, true)
+        debugFlag(0, true)
         try? await Task.sleep(for: .milliseconds(1200))
+        debugFlag(1, true)
         withAnimation(.easeOut(duration: 0.25)) { fading = true }
         if arrived == nil {
+            debugFlag(2, true)
             withAnimation(.settle) { arrived = circle.arriving; hold = 0 }
         } else {
             withAnimation(.easeOut(duration: 0.25)) { hold = 0 }
         }
         try? await Task.sleep(for: .milliseconds(300))
-        (refreshing, fading) = (false, false)
+        (holding, fading) = (false, false)
+        debugFlag(0, false); debugFlag(1, false)
     }
+}
+
+/// Recordings only: set or clear a bit of the strip's state flags.
+@inline(__always) func debugFlag(_ bit: Int, _ on: Bool) {
+    #if DEBUG
+    debugFlags = on ? debugFlags | 1 << bit : debugFlags & ~(1 << bit)
+    #endif
 }
