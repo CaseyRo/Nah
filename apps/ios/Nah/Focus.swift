@@ -81,7 +81,7 @@ struct FocusColumn<Content: View>: View {
     var body: some View {
         GeometryReader { g in
             ScrollView {
-                VStack(spacing: 0) { content }.frame(maxWidth: .infinity, minHeight: g.size.height)
+                VStack(spacing: 0) { content }.frame(maxWidth: .infinity, minHeight: g.size.height - 44).padding(.top, 44)  // under the close mark
             }
             .scrollBounceBehavior(.basedOnSize)
             .modifier(LeaveFromTop())
