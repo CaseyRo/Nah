@@ -81,7 +81,7 @@ final class NahUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         // Every row's reactions exist, folded and out of reach; only the open row's can be hit.
-        func pick(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ AND hittable == true", name)).firstMatch }
+        func pick(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ AND isHittable == true", name)).firstMatch }
         let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
         func expect(_ label: String) {
             XCTAssertTrue(NSPredicate(format: "label == %@", label).evaluate(with: disc) || disc.waitForLabel(label), "disc says \(disc.label), not \(label)")
@@ -90,7 +90,7 @@ final class NahUITests: XCTestCase {
 
         disc.tap()
         XCTAssertTrue(pick("Wow").waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label IN {'Smile','Wink','Sad','Wow','Love'} AND hittable == true")).count, 5)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label IN {'Smile','Wink','Sad','Wow','Love'} AND isHittable == true")).count, 5)
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled
         try audit(app, menuOpen: true)
         pick("Wow").tap()
