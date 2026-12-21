@@ -78,6 +78,8 @@ struct ReactionButton: View {
     @State private var outgoing = false
     @State private var busy = false
     @State private var flying: Reaction?
+    /// The chosen reaction, drawn over the disc for its whole travel (the row sits behind the disc); it is placed at its slot first, then flies to the disc.
+    @State private var shown: Reaction?
     @State private var grow: CGFloat = 1
     @State private var landed = 0
     @AccessibilityFocusState private var focus: Reaction?
@@ -104,6 +106,12 @@ struct ReactionButton: View {
             .opacity(outgoing ? 0 : 1)
         }
         .buttonStyle(DiscStyle()).padding(-6)
+        .overlay {
+            if let shown {
+                ReactionFace(reaction: shown).scaleEffect(26 / 22 * grow).allowsHitTesting(false)
+                    .offset(x: flying == nil ? first + step * CGFloat(Reaction.allCases.firstIndex(of: shown) ?? 0) : 0)
+            }
+        }
         .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
         .accessibilityFocused($onDisc)
         .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
@@ -147,7 +155,7 @@ struct ReactionButton: View {
         }
         .buttonStyle(PressStyle())
         .offset(x: home ? 0 : -(first + step * CGFloat(i)))
-        .opacity(fading && !isFlying ? 0 : 1)
+        .opacity(isFlying ? 0 : fading ? 0 : 1)  // the flying one is drawn over the disc instead
         .accessibilityLabel(r.label)
         .accessibilityAddTraits(mine == r ? .isSelected : [])
         .accessibilityFocused($focus, equals: r)
@@ -158,6 +166,7 @@ struct ReactionButton: View {
         let take = mine == r
         busy = true; feed.open = nil
         if take || !motion { fold() } else {
+            unseen { shown = r }
             animate(.easeInOut(duration: 0.25)) { flying = r; pill = false }  // the pill folds in step with the reaction that slides in
             animate(.easeOut(duration: 0.15)) { fading = true }  // the four others, together
         }
@@ -173,7 +182,7 @@ struct ReactionButton: View {
                     withAnimation(.easeOut(duration: 0.08)) { outgoing = true }
                     try? await Task.sleep(for: .milliseconds(80))
                 }
-                unseen { feed.mine[id] = r; flying = nil; outgoing = false }
+                unseen { feed.mine[id] = r; flying = nil; shown = nil; outgoing = false }
                 landed += 1
             }
             try? await Task.sleep(for: .milliseconds(200))  // the pill has folded

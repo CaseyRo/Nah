@@ -154,9 +154,10 @@ private struct VoiceFocus: View {
 
     var body: some View {
         ZStack {
-            if reading { readingLayout.transition(.opacity) } else { listening.transition(.opacity) }
+            if reading { readingLayout.transition(.opacity.animation(.easeOut(duration: 0.15).delay(0.1))) }
+            else { listening.transition(.opacity.animation(.easeIn(duration: 0.1))) }
         }
-        .animation(reduced ? nil : .easeInOut(duration: 0.25), value: reading)
+        .animation(.easeOut(duration: 0.15), value: reading)
         .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
         .task { await player.run(url: moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !reading) }
         .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
