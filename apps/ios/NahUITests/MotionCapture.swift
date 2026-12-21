@@ -71,7 +71,7 @@ final class MotionCapture: XCTestCase {
     func testDriftReduced() throws { try drift(["-reduceMotionDemo", "YES"]) }
     private func drift(_ extra: [String]) throws {
         let app = try launch(extra)
-        for _ in 0..<3 { drag(app, -300) }
+        for _ in 0..<4 { drag(app, -300) }
         Thread.sleep(forTimeInterval: 1)
         drag(app, -150, hold: 1)
         drag(app, 150, hold: 1)
