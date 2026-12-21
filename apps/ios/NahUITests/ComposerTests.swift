@@ -78,26 +78,35 @@ final class ComposerTests: XCTestCase {
     }
 
     @MainActor
-    func testSwipeDownWithTextAsksToDiscardAndDiscards() {
-        let app = launch()
+    private func typeAndSwipeDown(_ app: XCUIApplication) {
         openComposer(app, "text")
         let text = app.textViews["composer.text"]
         text.tap()
         text.typeText("Never mind")
-        let kind = app.staticTexts["composer.kind"]
-        let from = kind.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let from = app.staticTexts["composer.kind"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
-        let discard = app.buttons["composer.discard"]
-        XCTAssertTrue(discard.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["composer.keep"].exists)
-        app.buttons["composer.keep"].tap()  // keep writing: the sheet stays with its text
-        XCTAssertTrue(app.textViews["composer.text"].waitForExistence(timeout: 2))
-        XCTAssertFalse(discard.exists)
-        app.buttons["composer.close"].tap()  // the close mark asks the same
-        XCTAssertTrue(discard.waitForExistence(timeout: 3))
-        discard.tap()
-        XCTAssertTrue(app.textViews["composer.text"].waitForNonExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testSwipeDownWithTextAsksToDiscardAndDiscards() {
+        let app = launch()
+        typeAndSwipeDown(app)
+        app.buttons["composer.discard"].tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts["Never mind"].exists)  // nothing was posted
+    }
+
+    @MainActor
+    func testKeepWritingKeepsTheSheetAndTheCloseMarkAsksToo() {
+        let app = launch()
+        typeAndSwipeDown(app)
+        app.buttons["composer.keep"].tap()
+        XCTAssertTrue(app.textViews["composer.text"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["composer.discard"].exists)
+        app.buttons["composer.close"].tap()
+        XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
     }
 
     @MainActor
