@@ -1,11 +1,11 @@
 #!/bin/sh
 # Runs ON cmbp, from the worktree. ./capture.sh build | ./capture.sh rec <MotionCapture test> <out.mov> | ./capture.sh look <light|dark>
-# Films "Nah standard" while the XCUITest in NahUITests/MotionCapture.swift drives the drags.
+# Films "Nah standard" (NAH_SIM="Nah small" for another of ours) while the XCUITest in NahUITests/MotionCapture.swift drives the drags.
 set -eu
 [ -n "${NAH_CAPTURED:-}" ] || NAH_CAPTURED=1 exec env NAH_CAPTURED=1 caffeinate -i "$0" "$@"
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:$PATH"
-udid=$(xcrun simctl list devices | sed -n 's/^ *Nah standard (\([0-9A-F-]*\)).*/\1/p' | head -1)
+udid=$(xcrun simctl list devices | sed -n "s/^ *${NAH_SIM:-Nah standard} (\([0-9A-F-]*\)).*/\1/p" | head -1)
 case $1 in
   build)
     xcodegen generate --quiet
