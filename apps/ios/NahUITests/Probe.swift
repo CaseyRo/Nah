@@ -15,14 +15,10 @@ final class Probe: XCTestCase {
             if app.buttons["composer.keep"].exists { app.buttons["composer.keep"].tap(); Thread.sleep(forTimeInterval: 0.5) }
         }
         let from = kind.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe0.png"))
-        tryIt("slow") { from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .slow, thenHoldForDuration: 0.3) }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe1.png"))
-        tryIt("fast") { from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .fast, thenHoldForDuration: 0.1) }
-        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-        tryIt("handle") { top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300))) }
-        tryIt("swipe") { kind.swipeDown() }
-        tryIt("close") { app.buttons["composer.close"].tap() }
+        let bottom = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        tryIt("toBottom") { from.press(forDuration: 0.1, thenDragTo: bottom) }
+        tryIt("toBottomFast") { from.press(forDuration: 0.05, thenDragTo: bottom, withVelocity: .fast, thenHoldForDuration: 0.1) }
+        tryIt("toBottomSlow") { from.press(forDuration: 0.1, thenDragTo: bottom, withVelocity: .slow, thenHoldForDuration: 0.3) }
         try? out.write(toFile: "/tmp/probe.txt", atomically: true, encoding: .utf8)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe.png"))
     }
