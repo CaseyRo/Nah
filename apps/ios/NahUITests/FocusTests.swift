@@ -1,0 +1,108 @@
+import XCTest
+
+/// A moment on its own: the photo, a voice moment playing and read, a long text, and a song's choice of service.
+final class FocusTests: XCTestCase {
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noLinks", "YES", "-musicService", ""] + extra
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// Scrolls the feed until the row's control can be hit, then taps it.
+    private func tap(_ app: XCUIApplication, _ id: String) {
+        let e = app.buttons[id]
+        for _ in 0..<12 where !e.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(e.isHittable, id)
+        e.tap()
+    }
+
+    private func audit(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit { $0.auditType == .contrast && ($0.element?.identifier ?? "").hasPrefix("focus.elapsed") ? false : false }
+    }
+
+    @MainActor
+    func testPhotoOpensAndLeavesByDragDown() throws {
+        let app = launch()
+        tap(app, "photo.3")
+        let photo = element(app, "focus.photo")
+        XCTAssertTrue(photo.waitForExistence(timeout: 3))
+        XCTAssertEqual(photo.label, "Photo by Sam")
+        Thread.sleep(forTimeInterval: 0.6)
+        try audit(app)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)), withVelocity: .default, thenHoldForDuration: 0)
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["photo.3"].isHittable)
+    }
+
+    @MainActor
+    func testVoiceFromTheDiscPlaysAndPauses() throws {
+        let app = launch()
+        tap(app, "play.5")
+        let disc = app.buttons["focus.disc"], elapsed = app.staticTexts["focus.elapsed"]
+        XCTAssertTrue(disc.waitForExistence(timeout: 3))
+        XCTAssertEqual(disc.label, "Pause")
+        Thread.sleep(forTimeInterval: 2.5)
+        XCTAssertNotEqual(elapsed.label, "0:00")
+        try audit(app)
+        disc.tap()
+        XCTAssertEqual(disc.label, "Play")
+        let paused = elapsed.label
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(elapsed.label, paused)
+        XCTAssertFalse(app.staticTexts["focus.transcript"].exists)
+        app.buttons["focus.readit"].tap()  // the transcript, without stopping anything
+        XCTAssertTrue(app.staticTexts["focus.transcript"].waitForExistence(timeout: 2))
+        try audit(app)
+    }
+
+    @MainActor
+    func testReadItShowsTheTranscriptAndNothingPlays() throws {
+        let app = launch()
+        tap(app, "readit.11")
+        let transcript = app.staticTexts["focus.transcript"]
+        XCTAssertTrue(transcript.waitForExistence(timeout: 3))
+        XCTAssertTrue(transcript.label.contains("a blackbird sings"))
+        XCTAssertEqual(app.buttons["focus.disc"].label, "Play")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(app.staticTexts["focus.elapsed"].label, "0:00")
+        XCTAssertFalse(app.buttons["focus.readit"].exists)
+        try audit(app)
+    }
+
+    @MainActor
+    func testReadOnOpensALongTextAndAShortOneDoesNot() throws {
+        let app = launch()
+        app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(element(app, "focus").exists)
+        tap(app, "readon.6")
+        XCTAssertTrue(app.staticTexts["Ten years in this flat"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Jonas"].exists)
+        XCTAssertFalse(app.buttons["Play"].exists)
+        Thread.sleep(forTimeInterval: 0.6)
+        try audit(app)
+    }
+
+    @MainActor
+    func testSongAsksForAServiceOnceAndRemembersIt() throws {
+        let app = launch()
+        tap(app, "song.8")
+        let listen = app.buttons["focus.listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 3))
+        XCTAssertEqual(listen.label, "Listen in Apple Music")
+        XCTAssertFalse(app.buttons["Change"].exists)
+        Thread.sleep(forTimeInterval: 1)
+        try audit(app)
+        listen.tap()
+        let spotify = app.buttons["Spotify"]
+        XCTAssertTrue(spotify.waitForExistence(timeout: 3))
+        spotify.tap()
+        XCTAssertTrue(app.buttons["Change"].waitForExistence(timeout: 3))
+        XCTAssertEqual(listen.label, "Listen in Spotify")
+    }
+}

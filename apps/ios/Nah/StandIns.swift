@@ -17,7 +17,7 @@ struct Avatar: View {
                 .accessibilityHidden(true)  // the name is beside it
         } else {
             Text(person.name.prefix(1))
-                .font(size < 32 ? .caption2.weight(.semibold) : .footnote.weight(.semibold))
+                .font(size < 32 ? .caption2.weight(.semibold) : size < 64 ? .footnote.weight(.semibold) : .title.weight(.semibold))
                 .foregroundStyle(.ink)
                 .frame(width: side, height: side)
                 .background(.pomegranateLight, in: .circle)
@@ -243,16 +243,22 @@ nonisolated func speechBars(seed: Int, count: Int) -> [Double] {
 
 struct Waveform: View {
     let seed: Int
+    /// 2pt bars and Text 2 on the feed; in focus 3pt bars, Text 3 at rest and Pomegranate up to `played` (0 to 1) only while it plays.
+    var bar: CGFloat = 2
+    var height: CGFloat = 28
+    var played: Double?
+    var playing = false
 
     var body: some View {
         Canvas { c, size in
             let bars = speechBars(seed: seed, count: Int(size.width / 5))
             for (i, level) in bars.enumerated() {
-                let h = size.height * level
-                c.fill(Path(roundedRect: CGRect(x: CGFloat(i) * 5, y: (size.height - h) / 2, width: 2, height: h), cornerRadius: 1), with: .color(.text2))
+                let h = size.height * level, x = CGFloat(i) * 5
+                let color: Color = played == nil ? .text2 : playing && (x + bar / 2) / size.width < played! ? .pomegranate : .text3
+                c.fill(Path(roundedRect: CGRect(x: x, y: (size.height - h) / 2, width: bar, height: h), cornerRadius: bar / 2), with: .color(color))
             }
         }
-        .frame(height: 28)
+        .frame(height: height)
     }
 }
 

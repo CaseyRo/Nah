@@ -1,0 +1,210 @@
+import SwiftUI
+
+/// A moment opened on its own; `reading` opens a voice moment on its transcript with nothing playing.
+struct Focus: Identifiable, Hashable {
+    let moment: Moment
+    var reading = false
+    var id: Int { moment.id * 2 + (reading ? 1 : 0) }
+    static func == (a: Focus, b: Focus) -> Bool { a.id == b.id }
+    func hash(into h: inout Hasher) { h.combine(id) }
+}
+
+/// What a row needs to open focus from itself: the zoom's namespace and the way in.
+struct FocusLink {
+    let space: Namespace.ID
+    let open: (Focus) -> Void
+}
+
+extension View {
+    /// The row element a moment grows from.
+    @ViewBuilder func focusSource<S: Shape>(_ link: FocusLink?, _ focus: Focus, clip: S) -> some View {
+        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(clip) } } else { self }
+    }
+}
+
+private struct Leave { var run: () -> Void = {}; var byDrag = false }
+
+extension EnvironmentValues {
+    /// Reduce Motion, real or the recordings' demo flag.
+    @Entry var reducedMotion = false
+    @Entry fileprivate var leave = Leave()
+}
+
+/// Under Reduce Motion focus is not a system presentation, so a drag down leaves by hand; otherwise the zoom's own drag does it.
+private struct DragToLeave: ViewModifier {
+    var on: Bool
+    @Environment(\.leave) private var leave
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(DragGesture(minimumDistance: 20).onEnded {
+            if on, leave.byDrag, $0.translation.height > 80, $0.translation.height > abs($0.translation.width) { leave.run() }
+        })
+    }
+}
+
+/// Centred on the ground; the whole column scrolls only when it is taller than the screen.
+struct FocusColumn<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { g in
+            ScrollView {
+                VStack(spacing: 0) { content }.frame(maxWidth: .infinity, minHeight: g.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .dragToLeave()
+    }
+}
+
+extension View { fileprivate func dragToLeave(_ on: Bool = true) -> some View { modifier(DragToLeave(on: on)) } }
+
+struct FocusView: View {
+    let focus: Focus
+    /// Set under Reduce Motion, where the feed hosts focus itself; nil inside the system's full-screen cover.
+    var onClose: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        content
+            .environment(\.leave, Leave(run: leave, byDrag: onClose != nil))
+            .background(Color.surface2.ignoresSafeArea())
+            .accessibilityAction(.escape, leave)
+    }
+
+    private func leave() { if let onClose { onClose() } else { dismiss() } }
+
+    @ViewBuilder private var content: some View {
+        let m = focus.moment
+        switch m.body {
+        case .photo(let image, let line): PhotoFocus(by: m.by.name, image: image, line: line)
+        case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
+        case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
+        case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
+        case .deleted: EmptyView()
+        }
+    }
+}
+
+/// A photo at the full width on the bare ground. Pinch to look closer, pan while zoomed, double tap to fit again, nothing else.
+private struct PhotoFocus: View {
+    let by: String, image: String, line: String?
+    @Environment(\.leave) private var leave
+    @State private var scale: CGFloat = 1
+    @State private var kept: CGFloat = 1
+    @State private var offset = CGSize.zero
+    @State private var held = CGSize.zero
+    @State private var size = CGSize.zero
+
+    var body: some View {
+        Image(image).resizable().scaledToFit().frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
+            .scaleEffect(scale).offset(offset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(.rect)
+            .onTapGesture(count: 2) { fit() }
+            .onTapGesture { leave.run() }
+            .gesture(MagnifyGesture().onChanged { scale = min(max(kept * $0.magnification, 1), 4); offset = clamped(offset) }
+                .onEnded { _ in kept = scale; held = offset })
+            .simultaneousGesture(DragGesture().onChanged { offset = clamped(CGSize(width: held.width + $0.translation.width, height: held.height + $0.translation.height)) }
+                .onEnded { _ in held = offset }, including: scale > 1 ? .all : .subviews)
+            .dragToLeave(scale == 1)
+            .accessibilityElement().accessibilityLabel("Photo by \(by)").accessibilityValue(line ?? "")
+            .accessibilityAddTraits(.isImage).accessibilityIdentifier("focus.photo")
+    }
+
+    /// A zoomed photo can be panned only as far as its own edges.
+    private func clamped(_ o: CGSize) -> CGSize {
+        let x = size.width * (scale - 1) / 2, y = size.height * (scale - 1) / 2
+        return CGSize(width: min(max(o.width, -x), x), height: min(max(o.height, -y), y))
+    }
+
+    private func fit() {
+        guard scale > 1 else { return }
+        withAnimation(.bloomScale) { (scale, kept, offset, held) = (1, 1, .zero, .zero) }
+    }
+}
+
+/// A transcript in Moment type; a bracketed part, like "[a blackbird sings]", is Text 2 italic.
+func transcriptText(_ s: String) -> AttributedString {
+    var a = AttributedString(s)
+    for m in s.matches(of: /\[[^\]]*\]/) {
+        guard let r = Range(m.range, in: a) else { continue }
+        a[r].font = .body.italic()
+        a[r].foregroundColor = Color.text2
+    }
+    return a
+}
+
+private struct VoiceFocus: View {
+    let moment: Moment, seconds: Int, line: String?
+    @State private var showText: Bool
+    @State private var player = FocusPlayer()
+    @ScaledMetric private var measure = 580  // about 70 characters of Moment type
+    @Environment(\.reducedMotion) private var reduced
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(moment: Moment, seconds: Int, line: String?, reading: Bool) {
+        (self.moment, self.seconds, self.line) = (moment, seconds, line)
+        _showText = State(initialValue: reading)
+    }
+
+    private var length: Int { Int((player.duration > 0 ? player.duration : Double(seconds)).rounded()) }
+
+    var body: some View {
+        FocusColumn {
+            Avatar(person: moment.by, size: 80, scales: false).padding(.top, 24)
+            Text(moment.by.name).font(.momentTitle).foregroundStyle(.text1).padding(.top, 16)
+            if let line {
+                Text(line).font(.moment).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 8).padding(.horizontal, 32)
+            }
+            Waveform(seed: moment.id, bar: 3, height: 56, played: player.played(whole: reduced), playing: player.playing)
+                .frame(width: 292).padding(.top, 32).accessibilityHidden(true)
+            HStack {
+                Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
+                Spacer()
+                Text(clipTime(length)).foregroundStyle(.text2)
+            }
+            .font(.nahCaption).frame(width: 292).padding(.top, 8)
+            PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 20)
+            if let transcript = moment.transcript {
+                if showText {
+                    Text(transcriptText(transcript)).font(.moment).lineSpacing(3).foregroundStyle(.text1)
+                        .frame(maxWidth: measure, alignment: .leading).padding(.horizontal, 24).padding(.top, 24)
+                        .accessibilityIdentifier("focus.transcript")
+                } else {
+                    Button { withAnimation(reduced ? nil : .easeOut(duration: 0.25)) { showText = true } } label: {
+                        Text("Read it").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
+                    }
+                    .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("focus.readit")
+                }
+            }
+            if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2).padding(.top, 20) }
+        }
+        .padding(.bottom, 24)
+        .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
+        .task { await player.run(url: moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !showText) }
+        .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
+    }
+}
+
+/// A long text read on the bare ground: the whole of it, held to about 70 characters a line, scrolling as one column.
+private struct TextFocus: View {
+    let moment: Moment, title: String?, text: String
+    @ScaledMetric private var measure = 580
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(moment.by.name).font(.name).foregroundStyle(.text1)
+                if let title { Text(title).font(.momentTitle).foregroundStyle(.text1).padding(.top, 8) }
+                Text(text).font(.moment).lineSpacing(3).foregroundStyle(.text1).padding(.top, 16)
+                Text([clock24(moment.at), moment.place].compactMap { $0 }.joined(separator: " · "))
+                    .font(.nahCaption).foregroundStyle(.text2).padding(.top, 24)
+            }
+            .frame(maxWidth: measure, alignment: .leading).frame(maxWidth: .infinity).padding(.horizontal, 24).padding(.vertical, 48)
+        }
+        .dragToLeave()
+        .accessibilityElement(children: .contain).accessibilityLabel("Text from \(moment.by.name)").accessibilityIdentifier("focus")
+    }
+}

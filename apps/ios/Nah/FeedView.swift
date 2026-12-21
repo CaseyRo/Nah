@@ -19,6 +19,8 @@ struct FeedView: View {
     let circle: Circle
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
+    @Namespace private var zoom
+    @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
     @State private var middleY: CGFloat = 0
@@ -74,15 +76,31 @@ struct FeedView: View {
                 .clipped()
             }
             .blur(radius: plusOpen ? 12 : 0)
-            .accessibilityHidden(plusOpen)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
+            .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
-            PlusMenu(isOpen: $plusOpen, leftHand: leftHand)
+            PlusMenu(isOpen: $plusOpen, leftHand: leftHand).accessibilityHidden(hosting)
+            if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
+                FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } })
+                    .transition(.opacity).zIndex(10)
+            }
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "debugStrip") { DebugStrip() }
             #endif
         }
         .environment(reacting)
+        .environment(\.reducedMotion, reduced)
+        .fullScreenCover(item: Binding(get: { reduced ? nil : focus }, set: { focus = $0 })) { f in
+            FocusView(focus: f).navigationTransition(.zoom(sourceID: f, in: zoom))
+        }
+    }
+
+    /// Focus is open and hosted here (Reduce Motion): everything behind it is out of reach of VoiceOver.
+    private var hosting: Bool { reduced && focus != nil }
+
+    private func open(_ f: Focus) {
+        reacting.open = nil  // an open reaction row folds first
+        if reduced { withAnimation(.easeInOut(duration: 0.25)) { focus = f } } else { focus = f }
     }
 
     private var header: some View {
@@ -169,7 +187,7 @@ struct FeedView: View {
     }
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
-        MomentRow(moment: m, isMine: m.by == circle.me, emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
+        MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
                   clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
     }
