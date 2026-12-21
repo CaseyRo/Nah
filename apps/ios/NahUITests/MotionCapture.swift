@@ -269,6 +269,8 @@ final class MotionCapture: XCTestCase {
         for _ in 0..<30 where !wow.contains(where: \.isHittable) { Thread.sleep(forTimeInterval: 0.1) }
         Thread.sleep(forTimeInterval: 0.8)
         wow.first { $0.isHittable }?.tap()
+        for _ in 0..<30 where disc.label != "Reacted with Wow" { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertEqual(disc.label, "Reacted with Wow")
         Thread.sleep(forTimeInterval: 1)
         app.buttons["focus.close"].tap()
         Thread.sleep(forTimeInterval: 1.5)
