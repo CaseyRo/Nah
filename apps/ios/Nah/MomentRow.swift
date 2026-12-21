@@ -199,7 +199,7 @@ struct MomentRow: View {
                 if let place = moment.place {
                     Text(place).font(.nahCaption).foregroundStyle(.text2)
                         .opacity(reacting.open == moment.id ? 0 : 1)  // gone as the pill opens, back as it folds
-                        .animation(motion ? .easeOut(duration: 0.1).delay(reacting.open == moment.id ? 0 : 0.15) : nil, value: reacting.open == moment.id)
+                        .animation(motion ? .easeOut(duration: 0.1).delay(reacting.open == moment.id ? 0 : 0.2) : nil, value: reacting.open == moment.id)
                 }
             }
             .padding(.trailing, 16)

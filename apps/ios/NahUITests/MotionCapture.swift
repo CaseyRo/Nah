@@ -164,7 +164,9 @@ final class MotionCapture: XCTestCase {
     func testFocusReadIt() throws {
         let app = try focus(11)
         app.buttons["readit.11"].tap()
-        Thread.sleep(forTimeInterval: 4)
+        Thread.sleep(forTimeInterval: 3)
+        app.buttons["focus.disc"].tap()  // the compact row plays here
+        Thread.sleep(forTimeInterval: 3)
     }
 
     func testFocusLongText() throws {
