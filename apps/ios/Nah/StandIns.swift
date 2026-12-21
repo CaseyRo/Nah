@@ -161,7 +161,7 @@ struct ReactionButton: View {
         .accessibilityFocused($focus, equals: r)
     }
 
-    /// The one you tapped slides into the disc, growing to 1.2 on the way and settling to 22pt; the disc's heart stays until the last 80ms. The haptic is the landing. The same one again takes it back.
+    /// The one you tapped slides into the disc, growing to 1.2 on the way and settling to 22pt; the disc's old glyph fades out over 80ms before the traveller reaches it. The haptic is the landing. The same one again takes it back.
     private func choose(_ r: Reaction) {
         let take = mine == r
         busy = true; feed.open = nil
@@ -176,11 +176,11 @@ struct ReactionButton: View {
             } else {
                 if motion {
                     withAnimation(.easeOut(duration: 0.125)) { grow = 1.2 }
-                    try? await Task.sleep(for: .milliseconds(125))
+                    try? await Task.sleep(for: .milliseconds(90))
+                    withAnimation(.easeOut(duration: 0.08)) { outgoing = true }  // the old glyph is gone before the traveller reaches it
+                    try? await Task.sleep(for: .milliseconds(35))
                     withAnimation(.easeOut(duration: 0.125)) { grow = 22 / 26 }
-                    try? await Task.sleep(for: .milliseconds(45))
-                    withAnimation(.easeOut(duration: 0.08)) { outgoing = true }
-                    try? await Task.sleep(for: .milliseconds(80))
+                    try? await Task.sleep(for: .milliseconds(125))
                 }
                 unseen { feed.mine[id] = r; flying = nil; shown = nil; outgoing = false }
                 landed += 1
