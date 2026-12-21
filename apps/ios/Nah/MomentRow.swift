@@ -61,11 +61,9 @@ struct MomentRow: View {
             .padding(.leading, Lane.content).padding(.top, 16).padding(.bottom, 20)
             .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
             .task {
-                if arriving { meas("MEAS task \(CACurrentMediaTime())") }
                 guard arriving, motion else { return }
                 // The refresh clock starts fading at this same instant; the face waits 80ms from the insert so the two never share pixels.
                 let late = CACurrentMediaTime() - born
-                meas("MEAS face-start \(CACurrentMediaTime() + max(0, 0.08 - late))")
                 withAnimation(Animation.bloomScale.delay(max(0, 0.08 - late))) { faceDone = true }
                 withAnimation(Animation.bloom.delay(max(0, 0.2 - late))) { wordsDone = true }
             }
@@ -105,7 +103,7 @@ struct MomentRow: View {
                     .fixedSize(horizontal: false, vertical: true).transition(.opacity) }
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
-                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { if arriving { meas("MEAS geo \(CACurrentMediaTime()) y=\($0)") }; labelY = $0 })
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
                 .offset(x: -Lane.content)
         }
     }

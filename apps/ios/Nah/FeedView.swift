@@ -204,7 +204,6 @@ struct FeedView: View {
 
     /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
     private func post(_ m: Moment) {
-        meas("MEAS post \(CACurrentMediaTime())")
         position.scrollTo(edge: .top)
         if reduced { withTransaction(Transaction(animation: nil)) { posted.insert(m, at: 0) } }
         else { withAnimation(.settle) { posted.insert(m, at: 0) } }
@@ -241,8 +240,4 @@ struct FeedView: View {
     #if DEBUG
     debugFlags = on ? debugFlags | 1 << bit : debugFlags & ~(1 << bit)
     #endif
-}
-
-func meas(_ s: String) {  // TEMP
-    if let h = FileHandle(forWritingAtPath: "/tmp/nahmeas.log") ?? { FileManager.default.createFile(atPath: "/tmp/nahmeas.log", contents: nil); return FileHandle(forWritingAtPath: "/tmp/nahmeas.log") }() { h.seekToEndOfFile(); h.write((s + "\n").data(using: .utf8)!) }
 }
