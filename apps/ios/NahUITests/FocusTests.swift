@@ -150,7 +150,7 @@ final class FocusTests: XCTestCase {
     private func closes(_ args: [String]) throws {
         let app = launch(args)
         let close = app.buttons["focus.close"]
-        for id in ["song.8", "readon.6", "play.5", "readit.11"] {
+        for id in ["play.5", "readon.6", "song.8", "readit.11"] {
             for byDrag in [false, true] {
                 tap(app, id)
                 XCTAssertTrue(close.waitForExistence(timeout: 3), id)
@@ -176,10 +176,10 @@ final class FocusTests: XCTestCase {
         XCTAssertTrue(disc.waitForExistence(timeout: 3))
         XCTAssertEqual(disc.label, "React")
         disc.tap()
-        let wow = app.buttons["Wow"]
-        for _ in 0..<30 where !wow.isHittable { Thread.sleep(forTimeInterval: 0.1) }
+        let wow = app.buttons.matching(NSPredicate(format: "label == 'Wow'")).allElementsBoundByIndex
+        for _ in 0..<30 where !wow.contains(where: \.isHittable) { Thread.sleep(forTimeInterval: 0.1) }
         Thread.sleep(forTimeInterval: 0.8)
-        wow.tap()
+        wow.first { $0.isHittable }?.tap()
         for _ in 0..<30 where disc.label != "Reacted with Wow" { Thread.sleep(forTimeInterval: 0.1) }
         XCTAssertEqual(disc.label, "Reacted with Wow")
         app.buttons["focus.close"].tap()

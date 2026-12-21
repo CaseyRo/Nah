@@ -178,6 +178,10 @@ struct FeedView: View {
         }
         .scrollPosition($position)
         #if DEBUG
+        .task {  // `-demoFocus 8`: open that moment in focus, for stills
+            let id = UserDefaults.standard.integer(forKey: "demoFocus")
+            if id > 0, let m = circle.moments.first(where: { $0.id == id }) { try? await Task.sleep(for: .seconds(1)); open(Focus(moment: m)) }
+        }
         .task {  // `-demoScrollTo 10`: jump to that moment's id, for stills
             let id = UserDefaults.standard.integer(forKey: "demoScrollTo")
             if id > 0 { try? await Task.sleep(for: .seconds(1)); position.scrollTo(id: id, anchor: .center) }
