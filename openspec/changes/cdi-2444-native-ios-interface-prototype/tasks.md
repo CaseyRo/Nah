@@ -54,6 +54,17 @@ Casey, 2026-12-20: the feed feels too static, too clean, too SaaS; Path's beauty
 - [x] 9.5 Pull to refresh as DESIGN.md describes, with a mocked new moment arriving on the first pull; verify a recording of both the arriving and the nothing-new case
 - [x] 9.6 Motion review of the recordings and a new TestFlight build; verify the reviewer's verdict and the build number
 
+## 10. Touching a moment: reacting and focus
+
+Casey, 2026-12-21: the next slice is focus and reacting, so every tap on the feed does something. Boards 06 (reacting), 07 (focus) and 08 (voice and music in focus) are the spec; where board 06 proposes against DESIGN.md (the row on the foot line, 26pt in the row, Love in Pomegranate), the board is built and DESIGN.md follows.
+
+- [ ] 10.1 Reacting: the five reactions unfold along the foot line from the button, the chosen one slides into the disc and lands with a soft haptic, tap again to change or take back, tap outside to fold; verify a recording against board 06 and a UI test that reacts, changes and takes back
+- [ ] 10.2 Focus for a photo: it grows from its row to the full width on the bare ground and leaves by tap or drag down, the feed returning where it was; pinch to look closer; verify a recording against board 07
+- [ ] 10.3 Focus for voice and music: the person, the line and a waveform that fills in Pomegranate as it plays, pause, the place; a song's cover, title and artist with the one action to the reader's own service, chosen once; verify a recording against board 08
+- [ ] 10.4 Focus for a long text: "Read on" opens the title and the whole text on the bare ground, time and place at the end, no reactions; verify a screenshot and that a short text does not open
+- [ ] 10.5 Reduce Motion and VoiceOver for reacting and focus; verify the UI test's accessibility audit and a Reduce Motion recording
+- [ ] 10.6 A new TestFlight build; verify the build number
+
 ## Later slices
 
 These join this file as task groups when their turn comes: focus, the composer, reacting, pull to refresh, your circle, a person's page, the first run.
