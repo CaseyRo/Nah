@@ -27,6 +27,10 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 - The five reactions are simple drawn faces and a heart, not the real illustrations.
 - Time is a fixed 24-hour `HH:mm`.
 
+## Composer
+
+The + opens a sheet for text, photo or music; posting is mocked and lands the moment at the top of the feed. Songs come from `Songs.json` (eight, made by `fetch-songs.sh`); the photo comes from the library. DEBUG launch arguments for tests and stills: `-demoPhoto YES` (photo preselected), `-demoComposer text|photo|music`, `-demoText "..."`, `-demoSong cover-dreams`, `-demoPosted YES`.
+
 ## Not built yet
 
-Focus, the composer, a person's page, your circle and the first run.
+A voice composer, a person's page, your circle and the first run.
