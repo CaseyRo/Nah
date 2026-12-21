@@ -1,0 +1,31 @@
+#!/bin/sh
+# Looks the mock songs up in the iTunes Search API and fetches their covers (600x600) into Nah/Songs.xcassets plus
+# Nah/Songs.json (title, artist, album, preview and Apple Music links, cover name). Neither is committed: the repo is public
+# and the covers and previews are not ours. Runs on cmbp from apps/ios; skips what is already there. NAH_REFETCH=1 forces it.
+set -eu
+cd "$(dirname "$0")"
+export PATH="/opt/homebrew/bin:$PATH"
+out=Nah/Songs.xcassets; json=Nah/Songs.json
+if [ -f "$json" ] && [ -z "${NAH_REFETCH:-}" ]; then exit 0; fi
+
+mkdir -p "$out"
+printf '{ "info" : { "author" : "xcode", "version" : 1 } }\n' > "$out/Contents.json"
+rows=""
+# cover name | search term | title | artist | the album the studio version is on
+while IFS='|' read -r cover term title artist album; do
+  hits=$(curl -fsS -G "https://itunes.apple.com/search" --data-urlencode "term=$term" -d entity=song -d limit=5)
+  song=$(printf '%s' "$hits" | jq -c --arg t "$title" --arg a "$artist" --arg al "$album" '
+    [.results[] | select(.trackName == $t and .artistName == $a)] as $m
+    | ([$m[] | select(.collectionName == $al)] + $m)[0] // empty')
+  [ -n "$song" ] || { echo "fetch-songs: no iTunes match for $title" >&2; exit 1; }
+  dir="$out/$cover.imageset"; mkdir -p "$dir"
+  curl -fsS -o "$dir/$cover.jpg" "$(printf '%s' "$song" | jq -r '.artworkUrl100 | sub("100x100bb"; "600x600bb")')"
+  printf '{ "images" : [ { "filename" : "%s.jpg", "idiom" : "universal" } ], "info" : { "author" : "xcode", "version" : 1 } }\n' "$cover" > "$dir/Contents.json"
+  rows="$rows$(printf '%s' "$song" | jq -c --arg c "$cover" '{title: .trackName, artist: .artistName, album: .collectionName, previewUrl, trackViewUrl, cover: $c}')
+"
+done <<'LIST'
+cover-nightswimming|Nightswimming R.E.M.|Nightswimming|R.E.M.|Automatic for the People
+cover-harvest-moon|Harvest Moon Neil Young|Harvest Moon|Neil Young|Harvest Moon
+cover-lovesong|Lovesong The Cure|Lovesong|The Cure|Disintegration
+LIST
+printf '%s' "$rows" | jq -s . > "$json"

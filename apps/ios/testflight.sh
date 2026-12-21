@@ -13,6 +13,7 @@ item="op://terminal access/App Store Connect API key"
 key=$(mktemp); trap 'rm -f "$key"' EXIT
 op read --out-file "$key" --force "$item/authkey" >/dev/null
 auth="-allowProvisioningUpdates -authenticationKeyPath $key -authenticationKeyID $(op read "$item/key id") -authenticationKeyIssuerID $(op read "$item/issuer id")"
+./fetch-songs.sh
 xcodegen generate
 # The build number is the time, so every upload is newer than the last.
 xcodebuild -project Nah.xcodeproj -scheme Nah -configuration Release \

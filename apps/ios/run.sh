@@ -23,6 +23,7 @@ if [ -z "$udid" ]; then
   udid=$(xcrun simctl create "$name" "$type" "$runtime")
 fi
 
+./fetch-songs.sh
 xcodegen generate --quiet
 if [ "$size" = test ] || [ "$size" = uitest ]; then
   xcrun simctl bootstatus "$udid" -b >/dev/null

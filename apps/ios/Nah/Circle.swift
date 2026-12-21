@@ -23,6 +23,9 @@ struct Moment: Identifiable {
     let at: Date
     let body: Body
     var place: String?
+    /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.
+    var audio: String? = nil
+    var transcript: String? = nil
     var reactions: [(Person, Reaction)] = []
 }
 
@@ -58,22 +61,31 @@ struct Circle {
         whatever I was doing to watch it. I am not leaving. I just wanted to say thank you to a room.
         """
 
+        let anaWords = """
+        It's cold this morning, properly cold. The car outside the bakery has frost all over its windscreen, \
+        and she drew a little face in it with her mitten. We always say hello to the brown dog at the corner. \
+        He knows us now. He waits. Then the crossing guard, in her yellow coat, who says "Morning, you two" \
+        like she means it. We hold hands for the big street. Her hand is small and warm. \
+        And then the gate, and she runs off without looking back, which is how I know it's a good day. \
+        I stand there a minute. Then I walk home, slowly.
+        """
+
         let moments = [
             Moment(id: 1, by: maya, at: at(0, 21, 14), body: .text(title: nil, "Made it home. Snow on the Ku'damm, soup on the stove."), place: "Charlottenburg"),
-            Moment(id: 2, by: me, at: at(0, 19, 2), body: .music(title: "Late Ferry", artist: "Wren Ottoline", art: "art-late-ferry"), reactions: [(maya, .smile), (sam, .love)]),
+            Moment(id: 2, by: me, at: at(0, 19, 2), body: .music(title: "Nightswimming", artist: "R.E.M.", art: "cover-nightswimming"), reactions: [(maya, .smile), (sam, .love)]),
             Moment(id: 3, by: sam, at: at(0, 17, 40), body: .photo(image: "photo-pier", line: "Last light on the pier."), place: "Scheveningen"),
             Moment(id: 4, by: maya, at: at(0, 16, 5), body: .deleted),
-            Moment(id: 5, by: ana, at: at(0, 14, 30), body: .voice(seconds: 42, line: "The whole walk to school, in forty seconds."), place: "Prenzlauer Berg"),
+            Moment(id: 5, by: ana, at: at(0, 14, 30), body: .voice(seconds: 42, line: "The whole walk to school, in forty seconds."), place: "Prenzlauer Berg", audio: "voice-ana", transcript: anaWords),
             Moment(id: 6, by: jonas, at: at(0, 11, 20), body: .text(title: "Ten years in this flat", tenYears)),
             Moment(id: 7, by: lotte, at: at(0, 8, 5), body: .text(title: nil, "First coffee on the balcony since October. Scarf, two jumpers, worth it.")),
-            Moment(id: 8, by: bram, at: at(-1, 22, 31), body: .music(title: "Harbour Lights", artist: "The Quiet Hours", art: "art-harbour-lights")),
+            Moment(id: 8, by: bram, at: at(-1, 22, 31), body: .music(title: "Harvest Moon", artist: "Neil Young", art: "cover-harvest-moon")),
             Moment(id: 9, by: ana, at: at(-1, 18, 47), body: .photo(image: "photo-craft", line: "She built it herself. I only held the glue."), place: "Kitchen table"),
             Moment(id: 10, by: me, at: at(-1, 13, 10), body: .text(title: nil, "Passed. First try."), reactions: [(ana, .wow), (jonas, .love), (lotte, .smile)]),
-            Moment(id: 11, by: sam, at: at(-1, 9, 15), body: .voice(seconds: 18, line: "Listen to this blackbird.")),
+            Moment(id: 11, by: sam, at: at(-1, 9, 15), body: .voice(seconds: 18, line: "Listen to this blackbird."), audio: "voice-sam", transcript: "Listen. That's him. Same branch every morning.\n[a blackbird sings]"),
             Moment(id: 12, by: lotte, at: at(-2, 20, 5), body: .photo(image: "photo-soup", line: "Tuesday soup club, week nine.")),
             Moment(id: 13, by: maya, at: at(-2, 12, 0), body: .text(title: nil, "Told my boss today. It went better than every version I rehearsed.")),
             Moment(id: 14, by: jonas, at: at(-6, 17, 25), body: .text(title: nil, "Flat viewing number fourteen. This one has a window.")),
-            Moment(id: 15, by: ana, at: at(-6, 10, 40), body: .music(title: "Paper Boats", artist: "Mirelle Kant", art: "art-paper-boats")),
+            Moment(id: 15, by: ana, at: at(-6, 10, 40), body: .music(title: "Lovesong", artist: "The Cure", art: "cover-lovesong")),
         ]
         let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
         return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving)
