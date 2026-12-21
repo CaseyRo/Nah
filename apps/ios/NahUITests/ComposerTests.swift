@@ -107,6 +107,8 @@ final class ComposerTests: XCTestCase {
         XCTAssertFalse(app.buttons["composer.discard"].exists)
         app.buttons["composer.close"].tap()
         XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
+        app.buttons["composer.discard"].tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
     }
 
     @MainActor
