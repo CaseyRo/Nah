@@ -261,7 +261,7 @@ struct Composer: View {
                 .accessibilityLabel("\(song.title), \(song.artist)").accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier("composer.song.\(song.cover)")
             }
-            if draft.song != nil { lineField.padding(.top, 12) }
+            if draft.song != nil { lineField.padding(.top, 12).padding(.horizontal, 8) }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
     }
@@ -269,7 +269,6 @@ struct Composer: View {
     private var lineField: some View {
         TextField("", text: $draft.line, prompt: Text("Add a line (optional)").foregroundStyle(.text3), axis: .vertical)
             .font(.bodyLine).foregroundStyle(.text1).lineLimit(1...3).focused($field, equals: .line)
-            .padding(.horizontal, 8)
             .accessibilityLabel("Line").accessibilityIdentifier("composer.line")
     }
 }
