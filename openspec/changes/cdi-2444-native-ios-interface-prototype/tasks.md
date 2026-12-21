@@ -80,9 +80,9 @@ Casey, 2026-12-21 (CDI-2447): the + opens a real composer for each type, mocked:
 
 Casey, 2026-12-21 (COS-829), from the first TestFlight build: music and long-text focus could not be closed on the phone, because the scroll view caught the zoom's drag and there was no control; the album cover was small; and focus gave no way to react.
 
-- [ ] 12.1 Leaving focus: every focus type has a quiet 44pt close mark at the top, and a drag down from the top of the scroll closes it, with and without Reduce Motion; verify a UI test that closes music, text and voice focus by the mark and by a drag
-- [ ] 12.2 The album cover in focus: a square to the 24pt column margins (about 342pt on a standard phone), radius 6, with the waveform, play disc and Listen scrolling below it; verify a screenshot on the small and large simulators
-- [ ] 12.3 Reacting in focus: the feed's reaction disc and five-reaction row (10.1, same motion and haptic) at the foot of music, text and voice focus, photo focus bare; on your own moment focus shows who reacted, by face and name, as the feed does; a reaction made in focus is the feed's state, so the feed row shows it after focus closes. This replaces 10.4's "no reactions" for long text; verify a UI test that reacts in focus and finds the reaction on the feed row
+- [x] 12.1 Leaving focus: every focus type has a quiet 44pt close mark at the top, and a drag down from the top of the scroll closes it, with and without Reduce Motion; verify a UI test that closes music, text and voice focus by the mark and by a drag
+- [x] 12.2 The album cover in focus: a square to the 24pt column margins (about 342pt on a standard phone), radius 6, with the waveform, play disc and Listen scrolling below it; verify a screenshot on the small and large simulators
+- [x] 12.3 Reacting in focus: the feed's reaction disc and five-reaction row (10.1, same motion and haptic) at the foot of music, text and voice focus, photo focus bare; on your own moment focus shows who reacted, by face and name, as the feed does; a reaction made in focus is the feed's state, so the feed row shows it after focus closes. This replaces 10.4's "no reactions" for long text; verify a UI test that reacts in focus and finds the reaction on the feed row
 
 ## Later slices
 
