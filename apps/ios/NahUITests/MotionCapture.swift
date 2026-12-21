@@ -30,11 +30,11 @@ final class MotionCapture: XCTestCase {
     /// Down into a row's entrance, then back before it has finished.
     func testScrollReverse() throws {
         let app = try launch()
-        for _ in 0..<3 { drag(app, -300) }
-        drag(app, -90, hold: 0.6)
-        drag(app, 60, hold: 0.6)
-        drag(app, -60, hold: 0.6)
-        drag(app, 120, hold: 0.8)
+        for _ in 0..<2 { drag(app, -300) }  // to 580, where the music row's top reaches the bottom edge
+        drag(app, -150, hold: 0.6)
+        drag(app, 80, hold: 0.6)
+        drag(app, -120, hold: 0.6)
+        drag(app, 160, hold: 0.8)
     }
 
     private func pull(_ app: XCUIApplication, hold: TimeInterval = 0.3) {
