@@ -21,7 +21,7 @@ final class FocusTests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication) throws {
-        try app.performAccessibilityAudit { $0.auditType == .contrast && ($0.element?.identifier ?? "").hasPrefix("focus.elapsed") ? false : false }
+        try app.performAccessibilityAudit()
     }
 
     @MainActor
