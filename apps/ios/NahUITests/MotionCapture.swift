@@ -58,12 +58,13 @@ final class MotionCapture: XCTestCase {
     }
 
     /// Straight to the end of the feed, then wait for the sprig.
-    func testSprig(reduced: Bool = false) throws {
-        let app = try launch(reduced ? ["-reduceMotionDemo", "YES"] : [])
+    func testSprig() throws { try sprig([]) }
+    func testSprigReduced() throws { try sprig(["-reduceMotionDemo", "YES"]) }
+    private func sprig(_ extra: [String]) throws {
+        let app = try launch(extra)
         for _ in 0..<12 { drag(app, -500, hold: 0.1, velocity: .default) }
         Thread.sleep(forTimeInterval: 3)
     }
-    func testSprigReduced() throws { try testSprig(reduced: true) }
 
     /// A photo at two offsets 150pt apart: scroll to it, hold, move 150pt, hold.
     func testDrift() throws { try drift([]) }
