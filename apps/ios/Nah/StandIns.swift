@@ -123,7 +123,7 @@ struct ReactionButton: View {
                 .shadow(color: pill ? Color.clockShadow : .clear, radius: 8, y: 4)
                 .frame(width: pill ? width : 32, height: pill ? 44 : 32)  // a disc's size behind the disc, then the pill
                 .offset(x: pill ? 0 : -36)
-                .animation(motion ? (pill ? .bloomScale : .easeOut(duration: 0.25)) : nil, value: pill)
+                .animation(motion ? (pill ? .bloomScale : .easeInOut(duration: 0.25)) : nil, value: pill)  // folds in step with the reaction that slides in
             HStack(spacing: 0) {
                 ForEach(Array(Reaction.allCases.enumerated()), id: \.offset) { item($0.offset, $0.element) }
             }
@@ -149,7 +149,7 @@ struct ReactionButton: View {
         }
         .buttonStyle(PressStyle())
         .offset(x: home ? 0 : -(first + step * CGFloat(i)))
-        .animation(motion ? (isFlying ? .easeInOut(duration: 0.25) : spread ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: 0.25)) : nil, value: home)
+        .animation(motion ? (isFlying ? .easeInOut(duration: 0.25) : home ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: 0.25)) : nil, value: home)
         .opacity(fading && !isFlying ? 0 : 1)
         .animation(motion ? .easeOut(duration: 0.15) : nil, value: fading)
         .accessibilityLabel(r.label)
