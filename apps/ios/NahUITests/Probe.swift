@@ -9,10 +9,17 @@ final class Probe: XCTestCase {
         let text = app.textViews["composer.text"]; text.tap(); text.typeText("Never mind")
         let kind = app.staticTexts["composer.kind"]
         var out = "kind \(kind.frame)\n"
+        func tryIt(_ name: String, _ f: () -> Void) {
+            f(); Thread.sleep(forTimeInterval: 1.5)
+            out += "\(name): discard \(app.buttons["composer.discard"].exists)\n"
+            if app.buttons["composer.keep"].exists { app.buttons["composer.keep"].tap(); Thread.sleep(forTimeInterval: 0.5) }
+        }
         let from = kind.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
-        Thread.sleep(forTimeInterval: 2)
-        out += "after: kind \(kind.exists) discard \(app.buttons["composer.discard"].exists) text \(app.textViews["composer.text"].exists)\n"
+        tryIt("slow") { from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .slow, thenHoldForDuration: 0.3) }
+        tryIt("fast") { from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .fast, thenHoldForDuration: 0.1) }
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        tryIt("handle") { top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300))) }
+        tryIt("swipe") { kind.swipeDown() }
         try? out.write(toFile: "/tmp/probe.txt", atomically: true, encoding: .utf8)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe.png"))
     }
