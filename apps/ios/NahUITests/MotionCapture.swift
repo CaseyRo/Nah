@@ -126,25 +126,38 @@ final class MotionCapture: XCTestCase {
         app.buttons["photo.3"].tap()
         Thread.sleep(forTimeInterval: 2)
         let photo = app.descendants(matching: .any)["focus.photo"].firstMatch
-        photo.pinch(withScale: 2.5, velocity: 1.5)
-        Thread.sleep(forTimeInterval: 1)
-        photo.doubleTap()
-        Thread.sleep(forTimeInterval: 1.5)
+        if extra.isEmpty {
+            photo.pinch(withScale: 2.5, velocity: 1.5)
+            Thread.sleep(forTimeInterval: 1)
+            photo.doubleTap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
         if extra.isEmpty { leave(app) } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 2) }
     }
 
-    /// Ana's voice moment: opens playing, pauses, plays on, opens the transcript, leaves.
-    func testFocusVoice() throws {
+    /// Ana's voice moment: opens playing, pauses, plays on, leaves.
+    func testFocusVoice() throws { try focusVoice([]) }
+    func testFocusVoiceReduced() throws { try focusVoice(["-reduceMotionDemo", "YES"]) }
+    private func focusVoice(_ extra: [String]) throws {
+        let app = try focus(5, extra)
+        app.buttons["play.5"].tap()
+        Thread.sleep(forTimeInterval: 4)
+        if extra.isEmpty {
+            app.buttons["focus.disc"].tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            app.buttons["focus.disc"].tap()
+            Thread.sleep(forTimeInterval: 2)
+        }
+        leave(app)
+    }
+
+    /// Ana's voice moment: playing, then "Read it" swaps the layout while it plays on.
+    func testFocusSwitch() throws {
         let app = try focus(5)
         app.buttons["play.5"].tap()
-        Thread.sleep(forTimeInterval: 6)
-        app.buttons["focus.disc"].tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        app.buttons["focus.disc"].tap()
-        Thread.sleep(forTimeInterval: 3)
+        Thread.sleep(forTimeInterval: 4)
         app.buttons["focus.readit"].tap()
-        Thread.sleep(forTimeInterval: 2)
-        leave(app)
+        Thread.sleep(forTimeInterval: 3)
     }
 
     /// Sam's voice moment from "Read it": the transcript, nothing playing.

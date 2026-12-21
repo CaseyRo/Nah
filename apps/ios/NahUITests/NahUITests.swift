@@ -6,6 +6,7 @@ final class NahUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, menuOpen: Bool = false) throws {
         try app.performAccessibilityAudit { issue in
             let label = issue.element?.label ?? ""
+            print("AUDIT", issue.auditType, label, issue.element?.identifier ?? "", issue.element?.frame ?? .zero)
             // The scrolling clock and its date sit at opacity 0 on a still feed; the audit still reads their text.
             if issue.auditType == .contrast, label.contains(/^\w{3} \d+ \w{3}$/) { return true }
             // Rows still coming in at the bottom edge are mid-fade by design (25% to 100% opacity over 140pt of scroll).
