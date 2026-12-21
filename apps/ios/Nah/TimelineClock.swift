@@ -38,10 +38,10 @@ nonisolated func clockReading(labels: [ClockLabel], middleY: CGFloat) -> ClockRe
 }
 
 /// How far the second hand moves, in turns, as the middle line goes from `old` to `new`:
-/// one turn per moment passed, and forward whichever way the feed scrolls, because a second hand never runs back.
+/// one turn per moment passed, turning the way the time does: back (negative) as the feed scrolls into the past, forward toward now.
 nonisolated func secondHandAdvance(labels: [ClockLabel], from old: CGFloat, to new: CGFloat) -> Double {
     let (lo, hi) = (min(old, new), max(old, new))
-    return zip(labels, labels.dropFirst()).reduce(0) { sum, step in
+    return (new > old ? -1 : 1) * zip(labels, labels.dropFirst()).reduce(0) { sum, step in
         let overlap = min(hi, step.1.y) - max(lo, step.0.y)
         return overlap > 0 ? sum + Double(overlap / (step.1.y - step.0.y)) : sum
     }
@@ -123,7 +123,8 @@ struct TimelineClockLayer: View {
         .onChange(of: middleY) { old, new in
             // A fling passes moments faster than the eye can follow a hand; past three turns a second it would seem to run backwards.
             let now = Date(), dt = min(now.timeIntervalSince(lastTick), 1.0 / 30)
-            secondTurn += min(secondHandAdvance(labels: labels, from: old, to: new), 3 * dt)
+            let step = secondHandAdvance(labels: labels, from: old, to: new)
+            secondTurn += step.sign == .minus ? max(step, -3 * dt) : min(step, 3 * dt)
             lastTick = now
         }
         .onChange(of: scrolling) { _, now in
