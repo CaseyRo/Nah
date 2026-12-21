@@ -113,10 +113,10 @@ nonisolated final class TakeWriter: @unchecked Sendable {
             let engine = AVAudioEngine()
             let format = engine.inputNode.outputFormat(forBus: 0)
             var converter: AnalyzerInputConverter?, input: AsyncStream<AnalyzerInput>.Continuation?
-            if let transcriber {
+            if let transcriber, let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) {
                 let (sequence, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
                 let analyzer = SpeechAnalyzer(modules: [transcriber])
-                converter = AnalyzerInputConverter(analyzerFormat: await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]))
+                converter = AnalyzerInputConverter(analyzerFormat: analyzerFormat)
                 try await analyzer.start(inputSequence: sequence)
                 (self.analyzer, input) = (analyzer, continuation)
                 results = Task { [weak self] in
@@ -132,7 +132,7 @@ nonisolated final class TakeWriter: @unchecked Sendable {
             (self.engine, self.writer, self.url) = (engine, writer, url)
             phase = .recording
         } catch {
-            tearDown()
+            await tearDown()
             trouble = .failed
         }
     }
@@ -157,16 +157,16 @@ nonisolated final class TakeWriter: @unchecked Sendable {
 
     /// Drops the recording or the take and starts clean: "Record again", and leaving the sheet.
     func reset() async {
-        tearDown()
+        await tearDown()
         take = nil
         trouble = nil
     }
 
-    private func tearDown() {
+    private func tearDown() async {
         demo?.cancel(); results?.cancel()
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0)
         writer?.close()
-        analyzer?.cancelAndFinishNow()
+        await analyzer?.cancelAndFinishNow()
         (engine, writer, analyzer, results, demo) = (nil, nil, nil, nil, nil)
         if let url, url.path.hasPrefix(FileManager.default.temporaryDirectory.path) { try? FileManager.default.removeItem(at: url) }
         (url, phase, elapsed, levels, heard, transcribes) = (nil, .idle, 0, [], Heard(), true)
