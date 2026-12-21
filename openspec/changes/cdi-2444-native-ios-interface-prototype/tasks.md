@@ -64,7 +64,7 @@ Casey, 2026-12-21: the next slice is focus and reacting, so every tap on the fee
 - [x] 10.7 A voice moment can be read (Casey, 2026-12-21: "not that different from a textual update"): a plain "Read it" under a voice moment on the feed opens focus with its transcript shown as text and nothing playing; in focus the transcript reads under the player in Moment type; verify a screenshot of both. The transcript is mock text; how a real one is made (on the poster's phone and sealed, or elsewhere) is Casey's decision with the voice composer, because it touches ADR-0012 and the no-AI rule
 - [x] 10.4 Focus for a long text: "Read on" opens the title and the whole text on the bare ground, time and place at the end, no reactions; verify a screenshot and that a short text does not open
 - [x] 10.5 Reduce Motion and VoiceOver for reacting and focus; verify the UI test's accessibility audit and a Reduce Motion recording
-- [ ] 10.6 A new TestFlight build; verify the build number
+- [x] 10.6 A new TestFlight build; verify the build number
 
 ## Later slices
 
