@@ -89,7 +89,7 @@ struct SongFocus: View {
                 .containerRelativeFrame(.horizontal) { w, _ in w - 48 }  // a square to the column's 24pt margins
                 .clipShape(.rect(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
-                .accessibilityHidden(true)
+                .accessibilityElement().accessibilityLabel("Cover of \(title)").accessibilityAddTraits(.isImage)  // the audit reads the lettering on a big cover
             Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 24)
             Text(artist).font(.subheadline).foregroundStyle(.text2).padding(.top, 4)
             if hasPreview {
