@@ -112,7 +112,7 @@ struct TimelineClockLayer: View {
                 ClockFace(time: reading.time, turn: secondTurn).position(x: Lane.clockX, y: mid)
                 Text(clockDate(reading.day))
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: clockDate(reading.day))
                     .frame(width: Lane.clockWidth).position(x: Lane.clockX, y: mid + 22 + 4 + 8)
             }
