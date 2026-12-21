@@ -80,6 +80,8 @@ final class NahUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        // Every row's reactions exist, folded and out of reach; only the open row's can be hit.
+        func pick(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ AND hittable == true", name)).firstMatch }
         let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
         func expect(_ label: String) {
             XCTAssertTrue(NSPredicate(format: "label == %@", label).evaluate(with: disc) || disc.waitForLabel(label), "disc says \(disc.label), not \(label)")
@@ -87,27 +89,27 @@ final class NahUITests: XCTestCase {
         XCTAssertEqual(disc.label, "React")
 
         disc.tap()
-        XCTAssertTrue(app.buttons["Wow"].waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label IN {'Smile','Wink','Sad','Wow','Love'}")).count, 5)
+        XCTAssertTrue(pick("Wow").waitForExistence(timeout: 2))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label IN {'Smile','Wink','Sad','Wow','Love'} AND hittable == true")).count, 5)
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled
         try audit(app, menuOpen: true)
-        app.buttons["Wow"].tap()
+        pick("Wow").tap()
         expect("Reacted with Wow")
 
         disc.tap()  // the same row, the current one marked
-        XCTAssertTrue(app.buttons["Love"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["Wow"].isSelected)
-        app.buttons["Love"].tap()
+        XCTAssertTrue(pick("Love").waitForExistence(timeout: 2))
+        XCTAssertTrue(pick("Wow").isSelected)
+        pick("Love").tap()
         expect("Reacted with Love")
 
         disc.tap()
-        app.buttons["Love"].tap()  // the same again takes it back
+        pick("Love").tap()  // the same again takes it back
         expect("React")
 
         disc.tap()
-        XCTAssertTrue(app.buttons["Smile"].waitForExistence(timeout: 2))
+        XCTAssertTrue(pick("Smile").waitForExistence(timeout: 2))
         app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].tap()  // outside: nothing chosen
-        XCTAssertTrue(app.buttons["Smile"].waitForNonExistence(timeout: 2))
+        XCTAssertTrue(pick("Smile").waitForNonExistence(timeout: 2))
         XCTAssertEqual(disc.label, "React")
     }
 }
