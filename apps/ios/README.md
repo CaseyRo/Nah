@@ -29,8 +29,10 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 
 ## Composer
 
-The + opens a sheet for text, photo or music; posting is mocked and lands the moment at the top of the feed. Songs come from `Songs.json` (eight, made by `fetch-songs.sh`); the photo comes from the library. DEBUG launch arguments for tests and stills: `-demoPhoto YES` (photo preselected), `-demoComposer text|photo|music`, `-demoText "..."`, `-demoSong cover-dreams`, `-demoPosted YES`.
+The + opens a sheet for text, photo, music or voice; posting is mocked and lands the moment at the top of the feed. Songs come from `Songs.json` (eight, made by `fetch-songs.sh`); the photo comes from the library. DEBUG launch arguments for tests and stills: `-demoPhoto YES` (photo preselected), `-demoComposer text|photo|music`, `-demoText "..."`, `-demoSong cover-dreams`, `-demoPosted YES`.
+
+Voice (`Voice.swift`) records up to 60 seconds with a live waveform and the time, to an m4a in the temporary directory. The words are made while recording by Apple's on-device `SpeechTranscriber` and sealed with the moment; they show live and before posting and are not editable. Audio never leaves the phone: with no on-device recognition (speech permission denied, unsupported language, assets not installable) the moment posts with no transcript, quietly, and focus has no "Read it". Microphone permission is asked on the first tap of record. `-demoVoice YES` (DEBUG) plays "recording" out from `voice-sam.m4a` with its transcript word by word, no microphone and no Speech, for the UI tests. The real microphone and on-device Speech cannot be tried in the simulator; check them on a phone.
 
 ## Not built yet
 
-A voice composer, a person's page, your circle and the first run.
+A person's page, your circle and the first run.

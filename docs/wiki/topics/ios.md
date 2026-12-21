@@ -6,7 +6,7 @@ Sources span 2026-12-19. The app is the interface prototype for Nah?: a native S
 
 It does not replace the Flutter [app](mobile.md), which stays as the M1 walking skeleton and is not extended. Whether the MVP is native, and what that means for Android, is decided once the prototype has been used. Until then both exist, and only the Flutter app talks to the [server](server.md).
 
-What is built is the feed, the + with its bloom, and the text, photo and music composers. Voice, a person's page, your circle, the first run, the app icon and TestFlight are not. The [app README](../../../apps/ios/README.md) keeps that list current.
+What is built is the feed, the + with its bloom, and the text, photo, music and voice composers. A person's page, your circle, the first run, the app icon and TestFlight are not. The [app README](../../../apps/ios/README.md) keeps that list current.
 
 ## Architecture [coverage: medium -- 3 sources]
 
@@ -14,6 +14,7 @@ The views take plain people and moments, so a real client can replace the mocked
 
 - [`Nah/Circle.swift`](../../../apps/ios/Nah/Circle.swift): every mocked person and moment. Nothing else holds data.
 - [`Nah/FeedView.swift`](../../../apps/ios/Nah/FeedView.swift) and [`Nah/MomentRow.swift`](../../../apps/ios/Nah/MomentRow.swift): the feed and one moment in it.
+- [`Nah/Voice.swift`](../../../apps/ios/Nah/Voice.swift): the voice recorder. One `AVAudioEngine` tap feeds the m4a, the on-device `SpeechTranscriber` and the live waveform; without on-device recognition the take has no transcript and nothing is sent anywhere. `-demoVoice YES` stands in for the microphone in tests.
 - [`Nah/Composer.swift`](../../../apps/ios/Nah/Composer.swift): the composer sheet and its `Draft` (limits, when Post is on). Swiping down with something entered cannot dismiss the sheet; a pan watcher on the window asks to discard instead, because UIKit does not report the attempt for this sheet.
 - [`Nah/Plus.swift`](../../../apps/ios/Nah/Plus.swift): the + and its bloom.
 - [`Nah/TimelineClock.swift`](../../../apps/ios/Nah/TimelineClock.swift): an empty seam for the clock.
