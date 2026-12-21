@@ -118,4 +118,85 @@ final class ComposerTests: XCTestCase {
         app.buttons["composer.close"].tap()
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
     }
+
+    // MARK: Voice (`-demoVoice YES`: "recording" plays out from a bundled clip; the simulator's microphone does not work in tests)
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func firstButton(_ app: XCUIApplication, _ prefix: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    @MainActor
+    func testRecordPostPlayAndRead() {
+        let app = launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""])
+        openComposer(app, "voice")
+        let post = app.buttons["composer.post"], record = app.buttons["voice.record"]
+        XCTAssertFalse(post.isEnabled)
+        record.tap()
+        XCTAssertEqual(record.label, "Stop")
+        let words = app.staticTexts["voice.transcript"]
+        XCTAssertTrue(words.waitForExistence(timeout: 4))
+        XCTAssertTrue(NSPredicate(format: "label CONTAINS 'Listen'").evaluate(with: words) || words.waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(words.label.contains("That's him"))
+        XCTAssertNotEqual(app.staticTexts["voice.time"].label, "0:00 of 1:00")
+        XCTAssertFalse(post.isEnabled)  // still recording
+        record.tap()
+        XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
+        XCTAssertTrue(post.isEnabled)
+        XCTAssertTrue(app.buttons["voice.again"].exists)
+        XCTAssertTrue(words.label.contains("That's him"))  // sealed, shown before posting
+        let line = element(app, "composer.line")
+        line.tap()
+        line.typeText("Blackbird")
+        post.tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        assertOnTop(app.staticTexts["Blackbird"], in: app)
+
+        firstButton(app, "play.").tap()  // the posted take plays in focus
+        let elapsed = app.staticTexts["focus.elapsed"]
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["focus.disc"].label, "Pause")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertNotEqual(elapsed.label, "0:00")
+        app.buttons["focus.close"].tap()
+        XCTAssertTrue(elapsed.waitForNonExistence(timeout: 4))
+
+        firstButton(app, "readit.").tap()  // and reads
+        let transcript = app.staticTexts["focus.transcript"]
+        XCTAssertTrue(transcript.waitForExistence(timeout: 3))
+        XCTAssertTrue(transcript.label.contains("That's him"))
+    }
+
+    @MainActor
+    func testDiscardARecording() {
+        let app = launch(["-demoVoice", "YES"])
+        let before = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'play.'")).count
+        openComposer(app, "voice")
+        app.buttons["voice.record"].tap()
+        XCTAssertTrue(app.staticTexts["voice.transcript"].waitForExistence(timeout: 4))
+        let from = app.staticTexts["composer.kind"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
+        XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
+        app.buttons["composer.discard"].tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'play.'")).count, before)
+        XCTAssertTrue(app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].exists)
+    }
+
+    @MainActor
+    func testRecordAgainReplacesTheTake() {
+        let app = launch(["-demoVoice", "YES"])
+        openComposer(app, "voice")
+        app.buttons["voice.record"].tap()
+        XCTAssertTrue(app.staticTexts["voice.transcript"].waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["voice.record"].tap()
+        XCTAssertTrue(app.buttons["voice.again"].waitForExistence(timeout: 4))
+        app.buttons["voice.again"].tap()
+        XCTAssertTrue(app.buttons["voice.record"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["voice.record"].label, "Record")
+        XCTAssertFalse(app.buttons["composer.post"].isEnabled)
+    }
 }

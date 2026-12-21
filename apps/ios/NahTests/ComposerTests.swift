@@ -37,7 +37,45 @@ struct ComposerTests {
         #expect(!music.canPost)
         music.song = song(); #expect(music.canPost)
 
-        #expect(!Draft(kind: .voice).canPost)
+        var voice = Draft(kind: .voice)
+        voice.line = "A line"; voice.place = "Home"; #expect(!voice.canPost)  // a line is not a moment without the take
+        voice.take = take(); #expect(voice.canPost)
+    }
+
+    private func take(_ words: String? = "Hello there") -> Take {
+        Take(url: URL(filePath: "/tmp/take.m4a"), seconds: 12, transcript: words)
+    }
+
+    @Test func aTakeIsSomethingEntered() {
+        var d = Draft(kind: .voice)
+        #expect(d.isEmpty)
+        d.take = take(); #expect(!d.isEmpty)
+    }
+
+    @Test func aPostedVoiceMomentCarriesTheTakeAndItsSealedWords() throws {
+        var d = Draft(kind: .voice)
+        d.take = take(); d.line = " Listen "
+        let m = try #require(d.moment(id: 4, by: Person(id: 0, name: "You"), at: .now))
+        guard case .voice(let seconds, let line) = m.body else { Issue.record("not voice"); return }
+        #expect(seconds == 12 && line == "Listen" && m.transcript == "Hello there" && m.audioURL == URL(filePath: "/tmp/take.m4a"))
+        d.take = take(nil)
+        #expect(try #require(d.moment(id: 5, by: Person(id: 0, name: "You"), at: .now)).transcript == nil)  // no on-device recognition: posts quietly
+    }
+
+    @Test func theTranscriptIsSealedAsTheFinalWordsAndNeverTheTail() {
+        var h = Heard()
+        #expect(h.sealed == nil)
+        h.hear("Listen.", isFinal: false); #expect(h.sealed == nil && h.tail == "Listen.")
+        h.hear("Listen. ", isFinal: true); #expect(h.sealed == "Listen." && h.tail.isEmpty)
+        h.hear("That's hi", isFinal: false); h.hear("That's him.", isFinal: false)  // a volatile result replaces the last
+        #expect(h.sealed == "Listen." && h.tail == "That's him.")
+        h.hear("That's him.", isFinal: true); #expect(h.sealed == "Listen. That's him.")
+    }
+
+    @Test func recordingStopsAtSixtySeconds() {
+        #expect(Limit.voice == 60)
+        #expect(!voiceCapReached(59.9) && voiceCapReached(60))
+        #expect(voiceSeconds(0.2) == 1 && voiceSeconds(12.01) == 13 && voiceSeconds(61) == 60)
     }
 
     @Test func aDraftIsEmptyOnlyWhenNothingWasEntered() {
