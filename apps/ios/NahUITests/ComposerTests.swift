@@ -107,7 +107,10 @@ final class ComposerTests: XCTestCase {
         XCTAssertFalse(app.buttons["composer.discard"].exists)
         app.buttons["composer.close"].tap()
         XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/d0.png"))
         app.buttons["composer.discard"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/d1.png"))
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
     }
 
