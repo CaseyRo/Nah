@@ -210,7 +210,7 @@ private struct VoiceFocus: View {
         }
         .animation(.easeOut(duration: 0.15), value: reading)
         .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
-        .task { await player.run(url: moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !reading) }
+        .task { await player.run(url: moment.audioURL ?? moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !reading) }
         .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
     }
 

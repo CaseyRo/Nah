@@ -25,6 +25,8 @@ struct Moment: Identifiable {
     var place: String?
     /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.
     var audio: String? = nil
+    /// A posted take is a file in the temporary directory, not a bundle resource; focus plays it before `audio`.
+    var audioURL: URL? = nil
     var transcript: String? = nil
     /// A posted photo's picture (`Body.photo` then names no asset), and a posted song's optional short line.
     var picture: UIImage? = nil

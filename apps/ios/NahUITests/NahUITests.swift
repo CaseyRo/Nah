@@ -34,7 +34,7 @@ final class NahUITests: XCTestCase {
         try audit(app, menuOpen: true)
 
         app.buttons["plus.voice"].tap()
-        let title = app.staticTexts["sheet.title"]
+        let title = app.staticTexts["composer.kind"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
         XCTAssertEqual(title.label, "Voice")
         // Drag from the sheet's own title well below it: an element swipe only travels inside the element's small frame.

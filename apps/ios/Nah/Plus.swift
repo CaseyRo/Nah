@@ -80,21 +80,8 @@ struct PlusMenu: View {
         .sheet(item: $chosen, onDismiss: {
             if let m = posting { posting = nil; onPost(m) }
         }) { kind in
-            Group {
-                if kind == .voice {
-                    // Voice is built in a later stage.
-                    Text(kind.name).font(.bodyLine).foregroundStyle(.text2)
-                        .accessibilityIdentifier("sheet.title")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .presentationDetents([.height(180)])
-                        .presentationCornerRadius(12)
-                        .presentationDragIndicator(.visible)
-                        .presentationBackground(.surface1)
-                } else {
-                    Composer(kind: kind, me: me, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
-                }
-            }
-            .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when the sheet lands
+            Composer(kind: kind, me: me, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
+                .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when the sheet lands
         }
         #if DEBUG
         .task { await demo() }

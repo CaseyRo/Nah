@@ -4,13 +4,15 @@ import SwiftUI
 /// What a person may write (the moments spec). Nothing here is ever shown as a counter.
 nonisolated enum Limit {
     static let text = 10_000, title = 100, line = 140
+    /// A voice moment's length in seconds.
+    static let voice = 60
     /// The spec names no limit for a place; a place is a few words.
     static let place = 60
 }
 
 extension String {
-    fileprivate var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
-    fileprivate var nilIfEmpty: String? { isEmpty ? nil : self }
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
 /// A moment being composed. Nothing is kept: closing the sheet drops it.
@@ -23,6 +25,7 @@ struct Draft {
     var place = "" { didSet { if place.count > Limit.place { place = String(place.prefix(Limit.place)) } } }
     var photo: UIImage?
     var song: SongLinks?
+    var take: Take?
 
     /// Post is on only when there is something to post.
     var canPost: Bool {
@@ -30,12 +33,12 @@ struct Draft {
         case .text: !text.trimmed.isEmpty
         case .photo: photo != nil
         case .music: song != nil
-        case .voice: false
+        case .voice: take != nil
         }
     }
 
     /// Nothing entered: closing needs no question.
-    var isEmpty: Bool { [title, text, line, place].allSatisfy(\.isEmpty) && photo == nil && song == nil }
+    var isEmpty: Bool { [title, text, line, place].allSatisfy(\.isEmpty) && photo == nil && song == nil && take == nil }
 
     func moment(id: Int, by: Person, at: Date) -> Moment? {
         guard canPost else { return nil }
@@ -44,7 +47,7 @@ struct Draft {
         case .text: return Moment(id: id, by: by, at: at, body: .text(title: title.trimmed.nilIfEmpty, text.trimmed), place: place)
         case .photo: return Moment(id: id, by: by, at: at, body: .photo(image: "posted", line: line), place: place, picture: photo)
         case .music: return song.map { Moment(id: id, by: by, at: at, body: .music(title: $0.title, artist: $0.artist, art: $0.cover), place: place, line: line) }
-        case .voice: return nil
+        case .voice: return take.map { Moment(id: id, by: by, at: at, body: .voice(seconds: $0.seconds, line: line), place: place, audioURL: $0.url, transcript: $0.transcript) }
         }
     }
 }
@@ -60,6 +63,11 @@ struct Composer: View {
     @State private var asking = false
     @State private var picked: PhotosPickerItem?
     @State private var songs = SongLinks.all()
+    @State private var recorder = VoiceRecorder()
+    @State private var player = FocusPlayer()
+    @State private var posted = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var field: Field?
     @State private var head: CGFloat = 0
     @State private var content: CGFloat = 0
@@ -84,13 +92,13 @@ struct Composer: View {
             case .text: textBody
             case .photo: ScrollView { photoBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
             case .music: ScrollView { musicBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
-            case .voice: EmptyView()
+            case .voice: ScrollView { voiceBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
             }
             footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { foot = max(foot, $0) })
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }, action: { if inset == 0 { inset = $0 } })  // the home indicator, not the keyboard
-        .background(DismissGuard(armed: !draft.isEmpty && !asking) { close() })
-        .interactiveDismissDisabled(!draft.isEmpty)
+        .background(DismissGuard(armed: !untouched && !asking) { close() })
+        .interactiveDismissDisabled(!untouched)
         .accessibilityAction(.escape) { close() }
         .presentationDetents([detent])
         .presentationCornerRadius(12)
@@ -107,6 +115,10 @@ struct Composer: View {
             #endif
             if kind == .text { try? await Task.sleep(for: .milliseconds(500)); field = .text }
         }
+        .onChange(of: recorder.take) { draft.take = $1 }
+        .onChange(of: scenePhase) { if scenePhase != .active { Task { await recorder.stop() } } }
+        .onDisappear { if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
+        .sensoryFeedback(.impact(weight: .light), trigger: recorder.phase) { _, new in new == .recording || new == .finishing }
         .onChange(of: picked) { _, item in
             Task {
                 guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
@@ -115,12 +127,15 @@ struct Composer: View {
         }
     }
 
+    /// Nothing entered, and no recording under way: closing needs no question.
+    private var untouched: Bool { draft.isEmpty && recorder.phase == .idle }
+
     private func close() {
-        if draft.isEmpty { onClose() } else { field = nil; asking = true }
+        if untouched { onClose() } else { field = nil; asking = true }
     }
 
     private func post() {
-        if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { onPost(m) }
+        if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { posted = true; onPost(m) }
     }
 
     // MARK: Chrome
@@ -151,7 +166,7 @@ struct Composer: View {
                             .buttonStyle(PrimaryStyle(glyph: "xmark", fill: .destructive, pressed: .destructive.opacity(0.85)))
                             .accessibilityIdentifier("composer.discard")
                         Spacer(minLength: 8)
-                        Button { asking = false; if kind == .text { field = .text } } label: { Text("Keep writing").font(.label).foregroundStyle(.text1) }
+                        Button { asking = false; if kind == .text { field = .text } } label: { Text(kind == .voice ? "Keep it" : "Keep writing").font(.label).foregroundStyle(.text1) }
                             .buttonStyle(GhostStyle()).accessibilityIdentifier("composer.keep")
                     }
                 }
@@ -264,6 +279,73 @@ struct Composer: View {
             if draft.song != nil { lineField.padding(.top, 12).padding(.horizontal, 8) }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
+    }
+
+    private var voiceBody: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let take = recorder.take {
+                HStack(spacing: 12) {
+                    Button(action: player.toggle) {
+                        Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
+                            .frame(width: 40, height: 40).background(.surface3, in: .circle)
+                            .padding(2).contentShape(.circle)  // 44pt tap area
+                    }
+                    .buttonStyle(PressStyle()).padding(-2)
+                    .accessibilityLabel(player.playing ? "Pause" : "Play").accessibilityIdentifier("voice.play")
+                    LiveWaveform(levels: recorder.levels, played: player.played(whole: reduceMotion), playing: player.playing).accessibilityHidden(true)
+                    HStack(spacing: 0) {
+                        Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1)
+                        Text(" / \(clipTime(take.seconds))").foregroundStyle(.text2)
+                    }
+                    .font(.nahCaption).accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(clipTime(Int(player.elapsed))) of \(clipTime(take.seconds))").accessibilityIdentifier("voice.time")
+                }
+                if let words = take.transcript {
+                    ScrollView { Text(words).font(.moment).foregroundStyle(.text1).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("voice.transcript") }
+                        .frame(maxHeight: 160).scrollBounceBehavior(.basedOnSize)
+                }
+                Button { Task { await recorder.reset() } } label: {
+                    Text("Record again").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("voice.again")
+                lineField
+            } else {
+                VStack(spacing: 12) {
+                    LiveWaveform(levels: recorder.levels, growing: true, height: 56).frame(width: 300).accessibilityHidden(true)
+                    HStack(spacing: 0) {
+                        Text(clipTime(Int(recorder.elapsed))).foregroundStyle(.text1)
+                        Text(" / \(clipTime(Limit.voice))").foregroundStyle(.text2)
+                    }
+                    .font(.nahCaption).accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(clipTime(Int(recorder.elapsed))) of \(clipTime(Limit.voice))").accessibilityIdentifier("voice.time")
+                    Button { Task { if recorder.phase == .recording { await recorder.stop() } else { await recorder.start() } } } label: {
+                        Image(systemName: recorder.phase == .recording ? "stop.fill" : "mic.fill").font(.system(size: 26)).foregroundStyle(Color.onPomegranate)
+                    }
+                    .buttonStyle(RecordStyle()).disabled(recorder.phase == .finishing)
+                    .accessibilityLabel(recorder.phase == .recording ? "Stop" : "Record").accessibilityIdentifier("voice.record")
+                }
+                .frame(maxWidth: .infinity)
+                if let trouble = recorder.trouble {
+                    VStack(spacing: 4) {
+                        Text(trouble == .denied ? "Nah? can't use the microphone." : "Recording did not start.").font(.marker).foregroundStyle(.text2)
+                        if trouble == .denied, let settings = URL(string: UIApplication.openSettingsURLString) {
+                            Link("Open Settings", destination: settings).font(.label).foregroundStyle(.text1).frame(minHeight: 44)
+                        }
+                    }
+                    .frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityIdentifier("voice.trouble")
+                }
+                if recorder.transcribes, recorder.phase != .idle {
+                    ScrollView { (Text(recorder.heard.final).foregroundStyle(.text1) + Text(recorder.heard.tail).foregroundStyle(.text2)).font(.moment)
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("voice.transcript") }
+                        .defaultScrollAnchor(.bottom).frame(height: 112).scrollBounceBehavior(.basedOnSize)
+                }
+            }
+        }
+        .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8)
+        .task(id: recorder.take) {
+            guard let take = recorder.take else { return }
+            await player.run(url: take.url, fallback: Double(take.seconds), autoplay: false)
+        }
     }
 
     private var lineField: some View {
