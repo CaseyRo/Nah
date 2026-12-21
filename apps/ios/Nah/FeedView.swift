@@ -33,6 +33,9 @@ struct FeedView: View {
     @State private var clockShown = false
     @State private var fading = false
     @State private var arrived: Moment?
+    /// Reduce Motion: the load resolved; the moment is inserted once the spinner has retracted (the pull is back at 0).
+    @State private var arrivalPending = false
+    @State private var arrivedShown = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if DEBUG
     @State private var position = ScrollPosition()
@@ -101,7 +104,7 @@ struct FeedView: View {
         return ScrollView {
             VStack(spacing: 0) {
                 if let arrived {
-                    row(arrived, arriving: true).transition(reduced ? .opacity : .identity)
+                    row(arrived, arriving: true).opacity(arrivedShown ? 1 : 0)
                 }
                 VStack(spacing: 0) {
                     ForEach(circle.moments) { row($0) }
@@ -135,6 +138,13 @@ struct FeedView: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: pull >= pullAt) { _, past in past && !reduced }
         .refreshable(if: reduced) { await refreshReduced() }
+        .onChange(of: pull) { _, now in
+            // The spinner is gone: the rows below take their final place in one frame, and only the new row fades in.
+            guard arrivalPending, now == 0 else { return }
+            arrivalPending = false
+            withTransaction(Transaction(animation: nil)) { arrivedShown = false; arrived = circle.arriving }
+            withAnimation(.easeOut(duration: 0.25)) { arrivedShown = true }
+        }
         #if DEBUG
         .scrollPosition($position)
         .task {  // `-demoScrollTo 10`: jump to that moment's id, for stills
@@ -160,7 +170,7 @@ struct FeedView: View {
     private func refreshReduced() async {
         // SwiftUI cancels a refresh task whenever the view updates, and a cancelled sleep returns at once.
         await Task { try? await Task.sleep(for: .milliseconds(1200)) }.value
-        if arrived == nil { withAnimation(.easeInOut(duration: 0.25)) { arrived = circle.arriving } }
+        if arrived == nil { arrivalPending = true }
     }
 
     /// Released past the line: pin the gap at 72pt for a mocked load of 1.2s. The first pull of a launch brings one moment; later ones find nothing.
