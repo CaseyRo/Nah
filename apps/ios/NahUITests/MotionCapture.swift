@@ -255,7 +255,7 @@ final class MotionCapture: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
-    /// Someone else's song focus: react with Love at the foot, close, hold on the feed row.
+    /// Someone else's song focus: react at the foot, close, hold on the feed row. Wow, not Love: on a standard phone the fifth reaction sits off the right edge in focus.
     func testFocusReact() throws { try focusReact([]) }
     func testFocusReactReduced() throws { try focusReact(reduced) }
     private func focusReact(_ extra: [String]) throws {
@@ -263,10 +263,12 @@ final class MotionCapture: XCTestCase {
         app.buttons["song.8"].tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1.5)
-        let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).allElementsBoundByIndex.first { $0.isHittable }
-        disc?.tap()
-        Thread.sleep(forTimeInterval: 1.4)
-        app.buttons.matching(NSPredicate(format: "label == 'Love'")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
+        disc.tap()
+        let wow = app.buttons.matching(NSPredicate(format: "label == 'Wow'")).allElementsBoundByIndex
+        for _ in 0..<30 where !wow.contains(where: \.isHittable) { Thread.sleep(forTimeInterval: 0.1) }
+        Thread.sleep(forTimeInterval: 0.8)
+        wow.first { $0.isHittable }?.tap()
         Thread.sleep(forTimeInterval: 1)
         app.buttons["focus.close"].tap()
         Thread.sleep(forTimeInterval: 1.5)
