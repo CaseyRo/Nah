@@ -16,7 +16,7 @@ while IFS='|' read -r cover term title artist album; do
   hits=$(curl -fsS -G "https://itunes.apple.com/search" --data-urlencode "term=$term" -d entity=song -d limit=5)
   song=$(printf '%s' "$hits" | jq -c --arg t "$title" --arg a "$artist" --arg al "$album" '
     [.results[] | select(.trackName == $t and .artistName == $a)] as $m
-    | ([$m[] | select(.collectionName == $al)] + $m)[0] // empty')
+    | ([$m[] | select(.collectionName | startswith($al))] + $m)[0] // empty')
   [ -n "$song" ] || { echo "fetch-songs: no iTunes match for $title" >&2; exit 1; }
   dir="$out/$cover.imageset"; mkdir -p "$dir"
   curl -fsS -o "$dir/$cover.jpg" "$(printf '%s' "$song" | jq -r '.artworkUrl100 | sub("100x100bb"; "600x600bb")')"
@@ -24,8 +24,8 @@ while IFS='|' read -r cover term title artist album; do
   rows="$rows$(printf '%s' "$song" | jq -c --arg c "$cover" '{title: .trackName, artist: .artistName, album: .collectionName, previewUrl, trackViewUrl, cover: $c}')
 "
 done <<'LIST'
-cover-nightswimming|Nightswimming R.E.M.|Nightswimming|R.E.M.|Automatic for the People
+cover-nightswimming|Nightswimming Automatic for the People R.E.M.|Nightswimming|R.E.M.|Automatic for the People
 cover-harvest-moon|Harvest Moon Neil Young|Harvest Moon|Neil Young|Harvest Moon
-cover-lovesong|Lovesong The Cure|Lovesong|The Cure|Disintegration
+cover-lovesong|Lovesong Disintegration The Cure|Lovesong|The Cure|Disintegration
 LIST
 printf '%s' "$rows" | jq -s . > "$json"
