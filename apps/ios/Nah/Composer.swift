@@ -275,7 +275,7 @@ struct Composer: View {
 }
 
 /// Swiping the sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
-/// attempt for this sheet, so a pan watcher on the sheet's container, running alongside the system's, asks instead. Only a swipe that
+/// attempt for this sheet, so a pan watcher on the window, running alongside the system's, asks instead. Only a swipe that
 /// starts in the top of the sheet (its handle and header) counts, so scrolling the text never asks.
 private struct DismissGuard: UIViewControllerRepresentable {
     let armed: Bool
@@ -295,7 +295,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
         override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); hook() }
 
         func hook() {
-            guard let container = presentationController?.containerView, hooked !== container else { return }
+            guard let container = view.window, hooked !== container else { return }
             hooked = container
             try? "hooked \(container)".write(toFile: "/tmp/hook.txt", atomically: true, encoding: .utf8)
             let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
@@ -310,7 +310,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
             switch g.state {
             case .began:
                 start = g.location(in: container)
-                start.y -= presentationController?.presentedView?.frame.minY ?? 0
+                start.y -= (parent?.view ?? view).convert(CGPoint.zero, to: nil).y  // from the sheet's top edge
             case .ended:
                 if armed, start.y < 100, g.translation(in: container).y > 60 { attempt() }
             default: break
