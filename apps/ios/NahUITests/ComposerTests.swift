@@ -96,8 +96,8 @@ final class ComposerTests: XCTestCase {
         app.buttons["composer.close"].tap()  // the close mark asks the same
         XCTAssertTrue(discard.waitForExistence(timeout: 3))
         discard.tap()
-        XCTAssertTrue(kind.waitForNonExistence(timeout: 4))
-        XCTAssertFalse(app.staticTexts["Never mind"].exists)
+        XCTAssertTrue(app.textViews["composer.text"].waitForNonExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts["Never mind"].exists)  // nothing was posted
     }
 
     @MainActor
