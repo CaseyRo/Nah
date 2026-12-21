@@ -20,7 +20,7 @@ final class MotionCapture: XCTestCase {
     /// The slow scroll top to bottom: the same drags every time, so two runs match offset for offset.
     private func scroll(_ extra: [String]) throws {
         let app = try launch(extra)
-        for _ in 0..<14 { drag(app, -300) }
+        for _ in 0..<10 { drag(app, -300) }
         Thread.sleep(forTimeInterval: 1)
     }
     func testScroll() throws { try scroll([]) }
