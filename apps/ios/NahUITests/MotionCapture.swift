@@ -104,4 +104,73 @@ final class MotionCapture: XCTestCase {
         app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].tap()
         Thread.sleep(forTimeInterval: 1)
     }
+
+    /// Focus: scroll the moment to the middle, then drive what the board shows. `-demoScrollTo` does the scroll before the film's first beat.
+    private func focus(_ id: Int, _ extra: [String] = []) throws -> XCUIApplication {
+        let app = try launch(["-demoScrollTo", "\(id)", "-noLinks", "YES", "-musicService", ""] + extra)
+        Thread.sleep(forTimeInterval: 2)
+        return app
+    }
+
+    private func leave(_ app: XCUIApplication, hold: TimeInterval = 2) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 420)), withVelocity: .slow, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: hold)
+    }
+
+    /// Sam's photo: grow, pinch closer, double tap to fit, drag down to leave.
+    func testFocusPhoto() throws { try focusPhoto([]) }
+    func testFocusPhotoReduced() throws { try focusPhoto(["-reduceMotionDemo", "YES"]) }
+    private func focusPhoto(_ extra: [String]) throws {
+        let app = try focus(3, extra)
+        app.buttons["photo.3"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        let photo = app.descendants(matching: .any)["focus.photo"].firstMatch
+        photo.pinch(withScale: 2.5, velocity: 1.5)
+        Thread.sleep(forTimeInterval: 1)
+        photo.doubleTap()
+        Thread.sleep(forTimeInterval: 1.5)
+        if extra.isEmpty { leave(app) } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 2) }
+    }
+
+    /// Ana's voice moment: opens playing, pauses, plays on, opens the transcript, leaves.
+    func testFocusVoice() throws {
+        let app = try focus(5)
+        app.buttons["play.5"].tap()
+        Thread.sleep(forTimeInterval: 6)
+        app.buttons["focus.disc"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["focus.disc"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        app.buttons["focus.readit"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        leave(app)
+    }
+
+    /// Sam's voice moment from "Read it": the transcript, nothing playing.
+    func testFocusReadIt() throws {
+        let app = try focus(11)
+        app.buttons["readit.11"].tap()
+        Thread.sleep(forTimeInterval: 4)
+    }
+
+    func testFocusLongText() throws {
+        let app = try focus(6)
+        app.buttons["readon.6"].tap()
+        Thread.sleep(forTimeInterval: 4)
+    }
+
+    /// A song: the preview plays under the waveform, the first tap on "Listen in" asks for a service, then "Change" is there.
+    func testFocusSong() throws { try focusSong() }
+    func testFocusSongDark() throws { try focusSong() }  // the script puts the simulator in dark mode first
+    private func focusSong() throws {
+        let app = try focus(8)
+        app.buttons["song.8"].tap()
+        Thread.sleep(forTimeInterval: 7)
+        app.buttons["focus.listen"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["Spotify"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        leave(app, hold: 2)
+    }
 }
