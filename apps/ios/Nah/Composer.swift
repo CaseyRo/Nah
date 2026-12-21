@@ -294,6 +294,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
             super.viewDidLayoutSubviews()
             guard let container = presentationController?.containerView, hooked !== container else { return }
             hooked = container
+            try? "hooked \(container)".write(toFile: "/tmp/hook.txt", atomically: true, encoding: .utf8)
             let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
             pan.delegate = self
             pan.cancelsTouchesInView = false
@@ -301,6 +302,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
         }
 
         @objc private func pan(_ g: UIPanGestureRecognizer) {
+            try? "pan \(g.state.rawValue) armed=\(armed) start=\(start) t=\(g.translation(in: g.view))\n".appending((try? String(contentsOfFile: "/tmp/pan.txt", encoding: .utf8)) ?? "").write(toFile: "/tmp/pan.txt", atomically: true, encoding: .utf8)
             guard let container = g.view else { return }
             switch g.state {
             case .began:
