@@ -139,6 +139,9 @@ struct Composer: View {
             }
         }
         .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 4)
+        // Swiping down from the header with something entered asks to discard, whether or not UIKit reports the attempt (see DismissGuard).
+        .contentShape(.rect)
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { if $0.translation.height > 60, !draft.isEmpty, !asking { close() } })
     }
 
     @ViewBuilder private var footer: some View {
