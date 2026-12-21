@@ -35,6 +35,8 @@ extension ShapeStyle where Self == Color {
     nonisolated static var recordGroove: Color { Color(UIColor { UIColor(white: 1, alpha: $0.userInterfaceStyle == .dark ? 0.12 : 0.10) }) }
     /// The record's 1pt rim: Surface 4 in dark mode, none in light.
     nonisolated static var recordRim: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(0x363230) : .clear }) }
+    /// The reaction row's 1pt edge: Surface 4 in dark mode, none in light (the toast shadow is its edge there).
+    nonisolated static var toastEdge: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(0x363230) : .clear }) }
     /// The glyph on the + (white on pomegranate).
     nonisolated static var onPomegranate: Color { Color(rgb(0xFFFFFF)) }
 }

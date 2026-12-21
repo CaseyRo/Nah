@@ -34,18 +34,148 @@ struct PressStyle: ButtonStyle {
     }
 }
 
+/// What the feed keeps for reacting, for the session only (mocked; nothing is stored or sent): your reaction on each moment, and the one row that is open.
+@Observable final class Reacting {
+    var mine: [Int: Reaction] = [:]
+    var open: Int?
+    /// Where the open row's disc and row are on screen, so a tap anywhere else can fold it.
+    @ObservationIgnored var disc = CGRect.zero
+    @ObservationIgnored var row = CGRect.zero
+    func outside(_ p: CGPoint) -> Bool { !disc.insetBy(dx: -6, dy: -6).contains(p) && !row.contains(p) }
+}
+
+extension Reaction {
+    var label: String {
+        switch self { case .smile: "Smile"; case .wink: "Wink"; case .sad: "Sad"; case .wow: "Wow"; case .love: "Love" }
+    }
+}
+
+/// 0.94 and Surface 2 over 150ms while pressed; the 44pt hit zone never moves.
+private struct DiscStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 32, height: 32)
+            .background(configuration.isPressed ? Color.surface2 : Color.surface1, in: .circle)
+            .overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1) }
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(configuration.isPressed ? .easeOut(duration: 0.15) : .settle, value: configuration.isPressed)
+            .padding(6).contentShape(.circle)  // the 44pt tap area
+    }
+}
+
+/// One deliberate tap at the foot: five reactions unfold along the foot line, one slides into the disc and stays (board 06).
 struct ReactionButton: View {
+    let id: Int
+    let motion: Bool
+    @Environment(Reacting.self) private var feed
+    /// The row's reactions sit at their places; false is folded into the disc.
+    @State private var spread = false
+    @State private var visible = false
+    /// A choice fades the row in 150ms; a fold takes 250.
+    @State private var quick = false
+    @State private var busy = false
+    @State private var flying: Reaction?
+    @State private var grow: CGFloat = 1
+    @State private var landed = 0
+    @AccessibilityFocusState private var focus: Reaction?
+    @AccessibilityFocusState private var onDisc: Bool
+
+    private var isOpen: Bool { feed.open == id }
+    private var mine: Reaction? { feed.mine[id] }
+    /// From the disc's centre to the first reaction's centre, and between two reactions.
+    private let first: CGFloat = 46, step: CGFloat = 44
+
     var body: some View {
-        Button {} label: {
-            Image(systemName: "heart")
-                .font(.system(size: 15))
-                .foregroundStyle(.text2)
-                .frame(width: 32, height: 32)
-                .background(.surface1, in: .circle)
-                .overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1) }
-                .padding(6).contentShape(.circle)  // the 44pt tap area
+        Button {
+            guard !busy else { return }
+            Task { feed.open = isOpen ? nil : id }  // after a tap-outside fold on the same touch, so it cannot undo this
+        } label: {
+            ZStack {
+                if flying == nil, let mine {
+                    ReactionFace(reaction: mine).transition(.scale(scale: 0.6).combined(with: .opacity))
+                } else {
+                    Image(systemName: "heart").font(.system(size: 15)).foregroundStyle(.text2)
+                        .opacity(flying == nil ? 1 : 0).transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+            }
         }
-        .buttonStyle(PressStyle()).padding(-6).accessibilityLabel("React")
+        .buttonStyle(DiscStyle()).padding(-6)
+        .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
+        .accessibilityFocused($onDisc)
+        .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
+        .overlay(alignment: .leading) { row }
+        .zIndex(1)  // over the place beside it
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
+        .onChange(of: isOpen) { _, open in
+            guard !busy else { return }
+            quick = false; spread = open; visible = open
+            if open { focus = mine ?? .smile } else { onDisc = true }
+        }
+    }
+
+    private var row: some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(.surface1).overlay { Capsule().strokeBorder(Color.toastEdge, lineWidth: 1) }
+                .shadow(color: .clockShadow, radius: 8, y: 4)
+                .scaleEffect(x: spread ? 1 : 0.15, anchor: .leading)
+                .animation(motion ? (spread ? .bloomScale : .easeOut(duration: 0.25)) : nil, value: spread)
+                .opacity(visible ? 1 : 0)
+                .animation(motion ? (visible ? .bloomScale : .easeOut(duration: quick ? 0.15 : 0.25)) : nil, value: visible)
+            HStack(spacing: 0) {
+                ForEach(Array(Reaction.allCases.enumerated()), id: \.offset) { item($0.offset, $0.element) }
+            }
+            .padding(.horizontal, 4)
+        }
+        .frame(width: 5 * step + 8, height: 44)
+        .offset(x: 36)  // 4pt clear of the disc
+        .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.row = $0 } }
+        .allowsHitTesting(isOpen)
+        .accessibilityHidden(!isOpen)
+        .accessibilityElement(children: .contain).accessibilityLabel("Reactions")
+        .accessibilityAction(.escape) { feed.open = nil }
+    }
+
+    private func item(_ i: Int, _ r: Reaction) -> some View {
+        let isFlying = flying == r, home = spread && !isFlying
+        return Button { choose(r) } label: {
+            ZStack {
+                if mine == r { SwiftUI.Circle().fill(.surface3).frame(width: 36, height: 36) }  // the current one
+                ReactionFace(reaction: r).scaleEffect(26 / 22 * (isFlying ? grow : home ? 1 : 0.5))
+            }
+            .frame(width: 44, height: 44).contentShape(.circle)
+        }
+        .buttonStyle(PressStyle())
+        .offset(x: home ? 0 : -(first + step * CGFloat(i)))
+        .animation(motion ? (isFlying ? .easeInOut(duration: 0.25) : home ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: 0.25)) : nil, value: home)
+        .opacity(isFlying || visible ? 1 : 0)
+        .animation(motion ? (visible ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: quick ? 0.15 : 0.25)) : nil, value: visible)
+        .accessibilityLabel(r.label)
+        .accessibilityAddTraits(mine == r ? .isSelected : [])
+        .accessibilityFocused($focus, equals: r)
+    }
+
+    /// The one you tapped slides into the disc, growing to 1.2 on the way and settling to 22pt, while the row fades; the haptic is the landing. The same one again takes it back.
+    private func choose(_ r: Reaction) {
+        let take = mine == r
+        busy = true; quick = true; visible = false; feed.open = nil
+        if !take && motion { flying = r }
+        Task {
+            if take {
+                withAnimation(motion ? .settle : nil) { feed.mine[id] = nil }
+            } else {
+                if motion {
+                    withAnimation(.easeOut(duration: 0.125)) { grow = 1.2 }
+                    try? await Task.sleep(for: .milliseconds(125))
+                    withAnimation(.easeOut(duration: 0.125)) { grow = 22 / 26 }
+                    try? await Task.sleep(for: .milliseconds(125))
+                }
+                withTransaction(Transaction(animation: nil)) { feed.mine[id] = r; flying = nil }
+                landed += 1
+            }
+            try? await Task.sleep(for: .milliseconds(200))  // the row has faded: put it back in the disc, unseen
+            withTransaction(Transaction(animation: nil)) { spread = false; grow = 1; busy = false }
+            onDisc = true
+        }
     }
 }
 

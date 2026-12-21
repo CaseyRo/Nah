@@ -19,6 +19,7 @@ struct FeedView: View {
     let circle: Circle
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
+    @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
     @State private var middleY: CGFloat = 0
     @State private var scrolling = false
@@ -75,11 +76,13 @@ struct FeedView: View {
             .blur(radius: plusOpen ? 12 : 0)
             .accessibilityHidden(plusOpen)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
+            .onChange(of: plusOpen) { reacting.open = nil }
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand)
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "debugStrip") { DebugStrip() }
             #endif
         }
+        .environment(reacting)
     }
 
     private var header: some View {
@@ -124,6 +127,9 @@ struct FeedView: View {
             .padding(.bottom, 104)  // clears the 56pt + 24pt above the safe area, with room
         }
         .scrollDisabled(plusOpen)
+        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row
+            if reacting.open != nil, reacting.outside($0.location) { reacting.open = nil }
+        })
         .onScrollGeometryChange(for: CGFloat.self, of: {
             $0.contentOffset.y + ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2
         }, action: { middleY = $1 })
@@ -134,6 +140,7 @@ struct FeedView: View {
         #endif
         .onScrollPhaseChange { old, phase in
             scrolling = phase.isScrolling
+            if phase.isScrolling { reacting.open = nil }
             if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !holding { Task { await refresh() } }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: pull >= pullAt) { _, past in past && !reduced }

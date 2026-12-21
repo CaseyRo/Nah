@@ -179,7 +179,7 @@ struct MomentRow: View {
             }
         } else {
             HStack(spacing: 12) {
-                ReactionButton()
+                ReactionButton(id: moment.id, motion: motion)
                 if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
             }
             .padding(.trailing, 16)
