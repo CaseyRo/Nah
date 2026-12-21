@@ -70,8 +70,8 @@ struct ReactionButton: View {
     @Environment(Reacting.self) private var feed
     /// The pill is out; false is folded behind the disc. The pill is opaque the whole way, so nothing shows through it.
     @State private var pill = false
-    /// The reactions sit at their places; false is folded behind the disc.
-    @State private var spread = false
+    /// The reactions at their places; the others are folded behind the disc. Every change here is an explicit animation, so a reaction's own curve never leaks into another's.
+    @State private var out: Set<Int> = []
     /// The four not chosen, fading together.
     @State private var fading = false
     /// What the disc shows leaves as the chosen reaction arrives.
@@ -112,8 +112,7 @@ struct ReactionButton: View {
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
         .onChange(of: isOpen) { _, open in
             guard !busy else { return }
-            spread = open; pill = open
-            if open { focus = mine ?? .smile } else { onDisc = true }
+            if open { unfold(); focus = mine ?? .smile } else { fold(); onDisc = true }
         }
     }
 
@@ -123,7 +122,6 @@ struct ReactionButton: View {
                 .shadow(color: pill ? Color.clockShadow : .clear, radius: 8, y: 4)
                 .frame(width: pill ? width : 32, height: pill ? 44 : 32)  // a disc's size behind the disc, then the pill
                 .offset(x: pill ? 0 : -36)
-                .animation(motion ? (pill ? .bloomScale : .easeInOut(duration: 0.25)) : nil, value: pill)  // folds in step with the reaction that slides in
             HStack(spacing: 0) {
                 ForEach(Array(Reaction.allCases.enumerated()), id: \.offset) { item($0.offset, $0.element) }
             }
@@ -139,7 +137,7 @@ struct ReactionButton: View {
     }
 
     private func item(_ i: Int, _ r: Reaction) -> some View {
-        let isFlying = flying == r, home = spread && !isFlying
+        let isFlying = flying == r, home = out.contains(i) && !isFlying
         return Button { choose(r) } label: {
             ZStack {
                 if mine == r { SwiftUI.Circle().fill(.surface3).frame(width: 36, height: 36) }  // the current one
@@ -149,9 +147,7 @@ struct ReactionButton: View {
         }
         .buttonStyle(PressStyle())
         .offset(x: home ? 0 : -(first + step * CGFloat(i)))
-        .animation(motion ? (isFlying ? .easeInOut(duration: 0.25) : home ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: 0.25)) : nil, value: home)
         .opacity(fading && !isFlying ? 0 : 1)
-        .animation(motion ? .easeOut(duration: 0.15) : nil, value: fading)
         .accessibilityLabel(r.label)
         .accessibilityAddTraits(mine == r ? .isSelected : [])
         .accessibilityFocused($focus, equals: r)
@@ -160,8 +156,11 @@ struct ReactionButton: View {
     /// The one you tapped slides into the disc, growing to 1.2 on the way and settling to 22pt; the disc's heart stays until the last 80ms. The haptic is the landing. The same one again takes it back.
     private func choose(_ r: Reaction) {
         let take = mine == r
-        busy = true; feed.open = nil; pill = false
-        if take || !motion { spread = false } else { flying = r; fading = true }
+        busy = true; feed.open = nil
+        if take || !motion { fold() } else {
+            animate(.easeInOut(duration: 0.25)) { flying = r; pill = false }  // the pill folds in step with the reaction that slides in
+            animate(.easeOut(duration: 0.15)) { fading = true }  // the four others, together
+        }
         Task {
             if take {
                 withAnimation(motion ? .settle : nil) { feed.mine[id] = nil }
@@ -178,9 +177,28 @@ struct ReactionButton: View {
                 landed += 1
             }
             try? await Task.sleep(for: .milliseconds(200))  // the pill has folded
-            unseen { spread = false; fading = false; grow = 1; busy = false }
+            unseen { out = []; fading = false; grow = 1; busy = false }
             onDisc = true
         }
+    }
+
+    private func animate(_ a: Animation, _ change: () -> Void) { withAnimation(motion ? a : nil, change) }
+
+    /// The pill grows from the disc on the bloom spring; the reactions follow it out one by one, 30ms apart, Smile first.
+    private func unfold() {
+        animate(.bloomScale) { pill = true }
+        Task {
+            for i in 0..<5 {
+                guard isOpen, !busy else { return }
+                animate(.bloom) { _ = out.insert(i) }
+                if motion { try? await Task.sleep(for: .milliseconds(30)) }
+            }
+        }
+    }
+
+    private func fold() {
+        animate(.easeInOut(duration: 0.25)) { pill = false }
+        animate(.easeOut(duration: 0.25)) { out = [] }
     }
 
     private func unseen(_ change: () -> Void) {
