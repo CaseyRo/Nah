@@ -296,7 +296,10 @@ private struct DismissGuard: UIViewControllerRepresentable {
         override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); hook() }  // SwiftUI may set its delegate again
 
         private func hook() {
-            guard let p = presentationController, p.delegate !== self else { return }
+            // The sheet's own controller is the nearest ancestor (or self) that was presented.
+            var v: UIViewController? = self
+            while let c = v, c.presentingViewController == nil { v = c.parent }
+            guard let p = v?.presentationController, p.delegate !== self else { return }
             original = p.delegate as? NSObject
             p.delegate = self
         }
