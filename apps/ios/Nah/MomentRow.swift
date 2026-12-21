@@ -181,19 +181,7 @@ struct MomentRow: View {
 
     @ViewBuilder private var foot: some View {
         if isMine {
-            if !moment.reactions.isEmpty {
-                FlowLayout(spacing: 16) {
-                    ForEach(moment.reactions.indices, id: \.self) { i in
-                        let (person, reaction) = moment.reactions[i]
-                        HStack(spacing: 6) {
-                            Avatar(person: person, size: 24)
-                            ReactionFace(reaction: reaction)
-                            Text(person.name).font(.nahCaption).foregroundStyle(.text2)
-                        }
-                    }
-                }
-                .padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
-            }
+            ReactorList(moment: moment).padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
         } else {
             HStack(spacing: 12) {
                 ReactionButton(id: moment.id, motion: motion)
@@ -204,6 +192,26 @@ struct MomentRow: View {
                 }
             }
             .padding(.trailing, 16)
+        }
+    }
+}
+
+/// Who reacted to your own moment: a face, the reaction and a name each.
+struct ReactorList: View {
+    let moment: Moment
+
+    var body: some View {
+        if !moment.reactions.isEmpty {
+            FlowLayout(spacing: 16) {
+                ForEach(moment.reactions.indices, id: \.self) { i in
+                    let (person, reaction) = moment.reactions[i]
+                    HStack(spacing: 6) {
+                        Avatar(person: person, size: 24)
+                        ReactionFace(reaction: reaction)
+                        Text(person.name).font(.nahCaption).foregroundStyle(.text2)
+                    }
+                }
+            }
         }
     }
 }

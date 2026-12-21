@@ -85,8 +85,10 @@ struct SongFocus: View {
 
     var body: some View {
         FocusColumn {
-            Image(art).resizable().scaledToFill().frame(width: 200, height: 200).clipShape(.rect(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
+            Color.clear.aspectRatio(1, contentMode: .fit).overlay { Image(art).resizable().scaledToFill() }
+                .containerRelativeFrame(.horizontal) { w, _ in w - 48 }  // a square to the column's 24pt margins
+                .clipShape(.rect(cornerRadius: 6))
+                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
                 .accessibilityHidden(true)
             Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 24)
             Text(artist).font(.subheadline).foregroundStyle(.text2).padding(.top, 4)
@@ -109,6 +111,7 @@ struct SongFocus: View {
                 }
                 .buttonStyle(PressStyle()).padding(.vertical, -4)
             }
+            FocusReactions(moment: moment).padding(.top, 20)
         }
         .accessibilityElement(children: .contain).accessibilityLabel("Song, \(title) by \(artist)").accessibilityIdentifier("focus")
         .confirmationDialog("Where do you listen?", isPresented: $asking, titleVisibility: .visible) {

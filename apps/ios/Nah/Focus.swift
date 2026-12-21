@@ -28,6 +28,9 @@ extension EnvironmentValues {
     /// Reduce Motion, real or the recordings' demo flag.
     @Entry var reducedMotion = false
     @Entry fileprivate var leave = Leave()
+    /// Inside focus, and whether the moment there is the viewer's own.
+    @Entry var inFocus = false
+    @Entry var focusMine = false
 }
 
 /// Under Reduce Motion focus is not a system presentation, so a drag down leaves by hand; otherwise the zoom's own drag does it.
@@ -42,6 +45,35 @@ private struct DragToLeave: ViewModifier {
     }
 }
 
+/// A drag down that starts with the scroll at its top leaves, with or without Reduce Motion: the scroll view swallows the zoom's own drag.
+private struct LeaveFromTop: ViewModifier {
+    @Environment(\.leave) private var leave
+    @State private var top = true
+    @State private var fromTop: Bool?
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top <= 1 }) { top = $1 }
+            .simultaneousGesture(DragGesture(minimumDistance: 20)
+                .onChanged { _ in if fromTop == nil { fromTop = top } }
+                .onEnded {
+                    if fromTop == true, $0.translation.height > 80, $0.translation.height > abs($0.translation.width) { leave.run() }
+                    fromTop = nil
+                })
+    }
+}
+
+/// The feed's reaction disc under someone else's moment, or who reacted under your own.
+struct FocusReactions: View {
+    let moment: Moment
+    @Environment(\.focusMine) private var mine
+    @Environment(\.reducedMotion) private var reduced
+
+    var body: some View {
+        if mine { ReactorList(moment: moment) } else { ReactionButton(id: moment.id, motion: !reduced) }
+    }
+}
+
 /// Centred on the ground; the whole column scrolls only when it is taller than the screen.
 struct FocusColumn<Content: View>: View {
     @ViewBuilder let content: Content
@@ -52,8 +84,8 @@ struct FocusColumn<Content: View>: View {
                 VStack(spacing: 0) { content }.frame(maxWidth: .infinity, minHeight: g.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .modifier(LeaveFromTop())
         }
-        .dragToLeave()
     }
 }
 
@@ -63,16 +95,35 @@ struct FocusView: View {
     let focus: Focus
     /// Set under Reduce Motion, where the feed hosts focus itself; nil inside the system's full-screen cover.
     var onClose: (() -> Void)?
+    var isMine = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(Reacting.self) private var reacting
 
     var body: some View {
         content
             .environment(\.leave, Leave(run: leave, byDrag: onClose != nil))
+            .environment(\.inFocus, true).environment(\.focusMine, isMine)
+            .overlay(alignment: .topTrailing) {
+                Button(action: leave) {
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(.text2)
+                        .frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle()).padding(.trailing, 10)
+                .accessibilityLabel("Close").accessibilityIdentifier("focus.close")
+            }
             .background(Color.surface2.ignoresSafeArea())
+            .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row, as on the feed
+                if reacting.open != nil, reacting.outside($0.location) { reacting.open = nil }
+            })
+            .onAppear { reacting.focusing = true }
+            .onDisappear { reacting.focusing = false; reacting.open = nil }
             .accessibilityAction(.escape, leave)
     }
 
-    private func leave() { if let onClose { onClose() } else { dismiss() } }
+    private func leave() {
+        reacting.open = nil
+        if let onClose { onClose() } else { dismiss() }
+    }
 
     @ViewBuilder private var content: some View {
         let m = focus.moment
@@ -186,6 +237,7 @@ private struct VoiceFocus: View {
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("focus.readit")
             }
             if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2).padding(.top, 20) }
+            FocusReactions(moment: moment).padding(.top, 20)
         }
         .padding(.bottom, 24)
     }
@@ -220,10 +272,11 @@ private struct VoiceFocus: View {
                 }
                 Text([clock24(moment.at), moment.place].compactMap { $0 }.joined(separator: " · "))
                     .font(.nahCaption).foregroundStyle(.text2).padding(.top, 24)
+                FocusReactions(moment: moment).padding(.top, 16)
             }
             .frame(maxWidth: measure, alignment: .leading).frame(maxWidth: .infinity).padding(.horizontal, 24).padding(.vertical, 48)
         }
-        .dragToLeave()
+        .modifier(LeaveFromTop())
     }
 }
 
@@ -240,10 +293,11 @@ private struct TextFocus: View {
                 Text(text).font(.moment).lineSpacing(3).foregroundStyle(.text1).padding(.top, 16)
                 Text([clock24(moment.at), moment.place].compactMap { $0 }.joined(separator: " · "))
                     .font(.nahCaption).foregroundStyle(.text2).padding(.top, 24)
+                FocusReactions(moment: moment).padding(.top, 16)
             }
             .frame(maxWidth: measure, alignment: .leading).frame(maxWidth: .infinity).padding(.horizontal, 24).padding(.vertical, 48)
         }
-        .dragToLeave()
+        .modifier(LeaveFromTop())
         .accessibilityElement(children: .contain).accessibilityLabel("Text from \(moment.by.name)").accessibilityIdentifier("focus")
     }
 }

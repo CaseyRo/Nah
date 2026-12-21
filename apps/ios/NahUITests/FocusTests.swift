@@ -138,4 +138,52 @@ final class FocusTests: XCTestCase {
         XCTAssertTrue(app.buttons["Change"].waitForExistence(timeout: 3))
         XCTAssertEqual(listen.label, "Listen in Spotify")
     }
+
+    /// Music, a long text and both voice layouts each close by the mark and by a drag down from the top.
+    @MainActor
+    func testEveryFocusClosesByTheMarkAndByDrag() throws { try closes([]) }
+
+    @MainActor
+    func testEveryFocusClosesUnderReduceMotion() throws { try closes(["-reduceMotionDemo", "YES"]) }
+
+    @MainActor
+    private func closes(_ args: [String]) throws {
+        let app = launch(args)
+        let close = app.buttons["focus.close"]
+        for id in ["song.8", "readon.6", "play.5", "readit.11"] {
+            for byDrag in [false, true] {
+                tap(app, id)
+                XCTAssertTrue(close.waitForExistence(timeout: 3), id)
+                Thread.sleep(forTimeInterval: 0.8)
+                if byDrag {
+                    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                    from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)), withVelocity: .default, thenHoldForDuration: 0)
+                } else {
+                    close.tap()
+                }
+                XCTAssertTrue(close.waitForNonExistence(timeout: 4), "\(id) byDrag \(byDrag)")
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+        }
+    }
+
+    /// A reaction made in focus is the feed's: the row shows it once focus has closed.
+    @MainActor
+    func testReactingInFocusShowsOnTheFeedRow() throws {
+        let app = launch()
+        tap(app, "song.8")
+        let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
+        XCTAssertTrue(disc.waitForExistence(timeout: 3))
+        XCTAssertEqual(disc.label, "React")
+        disc.tap()
+        let wow = app.buttons["Wow"]
+        for _ in 0..<30 where !wow.isHittable { Thread.sleep(forTimeInterval: 0.1) }
+        Thread.sleep(forTimeInterval: 0.8)
+        wow.tap()
+        for _ in 0..<30 where disc.label != "Reacted with Wow" { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertEqual(disc.label, "Reacted with Wow")
+        app.buttons["focus.close"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Reacted with Wow"].waitForExistence(timeout: 3))
+    }
 }
