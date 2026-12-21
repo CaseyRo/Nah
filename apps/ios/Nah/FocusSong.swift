@@ -18,15 +18,32 @@ enum MusicService: String, CaseIterable, Identifiable {
 }
 
 /// The primary button: a 48pt Pomegranate circle with a white glyph and its label beside it (no text on Pomegranate).
-private struct PrimaryStyle: ButtonStyle {
+/// Disabled it is a Surface 5 circle with a Text 3 glyph; `fill` swaps in the Destructive circle.
+struct PrimaryStyle: ButtonStyle {
+    var glyph = "arrow.up.right"
+    var fill = Color.pomegranate
+    var pressed = Color.pomegranateHover
+    @Environment(\.isEnabled) private var enabled
+
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "arrow.up.right").font(.system(size: 20, weight: .semibold)).foregroundStyle(.onPomegranate)
+            Image(systemName: glyph).font(.system(size: 20, weight: .semibold)).foregroundStyle(enabled ? Color.onPomegranate : .text3)
                 .frame(width: 48, height: 48)
-                .background(configuration.isPressed ? Color.pomegranateHover : Color.pomegranate, in: .circle)
+                .background(enabled ? (configuration.isPressed ? pressed : fill) : .surface5, in: .circle)
             configuration.label
         }
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// The ghost button: a Surface 1 pill with a Surface 4 border (it sits on Surface 1 here), Surface 2 while pressed.
+struct GhostStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 20).frame(minHeight: 48)
+            .background(configuration.isPressed ? Color.surface2 : .surface1, in: .capsule)
+            .overlay { Capsule().strokeBorder(Color.surface4, lineWidth: 1) }
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 

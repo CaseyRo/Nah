@@ -16,6 +16,8 @@ extension ShapeStyle where Self == Color {
     nonisolated static var surface2: Color { dynamic(0xFDF9F7, 0x171514) }
     nonisolated static var surface3: Color { dynamic(0xF9F4F2, 0x292624) }
     nonisolated static var surface4: Color { dynamic(0xEFEAE7, 0x363230) }
+    /// Disabled control backgrounds. No dark value in DESIGN.md: one step above Surface 4.
+    nonisolated static var surface5: Color { dynamic(0xE4DFDC, 0x403B38) }
     nonisolated static var text1: Color { dynamic(0x1D1917, 0xF2EEEB) }
     nonisolated static var text2: Color { dynamic(0x706A67, 0xA7A19D) }
     /// Placeholder and disabled text; in focus, a waveform that is not playing. Dark value set 2026-12-21 between Text 2 and Text 4.
@@ -39,6 +41,8 @@ extension ShapeStyle where Self == Color {
     nonisolated static var recordRim: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(0x363230) : .clear }) }
     /// The reaction row's 1pt edge: Surface 4 in dark mode, none in light (the toast shadow is its edge there).
     nonisolated static var toastEdge: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(0x363230) : .clear }) }
+    /// Error: the Destructive button's circle.
+    nonisolated static var destructive: Color { Color(rgb(0xEF4444)) }
     /// The glyph on the + (white on pomegranate).
     nonisolated static var onPomegranate: Color { Color(rgb(0xFFFFFF)) }
 }

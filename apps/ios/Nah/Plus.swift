@@ -28,7 +28,11 @@ private struct DiscStyle: ButtonStyle {
 struct PlusMenu: View {
     @Binding var isOpen: Bool
     let leftHand: Bool
+    let me: Person
+    /// A posted moment, handed over once the sheet has left.
+    let onPost: (Moment) -> Void
     @State private var chosen: MomentKind?
+    @State private var posting: Moment?
     @State private var landed = 0
     @Environment(\.accessibilityReduceMotion) private var systemReduce
     @AccessibilityFocusState private var focus: MomentKind?
@@ -73,15 +77,24 @@ struct PlusMenu: View {
         .accessibilityAddTraits(isOpen ? .isModal : [])
         .accessibilityAction(.escape) { if isOpen { close() } }
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
-        .sheet(item: $chosen) { kind in
-            Text(kind.name).font(.bodyLine).foregroundStyle(.text2)
-                .accessibilityIdentifier("sheet.title")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .presentationDetents([.height(180)])
-                .presentationCornerRadius(12)
-                .presentationDragIndicator(.visible)
-                .presentationBackground(.surface1)
-                .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when the sheet lands
+        .sheet(item: $chosen, onDismiss: {
+            if let m = posting { posting = nil; onPost(m) }
+        }) { kind in
+            Group {
+                if kind == .voice {
+                    // Voice is built in a later stage.
+                    Text(kind.name).font(.bodyLine).foregroundStyle(.text2)
+                        .accessibilityIdentifier("sheet.title")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .presentationDetents([.height(180)])
+                        .presentationCornerRadius(12)
+                        .presentationDragIndicator(.visible)
+                        .presentationBackground(.surface1)
+                } else {
+                    Composer(kind: kind, me: me, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
+                }
+            }
+            .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when the sheet lands
         }
         #if DEBUG
         .task { await demo() }

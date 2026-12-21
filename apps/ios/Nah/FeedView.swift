@@ -36,12 +36,14 @@ struct FeedView: View {
     @State private var clockShown = false
     @State private var fading = false
     @State private var arrived: Moment?
+    /// What this person posted from the composer, newest first, above everything else.
+    @State private var posted: [Moment] = []
     /// Reduce Motion: the load resolved; the moment is inserted once the spinner has retracted (the pull is back at 0).
     @State private var arrivalPending = false
     @State private var arrivedShown = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if DEBUG
     @State private var position = ScrollPosition()
+    #if DEBUG
     private let demoReduce = UserDefaults.standard.bool(forKey: "reduceMotionDemo")
     #else
     private let demoReduce = false
@@ -51,7 +53,7 @@ struct FeedView: View {
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
     private var nearest: Int? { reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil }
     private var clockLabels: [ClockLabel] {
-        ((arrived.map { [$0] } ?? []) + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
+        (posted + (arrived.map { [$0] } ?? []) + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
     }
 
     var body: some View {
@@ -79,7 +81,7 @@ struct FeedView: View {
             .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
-            PlusMenu(isOpen: $plusOpen, leftHand: leftHand).accessibilityHidden(hosting)
+            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post).accessibilityHidden(hosting)
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
                 FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } })
                     .transition(.opacity).zIndex(10)
@@ -124,6 +126,9 @@ struct FeedView: View {
         let held = hold
         return ScrollView {
             VStack(spacing: 0) {
+                ForEach(posted) {
+                    row($0, arriving: true).transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
+                }
                 if let arrived {
                     row(arrived, arriving: true).opacity(arrivedShown ? 1 : 0)
                 }
@@ -170,8 +175,8 @@ struct FeedView: View {
             withTransaction(Transaction(animation: nil)) { arrivedShown = false; arrived = circle.arriving }
             withAnimation(.easeOut(duration: 0.25)) { arrivedShown = true }
         }
-        #if DEBUG
         .scrollPosition($position)
+        #if DEBUG
         .task {  // `-demoScrollTo 10`: jump to that moment's id, for stills
             let id = UserDefaults.standard.integer(forKey: "demoScrollTo")
             if id > 0 { try? await Task.sleep(for: .seconds(1)); position.scrollTo(id: id, anchor: .center) }
@@ -190,6 +195,13 @@ struct FeedView: View {
         MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
                   clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
+    }
+
+    /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
+    private func post(_ m: Moment) {
+        position.scrollTo(edge: .top)
+        if reduced { withTransaction(Transaction(animation: nil)) { posted.insert(m, at: 0) } }
+        else { withAnimation(.settle) { posted.insert(m, at: 0) } }
     }
 
     private func refreshReduced() async {

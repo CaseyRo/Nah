@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 struct Person: Identifiable, Hashable {
     let id: Int
@@ -26,6 +26,9 @@ struct Moment: Identifiable {
     /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.
     var audio: String? = nil
     var transcript: String? = nil
+    /// A posted photo's picture (`Body.photo` then names no asset), and a posted song's optional short line.
+    var picture: UIImage? = nil
+    var line: String? = nil
     var reactions: [(Person, Reaction)] = []
 }
 

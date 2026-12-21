@@ -3,12 +3,14 @@ import SwiftUI
 /// A photo or cover in a reserved frame: the frame is drawn first, the image fills it and is cropped, never stretched.
 private struct Pic: View {
     let name: String
+    /// A photo someone posted from their library; `name` is then not an asset.
+    var picture: UIImage? = nil
     /// A window: the image is 12% taller than its frame and slides up to 6% either way, slower than the page.
     var drift = false
 
     var body: some View {
         Color.surface3.overlay {
-            Color.clear.overlay { Image(name).resizable().scaledToFill().scaleEffect(drift ? 1.12 : 1) }
+            Color.clear.overlay { (picture.map { Image(uiImage: $0) } ?? Image(name)).resizable().scaledToFill().scaleEffect(drift ? 1.12 : 1) }
                 .visualEffect { c, p in
                     guard drift, let seen = p.bounds(of: .scrollView) else { return c.offset(y: 0) }
                     let u = min(max((seen.maxY - p.size.height / 2) / seen.height, 0), 1)  // 0 at the bottom of the feed, 1 at the top
@@ -20,11 +22,12 @@ private struct Pic: View {
 
 struct MomentPhoto: View {
     let image: String
+    var picture: UIImage? = nil
     let motion: Bool
 
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8)
-        Pic(name: image, drift: motion)
+        Pic(name: image, picture: picture, drift: motion)
             .aspectRatio(310.0 / 206.0, contentMode: .fit)
             .clipShape(shape)
             // Wider than the photo so the hairline of the bleeding right edge falls off screen.

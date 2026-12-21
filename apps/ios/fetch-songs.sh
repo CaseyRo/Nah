@@ -6,7 +6,9 @@ set -eu
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:$PATH"
 out=Nah/Songs.xcassets; json=Nah/Songs.json
-if [ -f "$json" ] && [ -z "${NAH_REFETCH:-}" ]; then exit 0; fi
+# A Songs.json from before a song was added to LIST has fewer rows and is fetched again.
+want=$(grep -c '^cover-' "$0")
+if [ -f "$json" ] && [ -z "${NAH_REFETCH:-}" ] && [ "$(jq length "$json")" = "$want" ]; then exit 0; fi
 
 mkdir -p "$out"
 printf '{ "info" : { "author" : "xcode", "version" : 1 } }\n' > "$out/Contents.json"
@@ -27,5 +29,10 @@ done <<'LIST'
 cover-nightswimming|Nightswimming Automatic for the People R.E.M.|Nightswimming|R.E.M.|Automatic for the People
 cover-harvest-moon|Harvest Moon Neil Young|Harvest Moon|Neil Young|Harvest Moon
 cover-lovesong|Lovesong Disintegration The Cure|Lovesong|The Cure|Disintegration
+cover-dreams|Dreams Fleetwood Mac Rumours|Dreams|Fleetwood Mac|Rumours
+cover-africa|Africa Toto|Africa|Toto|Toto IV
+cover-bohemian-rhapsody|Bohemian Rhapsody Queen|Bohemian Rhapsody|Queen|A Night At The Opera
+cover-here-comes-the-sun|Here Comes the Sun The Beatles|Here Comes the Sun|The Beatles|Abbey Road
+cover-take-on-me|Take On Me a-ha|Take On Me|a-ha|Hunting High and Low
 LIST
 printf '%s' "$rows" | jq -s . > "$json"

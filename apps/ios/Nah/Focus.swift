@@ -77,7 +77,7 @@ struct FocusView: View {
     @ViewBuilder private var content: some View {
         let m = focus.moment
         switch m.body {
-        case .photo(let image, let line): PhotoFocus(by: m.by.name, image: image, line: line)
+        case .photo(let image, let line): PhotoFocus(by: m.by.name, image: image, picture: m.picture, line: line)
         case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
         case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
         case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
@@ -88,7 +88,7 @@ struct FocusView: View {
 
 /// A photo at the full width on the bare ground. Pinch to look closer, pan while zoomed, double tap to fit again, nothing else.
 private struct PhotoFocus: View {
-    let by: String, image: String, line: String?
+    let by: String, image: String, picture: UIImage?, line: String?
     @Environment(\.leave) private var leave
     @State private var scale: CGFloat = 1
     @State private var kept: CGFloat = 1
@@ -97,7 +97,7 @@ private struct PhotoFocus: View {
     @State private var size = CGSize.zero
 
     var body: some View {
-        Image(image).resizable().scaledToFit().frame(maxWidth: .infinity)
+        (picture.map { Image(uiImage: $0) } ?? Image(image)).resizable().scaledToFit().frame(maxWidth: .infinity)
             .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
             .scaleEffect(scale).offset(offset)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
