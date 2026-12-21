@@ -88,7 +88,7 @@ struct MomentRow: View {
                     }
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
-                    .fixedSize(horizontal: false, vertical: true).opacity(emphasis ? 1 : 0)
+                    .fixedSize(horizontal: false, vertical: true).opacity(emphasis ? 1 : 0).accessibilityHidden(!emphasis)
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
