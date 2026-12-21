@@ -305,6 +305,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
             // The sheet's own controller is the nearest ancestor (or self) that was presented.
             var v: UIViewController? = self
             while let c = v, c.presentingViewController == nil { v = c.parent }
+            try? "hook v=\(String(describing: v)) pc=\(String(describing: v?.presentationController)) del=\(String(describing: v?.presentationController?.delegate))\n".write(toFile: "/tmp/guard.txt", atomically: true, encoding: .utf8)
             guard let p = v?.presentationController, p.delegate !== self else { return }
             original = p.delegate as? NSObject
             p.delegate = self
