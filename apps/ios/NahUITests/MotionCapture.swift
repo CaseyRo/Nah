@@ -263,11 +263,14 @@ final class MotionCapture: XCTestCase {
         app.buttons["song.8"].tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1.5)
-        let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
+        let discs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'"))
+        print("DBG discs", discs.allElementsBoundByIndex.map { "\($0.label) \($0.isHittable) \($0.frame)" })
+        let disc = discs.allElementsBoundByIndex.first { $0.isHittable } ?? discs.firstMatch
         disc.tap()
         let wow = app.buttons.matching(NSPredicate(format: "label == 'Wow'")).allElementsBoundByIndex
         for _ in 0..<30 where !wow.contains(where: \.isHittable) { Thread.sleep(forTimeInterval: 0.1) }
         Thread.sleep(forTimeInterval: 0.8)
+        print("DBG wow", wow.map { "\($0.isHittable) \($0.frame)" })
         wow.first { $0.isHittable }?.tap()
         for _ in 0..<30 where disc.label != "Reacted with Wow" { Thread.sleep(forTimeInterval: 0.1) }
         XCTAssertEqual(disc.label, "Reacted with Wow")
