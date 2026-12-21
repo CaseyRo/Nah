@@ -83,7 +83,7 @@ final class FocusTests: XCTestCase {
         tap(app, "readon.6")
         XCTAssertTrue(app.staticTexts["Ten years in this flat"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Jonas"].exists)
-        XCTAssertFalse(app.buttons["Play"].exists)
+        XCTAssertFalse(app.buttons["focus.disc"].exists)  // no player
         Thread.sleep(forTimeInterval: 0.6)
         try audit(app)
     }
