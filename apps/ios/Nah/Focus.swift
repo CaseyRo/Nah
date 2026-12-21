@@ -63,14 +63,15 @@ private struct LeaveFromTop: ViewModifier {
     }
 }
 
-/// The feed's reaction disc under someone else's moment, or who reacted under your own.
+/// The feed's reaction disc under someone else's moment, or who reacted under your own. Spans its container; the centred layouts add the 24pt margins.
 struct FocusReactions: View {
     let moment: Moment
     @Environment(\.focusMine) private var mine
     @Environment(\.reducedMotion) private var reduced
 
     var body: some View {
-        if mine { ReactorList(moment: moment) } else { ReactionButton(id: moment.id, motion: !reduced) }
+        Group { if mine { ReactorList(moment: moment) } else { ReactionButton(id: moment.id, motion: !reduced) } }
+            .frame(maxWidth: .infinity, alignment: .leading)  // the disc at the leading edge, so the row has the width it has on the feed
     }
 }
 
@@ -237,7 +238,7 @@ private struct VoiceFocus: View {
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("focus.readit")
             }
             if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2).padding(.top, 20) }
-            FocusReactions(moment: moment).padding(.top, 20)
+            FocusReactions(moment: moment).padding(.top, 20).padding(.horizontal, 24)
         }
         .padding(.bottom, 24)
     }

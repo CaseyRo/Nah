@@ -111,7 +111,7 @@ struct SongFocus: View {
                 }
                 .buttonStyle(PressStyle()).padding(.vertical, -4)
             }
-            FocusReactions(moment: moment).padding(.top, 20)
+            FocusReactions(moment: moment).padding(.top, 20).padding(.horizontal, 24)
         }
         .accessibilityElement(children: .contain).accessibilityLabel("Song, \(title) by \(artist)").accessibilityIdentifier("focus")
         .confirmationDialog("Where do you listen?", isPresented: $asking, titleVisibility: .visible) {

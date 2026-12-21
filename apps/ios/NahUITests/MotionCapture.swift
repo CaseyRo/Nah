@@ -211,7 +211,7 @@ final class MotionCapture: XCTestCase {
         text.typeText("Coffee on the balcony again")
         Thread.sleep(forTimeInterval: 1)
         app.buttons["composer.post"].tap()
-        Thread.sleep(forTimeInterval: 2)
+        Thread.sleep(forTimeInterval: 2.5)
     }
 
     /// Posting a take: record (played out from the clip), stop, post.
@@ -227,7 +227,7 @@ final class MotionCapture: XCTestCase {
         XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 1)
         app.buttons["composer.post"].tap()
-        Thread.sleep(forTimeInterval: 2)
+        Thread.sleep(forTimeInterval: 2.5)
     }
 
     /// Bram's song focus, closed by the mark.
@@ -239,7 +239,7 @@ final class MotionCapture: XCTestCase {
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1.5)
         app.buttons["focus.close"].tap()
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: 2.5)
     }
 
     /// A long text focus, closed by a slow drag down from the top of the column (300pt in about 0.5 s).
@@ -252,10 +252,10 @@ final class MotionCapture: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: XCUIGestureVelocity(600), thenHoldForDuration: 0)
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: 2.5)
     }
 
-    /// Someone else's song focus: react at the foot, close, hold on the feed row. Wow, not Love: on a standard phone the fifth reaction sits off the right edge in focus.
+    /// Someone else's song focus: react at the foot with Love (the fifth, the one furthest from the disc), close, hold on the feed row.
     func testFocusReact() throws { try focusReact([]) }
     func testFocusReactReduced() throws { try focusReact(reduced) }
     private func focusReact(_ extra: [String]) throws {
@@ -263,17 +263,37 @@ final class MotionCapture: XCTestCase {
         app.buttons["song.8"].tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1.5)
+        try reactWithLove(app)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+
+    /// Jonas's long text: scroll to its foot, react with Love there, close by the mark, hold on the feed row.
+    func testFocusReactText() throws { try focusReactText([]) }
+    func testFocusReactTextReduced() throws { try focusReactText(reduced) }
+    private func focusReactText(_ extra: [String]) throws {
+        let app = try focus(6, extra)
+        app.buttons["readon.6"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        for _ in 0..<4 { drag(app, -400, hold: 0.3) }
+        Thread.sleep(forTimeInterval: 1)
+        try reactWithLove(app)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+
+    private func reactWithLove(_ app: XCUIApplication) throws {
         let discs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'"))
         let disc = discs.allElementsBoundByIndex.first { $0.isHittable } ?? discs.firstMatch
         disc.tap()
-        let wow = app.buttons.matching(NSPredicate(format: "label == 'Wow'")).allElementsBoundByIndex
-        for _ in 0..<30 where !wow.contains(where: { $0.isHittable }) { Thread.sleep(forTimeInterval: 0.1) }
+        let love = app.buttons.matching(NSPredicate(format: "label == 'Love'")).allElementsBoundByIndex
+        for _ in 0..<30 where !love.contains(where: { $0.isHittable }) { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertTrue(love.contains { $0.isHittable }, "Love is on screen")
         Thread.sleep(forTimeInterval: 0.8)
-        wow.first { $0.isHittable }?.tap()
-        for _ in 0..<30 where disc.label != "Reacted with Wow" { Thread.sleep(forTimeInterval: 0.1) }
-        XCTAssertEqual(disc.label, "Reacted with Wow")
+        love.first { $0.isHittable }?.tap()
+        for _ in 0..<30 where disc.label != "Reacted with Love" { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertEqual(disc.label, "Reacted with Love")
         Thread.sleep(forTimeInterval: 1)
-        app.buttons["focus.close"].tap()
-        Thread.sleep(forTimeInterval: 1.5)
     }
 }

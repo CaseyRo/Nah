@@ -8,6 +8,7 @@ func clock24(_ date: Date) -> String {
 
 /// A text cut at six lines, with "Read on" only when the text really is cut.
 private struct MomentText: View {
+    let title: String?
     let text: String
     let moment: Moment
     let focus: FocusLink?
@@ -16,6 +17,7 @@ private struct MomentText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let title { Text(title).font(.momentTitle).foregroundStyle(.text1) }
             Text(text).font(.moment).lineSpacing(3).lineLimit(6)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { shown = $0 })
                 .background(alignment: .top) {
@@ -24,11 +26,12 @@ private struct MomentText: View {
                 }
             if full > shown + 1 {
                 Button { focus?.open(Focus(moment: moment)) } label: {
-                    Text("Read on").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment)).padding(.vertical, 12).contentShape(.rect)
+                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
                 }
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readon.\(moment.id)")
             }
         }
+        .focusSource(full > shown + 1 ? focus : nil, Focus(moment: moment))  // title, excerpt and "Read on" together: like the focus it grows into
     }
 }
 
@@ -125,10 +128,7 @@ struct MomentRow: View {
     @ViewBuilder private var momentBody: some View {
         switch moment.body {
         case .text(let title, let text):
-            if let title {
-                Text(title).font(.momentTitle).foregroundStyle(.text1).padding(.trailing, 16)
-            }
-            MomentText(text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
+            MomentText(title: title, text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
         case .photo(let image, let line):
             Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment)) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
