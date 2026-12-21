@@ -61,7 +61,10 @@ struct Composer: View {
     @State private var picked: PhotosPickerItem?
     @State private var songs = SongLinks.all()
     @FocusState private var field: Field?
-    @State private var head: CGFloat = 0, content: CGFloat = 0, foot: CGFloat = 0, inset: CGFloat = 0
+    @State private var head: CGFloat = 0
+    @State private var content: CGFloat = 0
+    @State private var foot: CGFloat = 0
+    @State private var inset: CGFloat = 0
     private enum Field { case title, text, line, place }
 
     init(kind: MomentKind, me: Person, onPost: @escaping (Moment) -> Void, onClose: @escaping () -> Void) {
@@ -277,7 +280,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
 
     final class Probe: UIViewController, UIAdaptivePresentationControllerDelegate {
         var attempt: () -> Void
-        private weak var original: NSObject?
+        nonisolated(unsafe) private weak var original: NSObject?
 
         init(attempt: @escaping () -> Void) {
             self.attempt = attempt
@@ -294,7 +297,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
 
         func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) { attempt() }
 
-        override func forwardingTarget(for aSelector: Selector!) -> Any? { original?.responds(to: aSelector) == true ? original : nil }
-        override func responds(to aSelector: Selector!) -> Bool { super.responds(to: aSelector) || original?.responds(to: aSelector) == true }
+        nonisolated override func forwardingTarget(for aSelector: Selector!) -> Any? { original?.responds(to: aSelector) == true ? original : nil }
+        nonisolated override func responds(to aSelector: Selector!) -> Bool { super.responds(to: aSelector) || original?.responds(to: aSelector) == true }
     }
 }
