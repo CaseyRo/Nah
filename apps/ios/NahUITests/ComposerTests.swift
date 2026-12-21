@@ -137,10 +137,11 @@ final class ComposerTests: XCTestCase {
         XCTAssertEqual(record.label, "Stop")
         let words = app.staticTexts["voice.transcript"]
         XCTAssertTrue(words.waitForExistence(timeout: 4))
-        XCTAssertTrue(NSPredicate(format: "label CONTAINS 'Listen'").evaluate(with: words) || words.waitForExistence(timeout: 2))
+        expectation(for: NSPredicate(format: "label CONTAINS 'Listen'"), evaluatedWith: words)  // the words arrive one by one
+        waitForExpectations(timeout: 5)
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(words.label.contains("That's him"))
-        XCTAssertNotEqual(app.staticTexts["voice.time"].label, "0:00 of 1:00")
+        XCTAssertNotEqual(element(app, "voice.time").label, "0:00 of 1:00")
         XCTAssertFalse(post.isEnabled)  // still recording
         record.tap()
         XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
