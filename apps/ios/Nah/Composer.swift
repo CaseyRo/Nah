@@ -282,7 +282,9 @@ private struct DismissGuard: UIViewControllerRepresentable {
     let attempt: () -> Void
 
     func makeUIViewController(context: Context) -> Probe { Probe() }
-    func updateUIViewController(_ vc: Probe, context: Context) { (vc.armed, vc.attempt) = (armed, attempt) }
+    func updateUIViewController(_ vc: Probe, context: Context) { (vc.armed, vc.attempt) = (armed, attempt)
+        DispatchQueue.main.async { vc.hook() }
+    }
 
     final class Probe: UIViewController, UIGestureRecognizerDelegate {
         var armed = false
@@ -290,8 +292,9 @@ private struct DismissGuard: UIViewControllerRepresentable {
         private var start = CGPoint.zero
         private weak var hooked: UIView?
 
-        override func viewDidLayoutSubviews() {
-            super.viewDidLayoutSubviews()
+        override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); hook() }
+
+        func hook() {
             guard let container = presentationController?.containerView, hooked !== container else { return }
             hooked = container
             try? "hooked \(container)".write(toFile: "/tmp/hook.txt", atomically: true, encoding: .utf8)
