@@ -89,7 +89,7 @@ struct Composer: View {
             footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { foot = max(foot, $0) })
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }, action: { if inset == 0 { inset = $0 } })  // the home indicator, not the keyboard
-        .background(DismissGuard { asking = true })
+        .background(DismissGuard(armed: !draft.isEmpty && !asking) { close() })
         .interactiveDismissDisabled(!draft.isEmpty)
         .accessibilityAction(.escape) { close() }
         .presentationDetents([detent])
@@ -139,9 +139,6 @@ struct Composer: View {
             }
         }
         .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 4)
-        // Swiping down from the header with something entered asks to discard, whether or not UIKit reports the attempt (see DismissGuard).
-        .contentShape(.rect)
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { if $0.translation.height > 60, !draft.isEmpty, !asking { close() } })
     }
 
     @ViewBuilder private var footer: some View {
@@ -277,43 +274,44 @@ struct Composer: View {
     }
 }
 
-/// Swiping the sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`); UIKit still reports the attempt,
-/// which SwiftUI does not, so the composer can ask. SwiftUI's own delegate stays in place and gets everything else.
+/// Swiping the sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
+/// attempt for this sheet, so a pan watcher on the sheet's container, running alongside the system's, asks instead. Only a swipe that
+/// starts in the top of the sheet (its handle and header) counts, so scrolling the text never asks.
 private struct DismissGuard: UIViewControllerRepresentable {
+    let armed: Bool
     let attempt: () -> Void
 
-    func makeUIViewController(context: Context) -> Probe { Probe(attempt: attempt) }
-    func updateUIViewController(_ vc: Probe, context: Context) {
-        vc.attempt = attempt
-        DispatchQueue.main.async { vc.hook() }  // after SwiftUI has applied this update to the sheet
-    }
+    func makeUIViewController(context: Context) -> Probe { Probe() }
+    func updateUIViewController(_ vc: Probe, context: Context) { (vc.armed, vc.attempt) = (armed, attempt) }
 
-    final class Probe: UIViewController, UIAdaptivePresentationControllerDelegate {
-        var attempt: () -> Void
-        nonisolated(unsafe) private weak var original: NSObject?
+    final class Probe: UIViewController, UIGestureRecognizerDelegate {
+        var armed = false
+        var attempt: () -> Void = {}
+        private var start = CGPoint.zero
+        private weak var hooked: UIView?
 
-        init(attempt: @escaping () -> Void) {
-            self.attempt = attempt
-            super.init(nibName: nil, bundle: nil)
-        }
-        required init?(coder: NSCoder) { fatalError() }
-
-        override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); hook() }
-        override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); hook() }  // SwiftUI may set its delegate again
-
-        func hook() {
-            // The sheet's own controller is the nearest ancestor (or self) that was presented.
-            var v: UIViewController? = self
-            while let c = v, c.presentingViewController == nil { v = c.parent }
-            try? "hook v=\(String(describing: v)) pc=\(String(describing: v?.presentationController)) modal=\(v?.isModalInPresentation ?? false) \(self.isModalInPresentation) \(String(describing: v?.parent))\n".write(toFile: "/tmp/guard.txt", atomically: true, encoding: .utf8)
-            guard let p = v?.presentationController, p.delegate !== self else { return }
-            original = p.delegate as? NSObject
-            p.delegate = self
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            guard let container = presentationController?.containerView, hooked !== container else { return }
+            hooked = container
+            let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
+            pan.delegate = self
+            pan.cancelsTouchesInView = false
+            container.addGestureRecognizer(pan)
         }
 
-        func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) { try? "attempt".write(toFile: "/tmp/attempt.txt", atomically: true, encoding: .utf8); attempt() }
+        @objc private func pan(_ g: UIPanGestureRecognizer) {
+            guard let container = g.view else { return }
+            switch g.state {
+            case .began:
+                start = g.location(in: container)
+                start.y -= presentationController?.presentedView?.frame.minY ?? 0
+            case .ended:
+                if armed, start.y < 100, g.translation(in: container).y > 60 { attempt() }
+            default: break
+            }
+        }
 
-        nonisolated override func forwardingTarget(for aSelector: Selector!) -> Any? { original?.responds(to: aSelector) == true ? original : nil }
-        nonisolated override func responds(to aSelector: Selector!) -> Bool { super.responds(to: aSelector) || original?.responds(to: aSelector) == true }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }
