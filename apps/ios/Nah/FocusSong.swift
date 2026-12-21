@@ -32,6 +32,7 @@ struct PrimaryStyle: ButtonStyle {
                 .background(enabled ? (configuration.isPressed ? pressed : fill) : .surface5, in: .circle)
             configuration.label
         }
+        .contentShape(.rect)  // the gap between circle and label is part of the button
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
