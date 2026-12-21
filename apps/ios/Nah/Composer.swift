@@ -99,7 +99,11 @@ struct Composer: View {
         .task {
             #if DEBUG
             // `-demoPhoto YES`: the photo composer opens with a bundled photo chosen, for UI tests (the system picker cannot be driven).
-            if kind == .photo, UserDefaults.standard.bool(forKey: "demoPhoto") { draft.photo = UIImage(named: "photo-pier") }
+            // `-demoText "..."` and `-demoSong cover-dreams` fill the other two the same way, for stills.
+            let defaults = UserDefaults.standard
+            if kind == .photo, defaults.bool(forKey: "demoPhoto") { draft.photo = UIImage(named: "photo-pier") }
+            if kind == .text, let t = defaults.string(forKey: "demoText") { draft.text = t }
+            if kind == .music, let c = defaults.string(forKey: "demoSong") { draft.song = songs.first { $0.cover == c } }
             #endif
             if kind == .text { try? await Task.sleep(for: .milliseconds(500)); field = .text }
         }

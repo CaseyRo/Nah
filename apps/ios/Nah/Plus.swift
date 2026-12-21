@@ -167,8 +167,16 @@ struct PlusMenu: View {
     #if DEBUG
     /// `-demoPlus YES`: open, hold, close, open, choose Voice, dismiss, for recordings.
     private func demo() async {
-        guard UserDefaults.standard.bool(forKey: "demoPlus") else { return }
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        // `-demoComposer text|photo|music` opens that composer; `-demoPosted YES` posts a moment of mine, for stills.
+        if let k = UserDefaults.standard.string(forKey: "demoComposer"), let kind = MomentKind.allCases.first(where: { $0.name.lowercased() == k }) {
+            await wait(1); choose(kind)
+        }
+        if UserDefaults.standard.bool(forKey: "demoPosted") {
+            await wait(1.5)
+            onPost(Moment(id: 99, by: me, at: .now, body: .text(title: nil, "Coffee on the balcony again."), place: "Home"))
+        }
+        guard UserDefaults.standard.bool(forKey: "demoPlus") else { return }
         await wait(1.5); open()
         await wait(2); close()
         await wait(1.5); open()
