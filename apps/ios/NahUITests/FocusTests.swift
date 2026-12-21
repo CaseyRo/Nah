@@ -55,8 +55,15 @@ final class FocusTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(elapsed.label, paused)
         XCTAssertFalse(app.staticTexts["focus.transcript"].exists)
-        app.buttons["focus.readit"].tap()  // the transcript, without stopping anything
+        disc.tap()  // playing again, then reading while it plays
+        Thread.sleep(forTimeInterval: 1.2)
+        app.buttons["focus.readit"].tap()
         XCTAssertTrue(app.staticTexts["focus.transcript"].waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(app.buttons["focus.disc"].label, "Pause")  // still playing, on the compact row
+        let reading = elapsed.label
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertNotEqual(elapsed.label, reading)
         try audit(app)
     }
 
@@ -72,6 +79,31 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["focus.elapsed"].label, "0:00")
         XCTAssertFalse(app.buttons["focus.readit"].exists)
         try audit(app)
+        app.buttons["focus.disc"].tap()  // the compact row plays here
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(app.buttons["focus.disc"].label, "Pause")
+        XCTAssertNotEqual(app.staticTexts["focus.elapsed"].label, "0:00")
+    }
+
+    /// Reduce Motion: focus is a crossfade in place, a tap leaves, and the audit passes in both layouts.
+    @MainActor
+    func testFocusUnderReduceMotion() throws {
+        let app = launch(["-reduceMotionDemo", "YES"])
+        tap(app, "photo.3")
+        let photo = element(app, "focus.photo")
+        XCTAssertTrue(photo.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        try audit(app)
+        photo.tap()
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 3))
+        tap(app, "readit.11")
+        XCTAssertTrue(app.staticTexts["focus.transcript"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        try audit(app)
+        let disc = app.buttons["focus.disc"]
+        disc.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        XCTAssertEqual(disc.label, "Pause")
     }
 
     @MainActor

@@ -16,9 +16,9 @@ struct FocusLink {
 }
 
 extension View {
-    /// The row element a moment grows from.
+    /// The row element a moment grows from: the element itself, never a container with its caption, clipped to its own corners with no background of the system's.
     @ViewBuilder func focusSource(_ link: FocusLink?, _ focus: Focus, radius: CGFloat = 8) -> some View {
-        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(.rect(cornerRadius: radius)) } } else { self }
+        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(.rect(cornerRadius: radius)).background(.clear) } } else { self }
     }
 }
 
@@ -136,9 +136,10 @@ func transcriptText(_ s: String) -> AttributedString {
     return a
 }
 
+/// A voice moment, two ways: listening (the centred player) or reading (the long text's layout with a compact player row). One player under both, so switching never stops it.
 private struct VoiceFocus: View {
     let moment: Moment, seconds: Int, line: String?
-    @State private var showText: Bool
+    @State private var reading: Bool
     @State private var player = FocusPlayer()
     @ScaledMetric private var measure = 580  // about 70 characters of Moment type
     @Environment(\.reducedMotion) private var reduced
@@ -146,12 +147,22 @@ private struct VoiceFocus: View {
 
     init(moment: Moment, seconds: Int, line: String?, reading: Bool) {
         (self.moment, self.seconds, self.line) = (moment, seconds, line)
-        _showText = State(initialValue: reading)
+        _reading = State(initialValue: reading)
     }
 
     private var length: Int { Int((player.duration > 0 ? player.duration : Double(seconds)).rounded()) }
 
     var body: some View {
+        ZStack {
+            if reading { readingLayout.transition(.opacity) } else { listening.transition(.opacity) }
+        }
+        .animation(reduced ? nil : .easeInOut(duration: 0.25), value: reading)
+        .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
+        .task { await player.run(url: moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !reading) }
+        .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
+    }
+
+    private var listening: some View {
         FocusColumn {
             Avatar(person: moment.by, size: 80, scales: false).padding(.top, 24)
             Text(moment.by.name).font(.momentTitle).foregroundStyle(.text1).padding(.top, 16)
@@ -167,24 +178,51 @@ private struct VoiceFocus: View {
             }
             .font(.nahCaption).frame(width: 292).padding(.top, 8)
             PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 20)
-            if let transcript = moment.transcript {
-                if showText {
-                    Text(transcriptText(transcript)).font(.moment).lineSpacing(3).foregroundStyle(.text1)
-                        .frame(maxWidth: measure, alignment: .leading).padding(.horizontal, 24).padding(.top, 24)
-                        .accessibilityIdentifier("focus.transcript")
-                } else {
-                    Button { withAnimation(reduced ? nil : .easeOut(duration: 0.25)) { showText = true } } label: {
-                        Text("Read it").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
-                    }
-                    .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("focus.readit")
+            if moment.transcript != nil {
+                Button { reading = true } label: {
+                    Text("Read it").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
                 }
+                .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("focus.readit")
             }
             if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2).padding(.top, 20) }
         }
         .padding(.bottom, 24)
-        .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
-        .task { await player.run(url: moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !showText) }
-        .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
+    }
+
+    private var readingLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    Avatar(person: moment.by, size: 40, scales: false)
+                    Text(moment.by.name).font(.name).foregroundStyle(.text1)
+                }
+                if let line { Text(line).font(.momentTitle).foregroundStyle(.text1).padding(.top, 16) }
+                HStack(spacing: 12) {  // the feed's voice treatment, which plays here
+                    Button(action: player.toggle) {
+                        Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
+                            .frame(width: 40, height: 40).background(.surface3, in: .circle)
+                            .padding(2).contentShape(.circle)  // 44pt tap area
+                    }
+                    .buttonStyle(PressStyle()).padding(-2)
+                    .accessibilityLabel(player.playing ? "Pause" : "Play").accessibilityIdentifier("focus.disc")
+                    Waveform(seed: moment.id, played: player.played(whole: reduced), playing: player.playing).accessibilityHidden(true)
+                    HStack(spacing: 0) {
+                        Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
+                        Text(" / \(clipTime(length))").foregroundStyle(.text2)
+                    }
+                    .font(.nahCaption)
+                }
+                .padding(.top, 16)
+                if let transcript = moment.transcript {
+                    Text(transcriptText(transcript)).font(.moment).lineSpacing(3).foregroundStyle(.text1).padding(.top, 16)
+                        .accessibilityIdentifier("focus.transcript")
+                }
+                Text([clock24(moment.at), moment.place].compactMap { $0 }.joined(separator: " · "))
+                    .font(.nahCaption).foregroundStyle(.text2).padding(.top, 24)
+            }
+            .frame(maxWidth: measure, alignment: .leading).frame(maxWidth: .infinity).padding(.horizontal, 24).padding(.vertical, 48)
+        }
+        .dragToLeave()
     }
 }
 

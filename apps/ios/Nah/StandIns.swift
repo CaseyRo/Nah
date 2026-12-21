@@ -63,16 +63,19 @@ private struct DiscStyle: ButtonStyle {
     }
 }
 
-/// One deliberate tap at the foot: five reactions unfold along the foot line, one slides into the disc and stays (board 06).
+/// One deliberate tap at the foot: the pill grows out of the disc, five reactions travel out along the foot line, one slides back into the disc and stays (board 06).
 struct ReactionButton: View {
     let id: Int
     let motion: Bool
     @Environment(Reacting.self) private var feed
-    /// The row's reactions sit at their places; false is folded into the disc.
+    /// The pill is out; false is folded behind the disc. The pill is opaque the whole way, so nothing shows through it.
+    @State private var pill = false
+    /// The reactions sit at their places; false is folded behind the disc.
     @State private var spread = false
-    @State private var visible = false
-    /// A choice fades the row in 150ms; a fold takes 250.
-    @State private var quick = false
+    /// The four not chosen, fading together.
+    @State private var fading = false
+    /// What the disc shows leaves as the chosen reaction arrives.
+    @State private var outgoing = false
     @State private var busy = false
     @State private var flying: Reaction?
     @State private var grow: CGFloat = 1
@@ -84,6 +87,7 @@ struct ReactionButton: View {
     private var mine: Reaction? { feed.mine[id] }
     /// From the disc's centre to the first reaction's centre, and between two reactions.
     private let first: CGFloat = 46, step: CGFloat = 44
+    private var width: CGFloat { 5 * step + 8 }
 
     var body: some View {
         Button {
@@ -91,24 +95,24 @@ struct ReactionButton: View {
             Task { feed.open = isOpen ? nil : id }  // after a tap-outside fold on the same touch, so it cannot undo this
         } label: {
             ZStack {
-                if flying == nil, let mine {
+                if let mine {
                     ReactionFace(reaction: mine).transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
-                    Image(systemName: "heart").font(.system(size: 15)).foregroundStyle(.text2)
-                        .opacity(flying == nil ? 1 : 0).transition(.scale(scale: 0.6).combined(with: .opacity))
+                    Image(systemName: "heart").font(.system(size: 15)).foregroundStyle(.text2).transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
+            .opacity(outgoing ? 0 : 1)
         }
         .buttonStyle(DiscStyle()).padding(-6)
         .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
         .accessibilityFocused($onDisc)
         .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
-        .overlay(alignment: .leading) { row }
+        .background(alignment: .leading) { row }  // behind the disc, so everything comes out from under it
         .zIndex(1)  // over the place beside it
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
         .onChange(of: isOpen) { _, open in
             guard !busy else { return }
-            quick = false; spread = open; visible = open
+            spread = open; pill = open
             if open { focus = mine ?? .smile } else { onDisc = true }
         }
     }
@@ -116,17 +120,16 @@ struct ReactionButton: View {
     private var row: some View {
         ZStack(alignment: .leading) {
             Capsule().fill(.surface1).overlay { Capsule().strokeBorder(Color.toastEdge, lineWidth: 1) }
-                .shadow(color: .clockShadow, radius: 8, y: 4)
-                .scaleEffect(x: spread ? 1 : 0.15, anchor: .leading)
-                .animation(motion ? (spread ? .bloomScale : .easeOut(duration: 0.25)) : nil, value: spread)
-                .opacity(visible ? 1 : 0)
-                .animation(motion ? (visible ? .bloomScale : .easeOut(duration: quick ? 0.15 : 0.25)) : nil, value: visible)
+                .shadow(color: pill ? Color.clockShadow : .clear, radius: 8, y: 4)
+                .frame(width: pill ? width : 32, height: pill ? 44 : 32)  // a disc's size behind the disc, then the pill
+                .offset(x: pill ? 0 : -36)
+                .animation(motion ? (pill ? .bloomScale : .easeOut(duration: 0.25)) : nil, value: pill)
             HStack(spacing: 0) {
                 ForEach(Array(Reaction.allCases.enumerated()), id: \.offset) { item($0.offset, $0.element) }
             }
             .padding(.horizontal, 4)
         }
-        .frame(width: 5 * step + 8, height: 44)
+        .frame(width: width, height: 44)
         .offset(x: 36)  // 4pt clear of the disc
         .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.row = $0 } }
         .allowsHitTesting(isOpen)
@@ -146,19 +149,19 @@ struct ReactionButton: View {
         }
         .buttonStyle(PressStyle())
         .offset(x: home ? 0 : -(first + step * CGFloat(i)))
-        .animation(motion ? (isFlying ? .easeInOut(duration: 0.25) : home ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: 0.25)) : nil, value: home)
-        .opacity(isFlying || visible ? 1 : 0)
-        .animation(motion ? (visible ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: quick ? 0.15 : 0.25)) : nil, value: visible)
+        .animation(motion ? (isFlying ? .easeInOut(duration: 0.25) : spread ? Animation.bloom.delay(0.03 * Double(i)) : .easeOut(duration: 0.25)) : nil, value: home)
+        .opacity(fading && !isFlying ? 0 : 1)
+        .animation(motion ? .easeOut(duration: 0.15) : nil, value: fading)
         .accessibilityLabel(r.label)
         .accessibilityAddTraits(mine == r ? .isSelected : [])
         .accessibilityFocused($focus, equals: r)
     }
 
-    /// The one you tapped slides into the disc, growing to 1.2 on the way and settling to 22pt, while the row fades; the haptic is the landing. The same one again takes it back.
+    /// The one you tapped slides into the disc, growing to 1.2 on the way and settling to 22pt; the disc's heart stays until the last 80ms. The haptic is the landing. The same one again takes it back.
     private func choose(_ r: Reaction) {
         let take = mine == r
-        busy = true; quick = true; visible = false; feed.open = nil
-        if !take && motion { flying = r }
+        busy = true; feed.open = nil; pill = false
+        if take || !motion { spread = false } else { flying = r; fading = true }
         Task {
             if take {
                 withAnimation(motion ? .settle : nil) { feed.mine[id] = nil }
@@ -167,15 +170,22 @@ struct ReactionButton: View {
                     withAnimation(.easeOut(duration: 0.125)) { grow = 1.2 }
                     try? await Task.sleep(for: .milliseconds(125))
                     withAnimation(.easeOut(duration: 0.125)) { grow = 22 / 26 }
-                    try? await Task.sleep(for: .milliseconds(125))
+                    try? await Task.sleep(for: .milliseconds(45))
+                    withAnimation(.easeOut(duration: 0.08)) { outgoing = true }
+                    try? await Task.sleep(for: .milliseconds(80))
                 }
-                withTransaction(Transaction(animation: nil)) { feed.mine[id] = r; flying = nil }
+                unseen { feed.mine[id] = r; flying = nil; outgoing = false }
                 landed += 1
             }
-            try? await Task.sleep(for: .milliseconds(200))  // the row has faded: put it back in the disc, unseen
-            withTransaction(Transaction(animation: nil)) { spread = false; grow = 1; busy = false }
+            try? await Task.sleep(for: .milliseconds(200))  // the pill has folded
+            unseen { spread = false; fading = false; grow = 1; busy = false }
             onDisc = true
         }
+    }
+
+    private func unseen(_ change: () -> Void) {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t, change)
     }
 }
 

@@ -76,8 +76,15 @@ final class NahUITests: XCTestCase {
 
     /// Maya's moment is the first on the feed: open the row, choose, change, take back, and fold by tapping elsewhere.
     @MainActor
-    func testReactChangeTakeBackAndFold() throws {
+    func testReactChangeTakeBackAndFold() throws { try reactChangeTakeBackAndFold([]) }
+
+    @MainActor
+    func testReactUnderReduceMotion() throws { try reactChangeTakeBackAndFold(["-reduceMotionDemo", "YES"]) }
+
+    @MainActor
+    private func reactChangeTakeBackAndFold(_ args: [String]) throws {
         let app = XCUIApplication()
+        app.launchArguments = args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         // Every row's reactions exist, folded and out of reach; only the open row's can be hit.

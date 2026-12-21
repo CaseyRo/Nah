@@ -24,12 +24,11 @@ private struct MomentText: View {
                 }
             if full > shown + 1 {
                 Button { focus?.open(Focus(moment: moment)) } label: {
-                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
+                    Text("Read on").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment)).padding(.vertical, 12).contentShape(.rect)
                 }
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readon.\(moment.id)")
             }
         }
-        .focusSource(focus, Focus(moment: moment))
     }
 }
 
@@ -47,6 +46,7 @@ struct MomentRow: View {
     var clockMid: CGFloat = 0
     var clockAmount: CGFloat = 0
     @Binding var labelY: CGFloat
+    @Environment(Reacting.self) private var reacting
     @State private var faceDone = false
     @State private var wordsDone = false
     private var faceIn: Bool { !arriving || faceDone }
@@ -130,19 +130,18 @@ struct MomentRow: View {
             }
             MomentText(text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
         case .photo(let image, let line):
-            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, motion: motion) }
+            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, motion: motion).focusSource(focus, Focus(moment: moment)) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
-                .focusSource(focus, Focus(moment: moment))
             caption(line)
         case .voice(let seconds, let line):
             HStack(spacing: 12) {
                 Button { focus?.open(Focus(moment: moment)) } label: {
                     Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
                         .frame(width: 40, height: 40).background(.surface3, in: .circle)
+                        .focusSource(focus, Focus(moment: moment), radius: 20)
                         .padding(2).contentShape(.circle)  // 44pt tap area
                 }
                 .buttonStyle(PressStyle()).padding(-2).accessibilityLabel("Play").accessibilityIdentifier("play.\(moment.id)")
-                .focusSource(focus, Focus(moment: moment), radius: 22)
                 Waveform(seed: moment.id)
                 Text("\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.nahCaption).foregroundStyle(.text2)
             }
@@ -150,15 +149,15 @@ struct MomentRow: View {
             caption(line)
             if moment.transcript != nil {
                 Button { focus?.open(Focus(moment: moment, reading: true)) } label: {
-                    Text("Read it").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
+                    Text("Read it").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment, reading: true))
+                        .padding(.vertical, 12).contentShape(.rect)
                 }
                 .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readit.\(moment.id)")
-                .focusSource(focus, Focus(moment: moment, reading: true))
             }
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
                 HStack(spacing: 12) {
-                    RecordSleeve(art: art, motion: motion)
+                    RecordSleeve(art: art, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.name).foregroundStyle(.text1)
                         Text(artist).font(.label).foregroundStyle(.text2)
@@ -168,7 +167,6 @@ struct MomentRow: View {
                 }
             }
             .buttonStyle(PressStyle()).padding(.trailing, 16).accessibilityIdentifier("song.\(moment.id)")
-            .focusSource(focus, Focus(moment: moment))
         case .deleted:
             EmptyView()
         }
@@ -198,7 +196,11 @@ struct MomentRow: View {
         } else {
             HStack(spacing: 12) {
                 ReactionButton(id: moment.id, motion: motion)
-                if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
+                if let place = moment.place {
+                    Text(place).font(.nahCaption).foregroundStyle(.text2)
+                        .opacity(reacting.open == moment.id ? 0 : 1)  // gone as the pill opens, back as it folds
+                        .animation(motion ? .easeOut(duration: 0.1).delay(reacting.open == moment.id ? 0 : 0.15) : nil, value: reacting.open == moment.id)
+                }
             }
             .padding(.trailing, 16)
         }
