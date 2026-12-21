@@ -20,6 +20,7 @@ final class Probe: XCTestCase {
         let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         tryIt("handle") { top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300))) }
         tryIt("swipe") { kind.swipeDown() }
+        tryIt("close") { app.buttons["composer.close"].tap() }
         try? out.write(toFile: "/tmp/probe.txt", atomically: true, encoding: .utf8)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/probe.png"))
     }
