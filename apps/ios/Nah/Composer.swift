@@ -280,7 +280,10 @@ private struct DismissGuard: UIViewControllerRepresentable {
     let attempt: () -> Void
 
     func makeUIViewController(context: Context) -> Probe { Probe(attempt: attempt) }
-    func updateUIViewController(_ vc: Probe, context: Context) { vc.attempt = attempt }
+    func updateUIViewController(_ vc: Probe, context: Context) {
+        vc.attempt = attempt
+        DispatchQueue.main.async { vc.hook() }  // after SwiftUI has applied this update to the sheet
+    }
 
     final class Probe: UIViewController, UIAdaptivePresentationControllerDelegate {
         var attempt: () -> Void
@@ -295,7 +298,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
         override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); hook() }
         override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); hook() }  // SwiftUI may set its delegate again
 
-        private func hook() {
+        func hook() {
             // The sheet's own controller is the nearest ancestor (or self) that was presented.
             var v: UIViewController? = self
             while let c = v, c.presentingViewController == nil { v = c.parent }
