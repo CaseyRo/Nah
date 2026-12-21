@@ -84,7 +84,7 @@ struct MomentRow: View {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
                         Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2)
-                            .lineLimit(1).minimumScaleFactor(0.85)  // one line, right-aligned to the same edge, a little smaller before it wraps
+                            .lineLimit(1).minimumScaleFactor(0.75)  // one line, right-aligned to the same edge, a little smaller before it wraps
                     }
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
