@@ -76,4 +76,32 @@ final class MotionCapture: XCTestCase {
         drag(app, -160, hold: 1)
         drag(app, 160, hold: 1)
     }
+
+    /// Reacting on Maya's moment: press, open, Wow, reopen, Love, reopen, Love again (taken back), then open and fold.
+    func testReact() throws { try react([]) }
+    func testReactReduced() throws { try react(["-reduceMotionDemo", "YES"]) }
+    func testReactDark() throws { try react([]) }  // the script puts the simulator in dark mode first
+    private func react(_ extra: [String]) throws {
+        let app = try launch(extra)
+        let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
+        func pick(_ name: String) -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex.first { $0.isHittable }
+        }
+        func choose(_ name: String, wait: TimeInterval = 1.2) {
+            disc.tap()
+            Thread.sleep(forTimeInterval: 1.4)
+            pick(name)?.tap()
+            Thread.sleep(forTimeInterval: wait)
+        }
+        disc.press(forDuration: 0.6)  // the press, then the release that opens
+        Thread.sleep(forTimeInterval: 1.4)
+        pick("Wow")?.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        choose("Love")
+        choose("Love")  // the same again: taken back
+        disc.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
 }
