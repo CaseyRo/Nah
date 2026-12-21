@@ -52,6 +52,7 @@ struct MomentRow: View {
     @Environment(Reacting.self) private var reacting
     @State private var faceDone = false
     @State private var wordsDone = false
+    @State private var born = CACurrentMediaTime()  // the insert's own clock: .task starts some ms after it
     private var faceIn: Bool { !arriving || faceDone }
     private var wordsIn: Bool { !arriving || wordsDone }
 
@@ -62,9 +63,11 @@ struct MomentRow: View {
             .task {
                 if arriving { meas("MEAS task \(CACurrentMediaTime())") }
                 guard arriving, motion else { return }
-                // The refresh clock starts fading at this same instant; the face waits 80ms so the two never share pixels.
-                withAnimation(Animation.bloomScale.delay(0.08)) { faceDone = true }
-                withAnimation(Animation.bloom.delay(0.2)) { wordsDone = true }
+                // The refresh clock starts fading at this same instant; the face waits 80ms from the insert so the two never share pixels.
+                let late = CACurrentMediaTime() - born
+                meas("MEAS face-start \(CACurrentMediaTime() + max(0, 0.08 - late))")
+                withAnimation(Animation.bloomScale.delay(max(0, 0.08 - late))) { faceDone = true }
+                withAnimation(Animation.bloom.delay(max(0, 0.2 - late))) { wordsDone = true }
             }
     }
 
