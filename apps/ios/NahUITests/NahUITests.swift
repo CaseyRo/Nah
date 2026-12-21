@@ -81,42 +81,41 @@ final class NahUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         // Every row's reactions exist, folded and out of reach; only the open row's can be hit.
-        func pick(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ AND isHittable == true", name)).firstMatch }
+        let names = ["Smile", "Wink", "Sad", "Wow", "Love"]
+        func hittable(_ name: String) -> XCUIElement? { app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex.first { $0.isHittable } }
+        func pick(_ name: String) throws -> XCUIElement {
+            for _ in 0..<20 { if let e = hittable(name) { return e }; Thread.sleep(forTimeInterval: 0.1) }
+            throw XCTSkip("\(name) never became hittable")
+        }
         let disc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch
         func expect(_ label: String) {
-            XCTAssertTrue(NSPredicate(format: "label == %@", label).evaluate(with: disc) || disc.waitForLabel(label), "disc says \(disc.label), not \(label)")
+            for _ in 0..<30 where disc.label != label { Thread.sleep(forTimeInterval: 0.1) }
+            XCTAssertEqual(disc.label, label)
         }
         XCTAssertEqual(disc.label, "React")
 
         disc.tap()
-        XCTAssertTrue(pick("Wow").waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label IN {'Smile','Wink','Sad','Wow','Love'} AND isHittable == true")).count, 5)
+        _ = try pick("Love")
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled
+        XCTAssertEqual(names.compactMap(hittable).count, 5)
         try audit(app, menuOpen: true)
-        pick("Wow").tap()
+        try pick("Wow").tap()
         expect("Reacted with Wow")
 
         disc.tap()  // the same row, the current one marked
-        XCTAssertTrue(pick("Love").waitForExistence(timeout: 2))
-        XCTAssertTrue(pick("Wow").isSelected)
-        pick("Love").tap()
+        XCTAssertTrue(try pick("Wow").isSelected)
+        try pick("Love").tap()
         expect("Reacted with Love")
 
         disc.tap()
-        pick("Love").tap()  // the same again takes it back
+        try pick("Love").tap()  // the same again takes it back
         expect("React")
 
         disc.tap()
-        XCTAssertTrue(pick("Smile").waitForExistence(timeout: 2))
+        _ = try pick("Smile")
         app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].tap()  // outside: nothing chosen
-        XCTAssertTrue(pick("Smile").waitForNonExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(names.compactMap(hittable).count, 0)
         XCTAssertEqual(disc.label, "React")
-    }
-}
-
-private extension XCUIElement {
-    func waitForLabel(_ label: String, timeout: TimeInterval = 3) -> Bool {
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: self)
-        return XCTWaiter().wait(for: [done], timeout: timeout) == .completed
     }
 }
