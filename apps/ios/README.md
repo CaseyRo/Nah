@@ -29,4 +29,4 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 
 ## Not built yet
 
-Reacting, focus, the composer, a person's page, your circle and the first run.
+Focus, the composer, a person's page, your circle and the first run.
