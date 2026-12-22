@@ -219,7 +219,7 @@ private struct PhotoFocus: View {
             .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
             .scaleEffect(scale).offset(offset)
             // A frame of no height on the photo's bottom edge, so the hint hangs below it.
-            .overlay(alignment: .bottom) { turnHint.frame(height: 0, alignment: .top).offset(y: 4) }
+            .overlay(alignment: .bottom) { turnHint.fixedSize().frame(height: 0, alignment: .top).offset(y: 4) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
             .onTapGesture(count: 2) { fit() }
