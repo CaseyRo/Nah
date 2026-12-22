@@ -96,18 +96,19 @@ Casey, 2026-12-22 (COS-829), from TestFlight build 202612211958: "'place' should
 Casey, 2026-12-22, from his [App Prototype Feedback](https://supercut.ai/share/4JP4rSynursm6cBECKaT7I) video on TestFlight. Each finding is its own issue under CDI-2444, built and checked in its own workflow, and follows Apple's Human Interface Guidelines. Skin tones for the reactions wait in the backlog (CDI-2460); commenting on a photo belongs to CDI-1888.
 
 - [ ] 14.1 The voice composer no longer crashes on the phone (CDI-2448); verify a test of the real permission path and a recording on Casey's phone
-- [ ] 14.2 Feed photos are square on the right (CDI-2449); verify screenshots at rest and after focus
-- [ ] 14.3 The + menu's labels climb in even steps, it opens 20% slower and at up to 120Hz (CDI-2450); verify a recording and the built Info.plist
-- [ ] 14.4 Pull to refresh plays a jump in time, and a third pull within a minute says to relax (CDI-2451); verify a unit test of the rule and recordings
-- [ ] 14.5 A short opening screen on a fresh start, skipped by a tap (CDI-2452); verify a recording and a UI test
-- [ ] 14.6 Song and voice in focus fill the screen, the status bar hidden until a tap (CDI-2453); verify screenshots on the small and large phones
-- [ ] 14.7 A photo in focus can be reacted to, invites turning the phone, and closes when it is turned back (CDI-2454); verify a UI test that rotates
-- [ ] 14.8 The song composer plays a preview from the cover (CDI-2455); verify a UI test
-- [ ] 14.9 The song composer offers what Apple Music plays (CDI-2456); verify a unit test and the refused permission
-- [ ] 14.10 A photo can be cropped before posting (CDI-2457); verify a UI test and a unit test of the crop
-- [ ] 14.11 Post comes before its button (CDI-2458); verify a screenshot of each composer
-- [ ] 14.12 Text is written on the full screen (CDI-2459); verify a UI test and screenshots with the keyboard
-- [ ] 14.13 A new TestFlight build with all of it; verify the build number
+- [x] 14.2 Feed photos are square on the right (CDI-2449); verify screenshots at rest and after focus
+- [x] 14.3 The + menu's labels climb in even steps, it opens 20% slower and at up to 120Hz (CDI-2450); verify a recording and the built Info.plist
+- [x] 14.4 Pull to refresh plays a jump in time, and a third pull within a minute says to relax (CDI-2451); verify a unit test of the rule and recordings
+- [x] 14.5 A short opening screen on a fresh start, skipped by a tap (CDI-2452); verify a recording and a UI test
+- [x] 14.6 Song and voice in focus fill the screen, the status bar hidden until a tap (CDI-2453); verify screenshots on the small and large phones
+- [x] 14.7 A photo in focus can be reacted to, invites turning the phone, and closes when it is turned back (CDI-2454); verify a UI test that rotates
+- [x] 14.8 The song composer plays a preview from the cover (CDI-2455); verify a UI test
+- [x] 14.9 The song composer offers what Apple Music plays (CDI-2456); verify a unit test and the refused permission
+- [x] 14.10 A photo can be cropped before posting (CDI-2457); verify a UI test and a unit test of the crop
+- [x] 14.11 Post comes before its button (CDI-2458); verify a screenshot of each composer
+- [x] 14.12 Text is written on the full screen (CDI-2459); verify a UI test and screenshots with the keyboard
+- [ ] 14.13 The merged app checked as a whole, three independent views (a person; every phone, text size and VoiceOver; the code and Apple's guidelines), their 21 findings fixed and checked again; verify the full unit and UI suites on the merged branch
+- [ ] 14.14 A new TestFlight build with all of it; verify the build number
 
 ## Later slices
 
