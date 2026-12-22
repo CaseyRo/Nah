@@ -59,8 +59,8 @@ final class NahUITests: XCTestCase {
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1)  // the labels have faded in
-        // The button's frame takes in its word, on the left of the disc: a tenth in from there is on the word.
-        app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        // 52pt left of the disc's middle is on the word.
+        app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
         let title = app.staticTexts["composer.kind"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
         XCTAssertEqual(title.label, "Text")

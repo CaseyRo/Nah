@@ -120,6 +120,7 @@ struct PlusMenu: View {
                 }
         }
         .buttonStyle(.plain)
+        .contentShape(.accessibility, SwiftUI.Circle())  // VoiceOver's frame and activation point stay on the disc, not the disc and word together
         .offset(x: out ? dx : 0, y: out ? dy : 0)
         .opacity(out ? 1 : 0)
         .animation(move, value: out)

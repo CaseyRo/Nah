@@ -3,7 +3,7 @@ import XCTest
 final class TmpProbe: XCTestCase {
     @MainActor
     func testProbe() {
-        for x in [0.3, 0.42, 0.5, 0.6, 0.75] {
+        for x in [0.5] {
             let app = XCUIApplication()
             app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]
             app.launch()
@@ -12,7 +12,7 @@ final class TmpProbe: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
             let item = app.buttons["plus.text"]
             let f = item.frame
-            item.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+            item.tap()
             print("DBG", x, f, app.staticTexts["composer.kind"].waitForExistence(timeout: 2))
         }
     }
