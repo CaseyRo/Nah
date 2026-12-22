@@ -71,6 +71,23 @@ final class PhotoFocusTests: XCTestCase {
     @MainActor
     func testReactingToAPhotoShowsOnTheFeed() { reacts([]) }
 
+    /// Pinch and double tap still work beside the foot, and while zoomed the reactions are out of the way.
+    @MainActor
+    func testZoomingPutsTheReactionsAsideAndDoubleTapFits() {
+        let app = launch()
+        let photo = open(app, "photo.3")
+        let disc = app.buttons["React"].firstMatch
+        XCTAssertTrue(disc.isHittable)
+        photo.pinch(withScale: 3, velocity: 2)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(disc.exists && disc.isHittable)
+        shot("zoomed")
+        photo.doubleTap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(photo.exists)
+        XCTAssertTrue(disc.isHittable)
+    }
+
     @MainActor
     private func turns(_ args: [String]) {
         let app = launch(args)
