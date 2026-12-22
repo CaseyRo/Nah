@@ -105,8 +105,9 @@ struct FeedView: View {
                     }
                 }
                 .clipped()
+                // At opacity 0 it is out of VoiceOver's reach by itself. No accessibilityHidden here: nested in the one below, switching
+                // it back shows everything inside that is hidden for good, and the clock's date then covers the whole feed.
                 .opacity(splash ? 0 : 1)
-                .accessibilityHidden(splash)
             }
             .blur(radius: plusOpen ? 12 : 0)
             .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
@@ -161,7 +162,6 @@ struct FeedView: View {
                 Avatar(person: circle.me, size: 32)
             }
             .opacity(splash ? 0 : 1)
-            .accessibilityHidden(splash)
             Wordmark().hidden()  // the header keeps the small one's size
                 // Under Reduce Motion the opening screen draws its own: there is only ever one for VoiceOver.
                 .overlay { if !(splash && reduced) { Wordmark(zoom: splash ? Splash.scale : 1).frame(width: 400) } }
