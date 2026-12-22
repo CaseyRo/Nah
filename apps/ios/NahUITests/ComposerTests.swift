@@ -37,8 +37,9 @@ final class ComposerTests: XCTestCase {
             let post = app.buttons["composer.post"]
             XCTAssertEqual(post.label, "Post")
             XCTAssertGreaterThanOrEqual(post.frame.height, 44)
-            XCTAssertEqual(post.frame.maxX, app.frame.maxX - 20, accuracy: 1, kind)
             Thread.sleep(forTimeInterval: 1)  // the sheet has settled
+            // 20pt in from the sheet's edge; a part-height sheet floats inset, so the edge is found from the close mark, 12pt in.
+            XCTAssertEqual(app.frame.maxX - post.frame.maxX, app.buttons["composer.close"].frame.minX + 8, accuracy: 1, kind)
             let image = post.screenshot().image
             let size = image.size
             let sheet = pixel(image, x: 1, y: 1)
