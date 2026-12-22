@@ -366,6 +366,26 @@ final class ComposerTests: XCTestCase {
     }
 
     /// Full screen: no kind label, no handle, and no drag closes it; only the close mark, through the question.
+    /// The fade for scrolled lines ends above the first line: its letters are in full ink from their top edge.
+    @MainActor
+    func testTheFirstLineIsNotFaded() {
+        let app = launch()
+        openComposer(app, "text")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        let text = app.textViews["composer.text"]
+        text.typeText("HHHHHHHH")
+        Thread.sleep(forTimeInterval: 1)
+        let image = app.screenshot().image, scale = image.scale, f = text.frame
+        let area = CGRect(x: (f.minX + 6) * scale, y: f.minY * scale, width: 60 * scale, height: 34 * scale).integral
+        let (w, h) = (Int(area.width), Int(area.height))
+        var grey = [UInt8](repeating: 0, count: w * h)
+        CGContext(data: &grey, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+            .draw(image.cgImage!.cropping(to: area)!, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let darkest = (0..<h).map { grey[($0 * w)..<(($0 + 1) * w)].min()! }
+        guard let top = darkest.firstIndex(where: { $0 < 235 }), top + 4 < h else { return XCTFail("no letters found") }
+        XCTAssertLessThan(darkest[top + 4], 60, "the letters' ink from the top: \(darkest[top..<min(top + 12, h)])")
+    }
+
     @MainActor
     func testWritingFillsTheScreenAndOnlyTheCloseMarkCloses() {
         let app = launch()

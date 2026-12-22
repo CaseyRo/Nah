@@ -295,13 +295,13 @@ struct Composer: View {
                 .accessibilityLabel("Title").accessibilityIdentifier("composer.titleField")
             TextEditor(text: $draft.text)
                 .font(.moment).foregroundStyle(.text1).scrollContentBackground(.hidden).focused($field, equals: .text)
-                .padding(.horizontal, -5).padding(.top, -8)  // the editor's own inset, so its text lines up with the title
-                .mask {  // scrolled lines fade out under the title instead of being cut there; at rest the text starts below the fade
+                .mask {  // scrolled lines fade out under the title instead of being cut there; the fade is the editor's own 8pt inset, so text at rest is below it
                     VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12)
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
                         Color.black
                     }
                 }
+                .padding(.horizontal, -5).padding(.top, -8)  // the editor's own inset, so its text lines up with the title
                 .overlay(alignment: .topLeading) {
                     if draft.text.isEmpty { Text("Write something").font(.moment).foregroundStyle(.text3).allowsHitTesting(false).accessibilityHidden(true) }
                 }
