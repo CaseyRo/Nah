@@ -134,16 +134,16 @@ struct PlusMenu: View {
         // Only there while the item is out: a closed menu has no invisible white text for anything to read.
         if out {
             let reach: CGFloat = 36, angle = Double(kind.slot) * 30 * .pi / 180, lift = reach * sin(angle)
-            let left = leftHand
+            let left = leftHand, music = kind == .music  // read here: the guides run off the main actor
             Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
                 .contentShape(Rectangle().inset(by: -6))
                 .alignmentGuide(HorizontalAlignment.center) { d in
-                    if kind == .music { return d.width / 2 }
+                    if music { return d.width / 2 }
                     let low = max(0, lift - d.height / 2)  // how far the label's lower edge is above the disc's centre
                     let x = (reach * reach - low * low).squareRoot()
                     return left ? -x : d.width + x
                 }
-                .alignmentGuide(VerticalAlignment.center) { d in kind == .music ? d.height + reach : d.height / 2 + lift }
+                .alignmentGuide(VerticalAlignment.center) { d in music ? d.height + reach : d.height / 2 + lift }
                 .transition(.opacity)
                 .accessibilityHidden(true)
         }
