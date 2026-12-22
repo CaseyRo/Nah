@@ -79,7 +79,7 @@ struct FeedView: View {
             }
             .blur(radius: plusOpen ? 12 : 0)
             .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
-            .animation(reduced ? nil : .easeOut(duration: 0.25), value: plusOpen)
+            .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post).accessibilityHidden(hosting)
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom

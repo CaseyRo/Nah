@@ -327,7 +327,7 @@ Warm and considered. Soft corners, generous padding, handmade-adjacent geometry.
 - **Color:** Pomegranate background, white "+" glyph at 24px. The same Pomegranate in dark mode (The Same Red Rule).
 - **Position:** fixed bottom-right, 24pt from the right edge and 24pt above the safe-area bottom, which is 58pt from the screen edge on a home-indicator phone. Corrected 2026-09-15 from "24px inset from screen edges". Left-hand mode mirrors to bottom-left.
 - **At rest:** carries the FAB ambient shadow (pomegranate-tinted).
-- **Active (menu open):** the "+" rotates 45° to "×" over 250ms, menu items fan outward with 30ms stagger and spring entrance (400ms total).
+- **Active (menu open):** the "+" rotates 45° to "×" over 300ms, menu items fan outward with 36ms stagger on a spring of response 0.48 (2026-12-22, opening 20% slower; closing and choosing as they were, the "+" back over 250ms). Each label turns around its own disc with its place on the arc, 12pt off the disc: Text straight out to the side, Voice a little higher, Photo higher and above its disc, Music above (2026-12-22). The app allows 120Hz on ProMotion phones.
 
 ### Moments in the feed
 

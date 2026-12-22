@@ -53,7 +53,7 @@ struct PlusMenu: View {
                 .onTapGesture { close() }
                 .allowsHitTesting(isOpen)
                 .accessibilityHidden(true)
-                .animation(noMotion ? nil : .easeOut(duration: 0.25), value: raised)
+                .animation(noMotion ? nil : .easeOut(duration: raised ? 0.3 : 0.25), value: raised)
             ZStack {
                 ForEach(MomentKind.allCases) { item($0) }
                 Button { isOpen ? close() : open() } label: {
@@ -62,7 +62,7 @@ struct PlusMenu: View {
                         Capsule().fill(Color.onPomegranate).frame(width: 2.5, height: 24)
                     }
                     .rotationEffect(.degrees(raised ? 45 : 0))
-                    .animation(noMotion ? nil : .easeOut(duration: 0.25), value: raised)
+                    .animation(noMotion ? nil : .easeOut(duration: raised ? 0.3 : 0.25), value: raised)
                 }
                 .buttonStyle(DiscStyle())
                 .accessibilityLabel("New moment")
@@ -102,9 +102,9 @@ struct PlusMenu: View {
         let out = isOpen || chosen == kind
         let angle = Double(kind.slot) * 30 * .pi / 180
         let dx = (leftHand ? 1 : -1) * 120 * cos(angle), dy = -120 * sin(angle)
-        let delay = 0.03 * Double(kind.slot)
+        let delay = 0.036 * Double(kind.slot)
         // Out: the bloom spring, one after another. Back: the settle spring, or 200ms when another item was chosen.
-        let move: Animation? = noMotion ? nil : out ? .spring(response: 0.4, dampingFraction: 0.8).delay(delay)
+        let move: Animation? = noMotion ? nil : out ? .spring(response: 0.48, dampingFraction: 0.8).delay(delay)
             : chosen != nil ? .easeOut(duration: 0.2) : .spring(response: 0.25, dampingFraction: 1)
         return Button { choose(kind) } label: {
             SwiftUI.Circle().fill(.surface1).overlay { SwiftUI.Circle().stroke(.surface4, lineWidth: 1) }
@@ -112,9 +112,9 @@ struct PlusMenu: View {
                 .frame(width: 48, height: 48)
                 .scaleEffect(chosen == kind ? 1.1 : 1)
                 .frame(width: 56, height: 56)
-                .overlay(alignment: kind == .music ? .top : leftHand ? .trailing : .leading) { label(kind, out: out) }
-                // The label fades in over the last 100ms of the bloom.
-                .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
+                .overlay { label(kind, out: out) }
+                // The label fades in over the last 120ms of the bloom.
+                .animation(noMotion ? nil : out ? .easeOut(duration: 0.12).delay(delay + 0.36) : .easeOut(duration: 0.1), value: out)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -129,20 +129,23 @@ struct PlusMenu: View {
         .accessibilityFocused($focus, equals: kind)
     }
 
+    /// The label turns around its disc with the disc's place on the arc, 12pt off the disc's edge (36pt from its centre).
     @ViewBuilder private func label(_ kind: MomentKind, out: Bool) -> some View {
-        let text = Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
-        // A zero-size frame at the disc's edge, with the label hanging out of it away from the disc.
         // Only there while the item is out: a closed menu has no invisible white text for anything to read.
         if out {
-            Group {
-                if kind == .music {
-                    text.padding(.vertical, 6).contentShape(Rectangle()).frame(height: 0, alignment: .bottom)
-                } else {
-                    text.padding(.horizontal, 6).contentShape(Rectangle()).frame(width: 0, alignment: leftHand ? .leading : .trailing)
+            let reach: CGFloat = 36, angle = Double(kind.slot) * 30 * .pi / 180, lift = reach * sin(angle)
+            let left = leftHand
+            Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
+                .contentShape(Rectangle().inset(by: -6))
+                .alignmentGuide(HorizontalAlignment.center) { d in
+                    if kind == .music { return d.width / 2 }
+                    let low = max(0, lift - d.height / 2)  // how far the label's lower edge is above the disc's centre
+                    let x = (reach * reach - low * low).squareRoot()
+                    return left ? -x : d.width + x
                 }
-            }
-            .transition(.opacity)
-            .accessibilityHidden(true)
+                .alignmentGuide(VerticalAlignment.center) { d in kind == .music ? d.height + reach : d.height / 2 + lift }
+                .transition(.opacity)
+                .accessibilityHidden(true)
         }
     }
 
