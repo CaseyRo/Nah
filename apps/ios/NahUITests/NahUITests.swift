@@ -22,7 +22,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     func testPlusBloomChooseAndClose() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-demoPlace", ""]  // it opens a composer: no location, no permission alert
+        app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]  // it opens a composer: no location, no permission alert
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         try audit(app)
@@ -50,6 +50,90 @@ final class NahUITests: XCTestCase {
         XCTAssertFalse(app.buttons["plus.text"].isHittable)
     }
 
+    /// The word beside a disc is part of its button.
+    @MainActor
+    func testTappingALabelsWordChooses() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1)  // the labels have faded in
+        // 52pt left of the disc's middle is on the word.
+        app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
+        let title = app.staticTexts["composer.kind"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertEqual(title.label, "Text")
+    }
+
+    /// A tap where an item will be, while it is still on its way there, opens it.
+    @MainActor
+    func testATapDuringTheBloomChooses() {
+        for (kind, dx, dy) in [("Music", 0.0, -120.0), ("Photo", -60, -104)] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]
+            app.launch()
+            let plus = app.buttons["plus"]
+            XCTAssertTrue(plus.waitForExistence(timeout: 5))
+            let middle = CGVector(dx: plus.frame.midX, dy: plus.frame.midY)
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let press = origin.withOffset(middle), item = origin.withOffset(CGVector(dx: middle.dx + dx, dy: middle.dy + dy))
+            press.tap()
+            item.tap()
+            let title = app.staticTexts["composer.kind"]
+            XCTAssertTrue(title.waitForExistence(timeout: 3), kind)
+            XCTAssertEqual(title.label, kind)
+        }
+    }
+
+    /// The wordmark stands in the screen's middle, and the no-connection line stays under it at the largest text size.
+    @MainActor
+    func testOpeningScreenIsCentredAndTheOfflineLineStaysBelow() {
+        for args in [[], ["-reduceMotionDemo", "YES"]] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-splashSeconds", "60", "-demoOffline", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] + args
+            app.launch()
+            let word = app.images["Nah?"]
+            XCTAssertTrue(word.waitForExistence(timeout: 3))
+            let line = app.staticTexts["No connection. You can still read."]
+            XCTAssertTrue(line.waitForExistence(timeout: 3))
+            XCTAssertEqual(word.frame.midY, app.frame.midY, accuracy: 1)
+            XCTAssertGreaterThanOrEqual(line.frame.minY, word.frame.maxY)
+        }
+    }
+
+    /// The opening screen shows the wordmark alone, gives way to the feed by itself, and does not come back from the background.
+    @MainActor
+    func testOpeningScreenGivesWayAndStaysAway() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-splashSeconds", "5"]
+        app.launch()
+        let plus = app.buttons["plus"]
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
+        XCTAssertFalse(plus.isHittable)  // under the opening screen
+        XCTAssertTrue(hittable(plus, within: 10))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        XCTAssertTrue(plus.isHittable)
+    }
+
+    @MainActor
+    func testTapSkipsTheOpeningScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-splashSeconds", "60"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["plus"].isHittable)
+        app.tap()
+        XCTAssertTrue(hittable(app.buttons["plus"], within: 3))
+    }
+
+    @MainActor
+    private func hittable(_ element: XCUIElement, within seconds: TimeInterval) -> Bool {
+        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: element)], timeout: seconds) == .completed
+    }
+
     @MainActor
     func testPullBringsOneMomentThenNothing() { pullBringsOneMomentThenNothing([]) }
 
@@ -60,21 +144,84 @@ final class NahUITests: XCTestCase {
     @MainActor
     private func pullBringsOneMomentThenNothing(_ args: [String]) {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = ["-noSplash", "YES"] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
-        func pull() {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)  // far enough for the system spinner's threshold too
-        }
         XCTAssertFalse(kettle.exists)
-        pull()
+        pull(app)
         XCTAssertTrue(kettle.waitForExistence(timeout: 6))
         Thread.sleep(forTimeInterval: 1.5)
-        pull()
+        pull(app)
         Thread.sleep(forTimeInterval: 3)
         XCTAssertEqual(app.staticTexts.matching(identifier: "Kettle's on. Anyone still up?").count, 1)
+    }
+
+    @MainActor
+    func testPullsSayTomorrowThenRelax() { pullsSayTomorrowThenRelax([]) }
+
+    @MainActor
+    func testPullsSayTomorrowThenRelaxUnderReduceMotion() { pullsSayTomorrowThenRelax(["-reduceMotionDemo", "YES", "-lineSeconds", "6"]) }
+
+    @MainActor
+    private func pullsSayTomorrowThenRelax(_ args: [String]) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"] + args
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        let line = app.staticTexts["refresh.line"]
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Kettle's on. Anyone still up?"].waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        pull(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertEqual(line.label, "Tomorrow isn't here yet.")
+        XCTAssertTrue(line.waitForNonExistence(timeout: 10))
+        pull(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertEqual(line.label, "Hey, relax. There's nothing new here to find.")
+    }
+
+    /// Scrolling up ends the hold: the line does not stay its 1.6s.
+    @MainActor
+    func testScrollingEndsTheHold() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Kettle's on. Anyone still up?"].waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        pull(app)
+        let line = app.staticTexts["refresh.line"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertFalse(line.exists)
+    }
+
+    /// Pulls scrolled away before their end count, but a moment still waiting wins over "relax".
+    @MainActor
+    func testAWaitingMomentWinsOverRelax() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
+        for _ in 0..<2 {
+            pull(app)
+            app.swipeUp()
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertFalse(kettle.exists)  // both were ended early
+        pull(app)
+        XCTAssertTrue(kettle.waitForExistence(timeout: 6))
+    }
+
+    @MainActor
+    private func pull(_ app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)  // far enough for the system spinner's threshold too
     }
 
     /// Maya's moment is the first on the feed: open the row, choose, change, take back, and fold by tapping elsewhere.
@@ -87,7 +234,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     private func reactChangeTakeBackAndFold(_ args: [String]) throws {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = ["-noSplash", "YES"] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         // Every row's reactions exist, folded and out of reach; only the open row's can be hit.

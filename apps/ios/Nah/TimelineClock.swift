@@ -61,6 +61,8 @@ func clockDate(_ d: Date) -> String {
 private struct ClockFace: View {
     let time: Date
     let turn: Double
+    /// How far a refresh's jump into the future has got: 1 is a day, the hour hand twice round.
+    var jump = 0.0
 
     var body: some View {
         ZStack {
@@ -80,8 +82,8 @@ private struct ClockFace: View {
                 let t = Calendar.current.dateComponents([.hour, .minute, .second], from: time)
                 let h = Double((t.hour ?? 0) % 12), m = Double(t.minute ?? 0), s = Double(t.second ?? 0)
                 let sec: Double = h * 3600 + m * 60 + s
-                c.stroke(spoke(sec / 43200 * 2 * .pi, from: 0, to: 11), with: .color(.text1), style: round(3))
-                c.stroke(spoke(sec.truncatingRemainder(dividingBy: 3600) / 3600 * 2 * .pi, from: 0, to: 16), with: .color(.text1), style: round(1.5))
+                c.stroke(spoke((sec / 43200 + 2 * jump) * 2 * .pi, from: 0, to: 11), with: .color(.text1), style: round(3))
+                c.stroke(spoke((sec.truncatingRemainder(dividingBy: 3600) / 3600 + 8 * jump) * 2 * .pi, from: 0, to: 16), with: .color(.text1), style: round(1.5))
                 c.stroke(spoke(turn * 2 * .pi, from: -4, to: 18), with: .color(.pomegranate), style: round(1.25))
                 c.fill(Path(ellipseIn: CGRect(x: 24 - 1.75, y: 24 - 1.75, width: 3.5, height: 3.5)), with: .color(.pomegranate))
             }
@@ -142,11 +144,32 @@ struct TimelineClockLayer: View {
     }
 }
 
-/// The clock of a pull to refresh: it reads now, its second hand sweeping.
+/// The third pull within any 60 seconds, and each further one while three fall inside them, gets told to relax. `pulls` includes this one.
+nonisolated func refreshIsNagging(pulls: [Date], now: Date) -> Bool {
+    pulls.filter { now.timeIntervalSince($0) <= 60 }.count >= 3
+}
+
+/// The clock of a pull to refresh: it reads now, its second hand sweeping, today's date under it.
+/// From `jumpStart` its hands race a day ahead, easing in and out, and the date steps to tomorrow with them.
 struct PullClock: View {
+    var jumpStart: Date?
+    static let jumpTime = 1.2
+
     var body: some View {
         TimelineView(.animation) { ctx in
-            ClockFace(time: ctx.date, turn: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) / 60)
+            let t = jumpStart.map { min(max(ctx.date.timeIntervalSince($0) / Self.jumpTime, 0), 1) } ?? 0
+            let jump = t * t * (3 - 2 * t)
+            let date = clockDate(ctx.date.addingTimeInterval(86_400 * jump))
+            VStack(spacing: 2) {
+                // Mid-jump the hands run clockwise eight times and twice; at 1 they are back on now's reading, a day on.
+                ClockFace(time: ctx.date, turn: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) / 60, jump: jump)
+                Text(date)
+                    .font(.caption.weight(.medium)).foregroundStyle(.text2)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: date)
+                    .frame(width: 60)  // wider than the dial: no faces are beside it in the gap, and "Wed 23 Dec" was cut at 50
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)  // chrome: larger, and the date is cut to "Tue..."
+            }
         }
         .accessibilityHidden(true)
     }

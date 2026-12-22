@@ -132,7 +132,7 @@ struct MomentRow: View {
         case .text(let title, let text):
             MomentText(title: title, text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
         case .photo(let image, let line):
-            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment)) }
+            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), radius: 0) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
             caption(line)
         case .voice(let seconds, let line):

@@ -4,7 +4,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     private func launch(_ args: [String] = [], place: String = "") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-demoPlace", place] + args
+        app.launchArguments = ["-noSplash", "YES", "-demoPlace", place] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         return app

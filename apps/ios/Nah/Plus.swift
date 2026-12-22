@@ -34,6 +34,7 @@ struct PlusMenu: View {
     @State private var chosen: MomentKind?
     @State private var posting: Moment?
     @State private var landed = 0
+    @State private var musicWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var systemReduce
     @AccessibilityFocusState private var focus: MomentKind?
     @AccessibilityFocusState private var plusFocused: Bool
@@ -53,7 +54,7 @@ struct PlusMenu: View {
                 .onTapGesture { close() }
                 .allowsHitTesting(isOpen)
                 .accessibilityHidden(true)
-                .animation(noMotion ? nil : .easeOut(duration: 0.25), value: raised)
+                .animation(noMotion ? nil : .easeOut(duration: raised ? 0.3 : 0.25), value: raised)
             ZStack {
                 ForEach(MomentKind.allCases) { item($0) }
                 Button { isOpen ? close() : open() } label: {
@@ -62,7 +63,7 @@ struct PlusMenu: View {
                         Capsule().fill(Color.onPomegranate).frame(width: 2.5, height: 24)
                     }
                     .rotationEffect(.degrees(raised ? 45 : 0))
-                    .animation(noMotion ? nil : .easeOut(duration: 0.25), value: raised)
+                    .animation(noMotion ? nil : .easeOut(duration: raised ? 0.3 : 0.25), value: raised)
                 }
                 .buttonStyle(DiscStyle())
                 .accessibilityLabel("New moment")
@@ -102,9 +103,9 @@ struct PlusMenu: View {
         let out = isOpen || chosen == kind
         let angle = Double(kind.slot) * 30 * .pi / 180
         let dx = (leftHand ? 1 : -1) * 120 * cos(angle), dy = -120 * sin(angle)
-        let delay = 0.03 * Double(kind.slot)
+        let delay = 0.036 * Double(kind.slot)
         // Out: the bloom spring, one after another. Back: the settle spring, or 200ms when another item was chosen.
-        let move: Animation? = noMotion ? nil : out ? .spring(response: 0.4, dampingFraction: 0.8).delay(delay)
+        let move: Animation? = noMotion ? nil : out ? .spring(response: 0.48, dampingFraction: 0.8).delay(delay)
             : chosen != nil ? .easeOut(duration: 0.2) : .spring(response: 0.25, dampingFraction: 1)
         return Button { choose(kind) } label: {
             SwiftUI.Circle().fill(.surface1).overlay { SwiftUI.Circle().stroke(.surface4, lineWidth: 1) }
@@ -112,16 +113,21 @@ struct PlusMenu: View {
                 .frame(width: 48, height: 48)
                 .scaleEffect(chosen == kind ? 1.1 : 1)
                 .frame(width: 56, height: 56)
-                .overlay(alignment: kind == .music ? .top : leftHand ? .trailing : .leading) { label(kind, out: out) }
-                // The label fades in over the last 100ms of the bloom.
-                .animation(noMotion ? nil : out ? .easeOut(duration: 0.1).delay(delay + 0.3) : .easeOut(duration: 0.1), value: out)
-                .contentShape(Rectangle())
+                .contentShape(Rectangle())  // before the overlay, so the label stays tappable
+                .overlay {
+                    // The label fades in over the last 120ms of the bloom. On the label alone: on the disc it would replace the spring.
+                    label(kind, out: out).animation(noMotion ? nil : out ? .easeOut(duration: 0.12).delay(delay + 0.36) : .easeOut(duration: 0.1), value: out)
+                }
+                // Only the drawing travels. The button is at its place from the start, so a tap during the bloom reaches it.
+                .offset(x: out ? 0 : -dx, y: out ? 0 : -dy)
+                .opacity(out ? 1 : 0)
+                .animation(move, value: out)
+                .animation(noMotion ? nil : .easeOut(duration: 0.2), value: chosen)
+                .background { Color.clear.contentShape(Rectangle()) }
         }
         .buttonStyle(.plain)
-        .offset(x: out ? dx : 0, y: out ? dy : 0)
-        .opacity(out ? 1 : 0)
-        .animation(move, value: out)
-        .animation(noMotion ? nil : .easeOut(duration: 0.2), value: chosen)
+        .contentShape(.accessibility, SwiftUI.Circle())  // VoiceOver's frame and activation point stay on the disc, not the disc and word together
+        .offset(x: dx, y: dy)
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
         .accessibilityLabel(kind.name)
@@ -129,21 +135,29 @@ struct PlusMenu: View {
         .accessibilityFocused($focus, equals: kind)
     }
 
+    /// The label turns around its disc with the disc's place on the arc, its near edge or corner 36pt from the disc's centre (12pt off the disc).
     @ViewBuilder private func label(_ kind: MomentKind, out: Bool) -> some View {
-        let text = Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
-        // A zero-size frame at the disc's edge, with the label hanging out of it away from the disc.
-        // Only there while the item is out: a closed menu has no invisible white text for anything to read.
-        if out {
-            Group {
-                if kind == .music {
-                    text.padding(.vertical, 6).contentShape(Rectangle()).frame(height: 0, alignment: .bottom)
-                } else {
-                    text.padding(.horizontal, 6).contentShape(Rectangle()).frame(width: 0, alignment: leftHand ? .leading : .trailing)
+        let reach: CGFloat = 36
+        // How far the label's lower edge sits above the disc's centre: Voice a little, Photo more. Anchored there, it clears the disc at any text size.
+        let low: CGFloat = kind == .voice ? 9 : kind == .photo ? 22 : 0
+        let across = (reach * reach - low * low).squareRoot()
+        let anchor: Alignment = kind == .music ? .bottom : kind == .text ? (leftHand ? .leading : .trailing) : (leftHand ? .bottomLeading : .bottomTrailing)
+        // At the largest text sizes "Music" is wider than the room to the screen's edge: it moves inwards, and up to stay clear of "Photo".
+        let inward = max(0, musicWidth / 2 - 44)
+        // A zero-size frame at the anchor point, the label hanging out of it away from the disc.
+        Color.clear.frame(width: 0, height: 0)
+            .overlay(alignment: anchor) {
+                // Only there while the item is out: a closed menu has no invisible white text for anything to read.
+                if out {
+                    Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
+                        .contentShape(Rectangle().inset(by: -6))
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { if kind == .music { musicWidth = $0 } })
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
                 }
             }
-            .transition(.opacity)
-            .accessibilityHidden(true)
-        }
+            .offset(x: kind == .music ? (leftHand ? inward : -inward) : leftHand ? across : -across,
+                    y: kind == .music ? -reach - (inward > 0 ? 32 : 0) : -low)
     }
 
     private func choose(_ kind: MomentKind) {

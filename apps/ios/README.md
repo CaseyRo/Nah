@@ -17,6 +17,8 @@ On the Mac that has Xcode (cMBP), from this folder:
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
+A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line.
+
 ## TestFlight
 
 On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsigned, then `xcodebuild -exportArchive` signs it and uploads it, with the App Store Connect API key read from 1Password. The build number is the time. It needs an app record for `berlin.casey.nah` in App Store Connect, which only the web interface can create.

@@ -4,7 +4,7 @@ import XCTest
 final class FocusTests: XCTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-noLinks", "YES", "-musicService", ""] + extra
+        app.launchArguments = ["-noSplash", "YES", "-noLinks", "YES", "-musicService", ""] + extra
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         return app
@@ -38,6 +38,45 @@ final class FocusTests: XCTestCase {
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)), withVelocity: .default, thenHoldForDuration: 0)
         XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
         XCTAssertTrue(app.buttons["photo.3"].isHittable)
+    }
+
+    /// The photo bleeds into the screen edge with square corners: the zoom's source clip once rounded them on the phone.
+    @MainActor
+    func testPhotoKeepsSquareCornersAtTheScreenEdge() throws {
+        let app = launch()
+        tap(app, "photo.3")
+        XCTAssertTrue(element(app, "focus.photo").waitForExistence(timeout: 3))
+        app.buttons["focus.close"].tap()
+        let photo = app.buttons["photo.3"]
+        XCTAssertTrue(element(app, "focus.photo").waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 0.5)
+        let shot = app.screenshot()
+        add(XCTAttachment(screenshot: shot))
+        // The element's frame includes the image's cropped overflow, so the photo's edges are read off the screen instead.
+        let image = try XCTUnwrap(shot.image.cgImage), scale = CGFloat(image.width) / app.frame.width
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        func colour(_ x: CGFloat, _ y: CGFloat) -> [Int] {
+            guard let dot = image.cropping(to: CGRect(x: floor(x * scale), y: floor(y * scale), width: 1, height: 1)) else { return [] }
+            context.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return rgba.prefix(3).map(Int.init)
+        }
+        // Read once: every `frame` is a fresh UI query, far too slow for a per-pixel loop.
+        let screen = app.frame, middle = photo.frame.midY, ground = colour(2, middle)
+        /// Walks from the photo's middle towards an edge until three pixels in a row are the bare ground.
+        func edge(_ x: CGFloat, _ step: CGFloat) -> CGFloat {
+            var y = middle, run = 0
+            while run < 3, y > 0, y < screen.height {
+                y += step / scale
+                run = zip(colour(x, y), ground).allSatisfy { abs($0 - $1) <= 1 } ? run + 1 : 0
+            }
+            return y
+        }
+        for step: CGFloat in [-1, 1] {
+            let corner = edge(screen.width - 0.5, step), along = edge(screen.width - 12, step)
+            XCTAssertEqual(corner, along, accuracy: 1.5, "the photo's right corner is cut")
+        }
     }
 
     @MainActor

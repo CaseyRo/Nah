@@ -5,7 +5,7 @@ final class MotionCapture: XCTestCase {
     private func launch(_ extra: [String] = []) throws -> XCUIApplication {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NAH_CAPTURE"] != nil)
         let app = XCUIApplication()
-        app.launchArguments = ["-debugStrip", "YES", "-demoPlace", ""] + extra
+        app.launchArguments = ["-noSplash", "YES", "-debugStrip", "YES", "-demoPlace", ""] + extra
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)
@@ -159,6 +159,21 @@ final class MotionCapture: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
         }
         if extra.isEmpty { leave(app) } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 2) }
+    }
+
+    /// The photo's right corners: at rest, held down, into focus and back. Then the same for one posted from the composer.
+    @MainActor
+    func testPhotoCorners() throws {
+        let app = try focus(3)
+        app.buttons["photo.3"].press(forDuration: 2)
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        let posting = try launch(["-demoComposer", "photo", "-demoPhoto", "YES"])
+        XCTAssertTrue(posting.buttons["composer.post"].waitForExistence(timeout: 8))
+        posting.buttons["composer.post"].tap()
+        Thread.sleep(forTimeInterval: 3)
     }
 
     /// Ana's voice moment: opens playing, pauses, plays on, leaves.

@@ -29,9 +29,9 @@ struct MomentPhoto: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8)
         Pic(name: image, picture: picture, drift: motion)
             .aspectRatio(310.0 / 206.0, contentMode: .fit)
-            .clipShape(shape)
-            // Wider than the photo so the hairline of the bleeding right edge falls off screen.
+            // 2pt wider than the photo, then clipped with it: no hairline on the bleeding right edge, at rest or pressed.
             .overlay { shape.strokeBorder(Color.photoEdge, lineWidth: 0.5).padding(.trailing, -2) }
+            .clipShape(shape)
     }
 }
 

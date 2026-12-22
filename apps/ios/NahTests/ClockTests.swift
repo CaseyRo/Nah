@@ -52,4 +52,13 @@ struct ClockTests {
         #expect(clockReading(labels: one, middleY: 500)?.time == one[0].time)
         #expect(clockReading(labels: [], middleY: 500) == nil)
     }
+
+    @Test func theThirdPullWithinAMinuteIsOneTooMany() {
+        let now = at(13, 12)
+        func pulls(_ ago: [Double]) -> [Date] { ago.map { now.addingTimeInterval(-$0) } }
+        #expect(!refreshIsNagging(pulls: pulls([10, 0]), now: now))
+        #expect(refreshIsNagging(pulls: pulls([59, 10, 0]), now: now))
+        #expect(!refreshIsNagging(pulls: pulls([61, 10, 0]), now: now))
+        #expect(refreshIsNagging(pulls: pulls([30, 20, 10, 0]), now: now))
+    }
 }
