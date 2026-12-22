@@ -88,8 +88,8 @@ Casey, 2026-12-21 (COS-829), from the first TestFlight build: music and long-tex
 
 Casey, 2026-12-22 (COS-829), from TestFlight build 202612211958: "'place' should be automatically the location of the person, they should be able to change it manually." This changes the 2026-09-15 ruling that a person first asks for their location; the specs of `cdi-1881-nah-vision`, `cdi-1882-core-identity` and `cdi-1884-moments` and ADR-0006 carry the dated change.
 
-- [ ] 13.1 Every composer fills in the place with the neighbourhood the person is in, asks for location permission the first time a composer opens, keeps no coordinates, and never replaces a place the person typed, changed or removed; a filled-in place alone does not make closing ask to discard; verify unit tests of the name and the draft, and the real lookup on the simulator with a set location
-- [ ] 13.2 The chip holds a mark that removes the place, and your own moment shows its place on the feed; verify UI tests that post the filled-in place and a changed one, and a screenshot
+- [x] 13.1 Every composer fills in the place with the neighbourhood the person is in, asks for location permission the first time a composer opens, keeps no coordinates, and never replaces a place the person typed, changed or removed; a filled-in place alone does not make closing ask to discard; verify unit tests of the name and the draft, and the real lookup on the simulator with a set location
+- [x] 13.2 The chip holds a mark that removes the place, and your own moment shows its place on the feed; verify UI tests that post the filled-in place and a changed one, and a screenshot
 
 ## Later slices
 
