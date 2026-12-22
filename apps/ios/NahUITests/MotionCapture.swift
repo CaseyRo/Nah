@@ -136,6 +136,7 @@ final class MotionCapture: XCTestCase {
     }
 
     /// The photo's right corners: at rest, held down, into focus and back. Then the same for one posted from the composer.
+    @MainActor
     func testPhotoCorners() throws {
         let app = try focus(3)
         app.buttons["photo.3"].press(forDuration: 2)
