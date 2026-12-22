@@ -88,6 +88,8 @@ final class ComposerTests: XCTestCase {
         let keep = app.buttons["composer.keep"]
         XCTAssertTrue(keep.waitForExistence(timeout: 3))
         XCTAssertLessThanOrEqual(app.buttons["composer.discard"].frame.maxY, keep.frame.minY)
+        XCTAssertEqual(app.buttons["composer.discard"].frame.minX, keep.frame.minX, accuracy: 1)
+        XCTAssertEqual(keep.frame.minX, app.buttons["composer.close"].frame.minX + 8, accuracy: 2, "both start on the content margin")
     }
 
     @MainActor

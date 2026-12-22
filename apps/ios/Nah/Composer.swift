@@ -15,6 +15,13 @@ extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
+/// What an edit makes of a place, which has no line breaks: a lone or trailing one is Return and ends it, one inside pasted text is a space.
+nonisolated func placeEdit(_ new: String, from old: String) -> (place: String, done: Bool) {
+    guard new.contains(where: \.isNewline) else { return (new, false) }
+    if new.filter({ !$0.isNewline }) == old { return (old, true) }
+    return (new.split(whereSeparator: \.isNewline).joined(separator: " "), new.last?.isNewline == true)
+}
+
 /// A moment being composed. Nothing is kept: closing the sheet drops it.
 struct Draft {
     let kind: MomentKind
@@ -189,6 +196,7 @@ struct Composer: View {
                             .buttonStyle(GhostStyle()).accessibilityIdentifier("composer.keep")
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .contain)
             } else {
                 let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
@@ -208,8 +216,9 @@ struct Composer: View {
     /// A wrapping field takes Return as a new line; a place has none. Caught here, before the length limit can cut it off unseen.
     private var placeText: Binding<String> {
         Binding { draft.place } set: {
-            if $0.contains("\n") { field = nil }
-            draft.place = $0.filter { $0 != "\n" }
+            let edit = placeEdit($0, from: draft.place)
+            if edit.done { field = nil }
+            draft.place = edit.place
         }
     }
 

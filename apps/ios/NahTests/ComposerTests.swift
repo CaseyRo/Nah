@@ -129,4 +129,11 @@ struct ComposerTests {
 
         #expect(Draft(kind: .text).moment(id: 3, by: me, at: .now) == nil)
     }
+
+    @Test func aPlaceHasNoLineBreaks() {
+        #expect(placeEdit("Kreuz\nberg", from: "Kreuzberg") == ("Kreuzberg", true))  // Return, wherever the caret stood
+        #expect(placeEdit("Kreuzberg\n", from: "Kreuzbreg") == ("Kreuzberg", true))  // Return, autocorrect in the same edit
+        #expect(placeEdit("Kreuzberg\nBerlin", from: "") == ("Kreuzberg Berlin", false))  // pasted
+        #expect(placeEdit("Berlin", from: "Berli") == ("Berlin", false))
+    }
 }
