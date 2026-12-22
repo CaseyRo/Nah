@@ -181,7 +181,12 @@ final class MotionCapture: XCTestCase {
     private func focusSong() throws {
         let app = try focus(8)
         app.buttons["song.8"].tap()
-        Thread.sleep(forTimeInterval: 7)
+        Thread.sleep(forTimeInterval: 5)
+        let cover = app.images["Cover of Harvest Moon"]
+        cover.tap()  // the status bar comes back
+        Thread.sleep(forTimeInterval: 2)
+        cover.tap()
+        Thread.sleep(forTimeInterval: 1)
         app.buttons["focus.listen"].tap()
         Thread.sleep(forTimeInterval: 1.5)
         app.buttons["Spotify"].tap()
