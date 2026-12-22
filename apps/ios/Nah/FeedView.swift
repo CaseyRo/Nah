@@ -125,6 +125,7 @@ struct FeedView: View {
             NavigationStack(path: $path) {
                 home
                     .toolbar(.hidden, for: .navigationBar)
+                    .background(EdgeSwipeBack())
                     .navigationDestination(for: Person.self) { p in
                         PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
                                    focus: FocusLink(space: pageZoom, open: open))

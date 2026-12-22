@@ -103,3 +103,20 @@ struct PersonPage: View {
         .accessibilityIdentifier("page.head")
     }
 }
+
+/// Hiding the navigation bar turns off the system's swipe back from the left edge; this turns it on again.
+/// It sits in the feed, which outlives every page, as the recogniser holds its delegate weakly.
+struct EdgeSwipeBack: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            navigationController?.interactivePopGestureRecognizer?.delegate = self
+        }
+
+        // With nothing pushed, a swipe that began would leave the stack stuck.
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { (navigationController?.viewControllers.count ?? 0) > 1 }
+    }
+}

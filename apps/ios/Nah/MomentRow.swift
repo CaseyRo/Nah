@@ -144,8 +144,8 @@ struct MomentRow: View {
     @ViewBuilder private var name: some View {
         let text = Text(moment.by.name).font(.name).foregroundStyle(.text1)
         if let openPerson {
-            Button(action: openPerson) { text.frame(minWidth: 44, alignment: .leading).padding(.top, 14).padding(.bottom, 8).contentShape(.rect) }
-                .buttonStyle(PressStyle()).padding(.top, -14).padding(.bottom, -8)  // 44pt without moving a line
+            Button(action: openPerson) { text.frame(minWidth: 44, alignment: .leading).padding(.top, 16).padding(.bottom, 9).contentShape(.rect) }
+                .buttonStyle(PressStyle()).padding(.top, -16).padding(.bottom, -9)  // 44pt without moving a line
                 .accessibilityHint("Opens their page").accessibilityIdentifier("name.\(moment.id)")
         } else {
             text
