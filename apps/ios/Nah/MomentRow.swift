@@ -63,8 +63,13 @@ struct MomentRow: View {
     private var wordsIn: Bool { !arriving || wordsDone }
 
     var body: some View {
-        content
-            .padding(.leading, Lane.content).padding(.top, 16).padding(.bottom, 20)
+        ZStack(alignment: .topLeading) {
+            content.padding(.leading, Lane.content)
+            if dated {  // the date hangs from the lane and takes no room there: a short row is held at least this tall
+                VStack(spacing: 0) { Text(clock24(moment.at)).font(.nahCaption); day }.padding(.top, 3).hidden()
+            }
+        }
+            .padding(.top, 16).padding(.bottom, 20)
             .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
             .task {
                 guard arriving, motion else { return }
@@ -99,7 +104,8 @@ struct MomentRow: View {
                 .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .bottom) {  // hung from a zero-height strip on the time's lower edge
-                    if dated && !emphasis { Color.clear.frame(height: 0).overlay(alignment: .topTrailing) { day.frame(width: Lane.width - 22, alignment: .trailing) } }
+                    // 4pt narrower than the lane, to stay clear of the screen's edge
+                    if dated && !emphasis { Color.clear.frame(height: 0).overlay(alignment: .topTrailing) { day.frame(width: Lane.width - 26, alignment: .trailing) } }
                 }
                 .overlay(alignment: .topTrailing) {
                     if emphasis { VStack(alignment: .trailing, spacing: 0) {
@@ -112,19 +118,29 @@ struct MomentRow: View {
                     .fixedSize(horizontal: false, vertical: true).transition(.opacity) }
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
+                // One element, so the day is heard with its time and before what it dates.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(([clock24(moment.at)] + (dated || emphasis ? [dateLines.joined(separator: " ")] : [])).joined(separator: ", "))
+                .accessibilityAddTraits(.isStaticText)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
                 .offset(x: -Lane.content)
         }
     }
 
-    /// The date under the time, with the year when it is another one.
+    /// "Mon", "21 Dec", and the year when it is another one.
+    private var dateLines: [String] {
+        var lines = clockDate(moment.at).split(separator: " ", maxSplits: 1).map(String.init)
+        if !Calendar.current.isDate(moment.at, equalTo: .now, toGranularity: .year) { lines.append(moment.at.formatted(.dateTime.year())) }
+        return lines
+    }
+
+    /// The date under the time, a line each, as one line does not fit the lane at a readable size.
     private var day: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(clockDate(moment.at))
-            if !Calendar.current.isDate(moment.at, equalTo: .now, toGranularity: .year) { Text(moment.at, format: .dateTime.year()) }
+            ForEach(dateLines, id: \.self) { Text($0) }
         }
-        .font(.caption.weight(.medium)).foregroundStyle(.text2)
-        .lineLimit(1).minimumScaleFactor(0.6)
+        .font(.nahCaption).foregroundStyle(.text2)
+        .lineLimit(1).minimumScaleFactor(0.85)  // never under 11pt
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
         .rising(motion, lead: 8, landed: wordsIn)

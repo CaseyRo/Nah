@@ -116,6 +116,11 @@ final class PersonPageTests: XCTestCase {
         let posted = app.staticTexts["Coffee on the balcony again."]
         XCTAssertTrue(posted.isHittable)
         XCTAssertLessThan(posted.frame.minY, app.buttons["song.2"].frame.minY)
+        // The day is heard with its time, and a row of one line makes room for the date under it.
+        let times = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{2}:[0-9]{2}.*'")).allElementsBoundByIndex
+            .filter { $0.isHittable }.sorted { $0.frame.minY < $1.frame.minY }
+        XCTAssertNotNil(times[0].label.range(of: "^\\d\\d:\\d\\d, \\w{3} \\d{1,2} \\w{3}$", options: .regularExpression), times[0].label)
+        XCTAssertGreaterThanOrEqual(times[1].frame.minY - times[0].frame.minY, 75)
         XCTAssertFalse(app.buttons["plus"].isHittable)
     }
 }
