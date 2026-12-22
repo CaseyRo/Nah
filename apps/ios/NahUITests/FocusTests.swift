@@ -139,6 +139,50 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(listen.label, "Listen in Spotify")
     }
 
+    /// The cover fills the width from the top edge; the status bar is away until a tap on the cover, and another puts it back.
+    @MainActor
+    func testSongCoverIsFullBleedAndTheStatusBarStepsAside() throws {
+        let app = launch()
+        let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        tap(app, "song.8")
+        let cover = app.images["Cover of Harvest Moon"], close = app.buttons["focus.close"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertEqual(cover.frame.minX, 0, accuracy: 0.5)
+        XCTAssertEqual(cover.frame.minY, 0, accuracy: 0.5)
+        XCTAssertEqual(cover.frame.width, screen.width, accuracy: 0.5)
+        XCTAssertEqual(cover.frame.height, screen.width, accuracy: 0.5)
+        XCTAssertFalse(bar.exists)
+        let mark = close.frame
+        XCTAssertGreaterThanOrEqual(mark.height, 44)
+        XCTAssertGreaterThanOrEqual(mark.minY, 44)  // clear of the Dynamic Island and notch
+        cover.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 3))
+        XCTAssertEqual(close.frame, mark)  // nothing jumps
+        XCTAssertEqual(cover.frame.minY, 0, accuracy: 0.5)
+        cover.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 3))
+        close.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 4))  // always back on the feed
+    }
+
+    @MainActor
+    func testListeningHidesTheStatusBarAndReadingShowsIt() throws {
+        let app = launch()
+        let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        tap(app, "play.5")
+        XCTAssertTrue(app.buttons["focus.readit"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(bar.exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.2)).tap()  // the bare ground
+        XCTAssertTrue(bar.waitForExistence(timeout: 3))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.2)).tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 3))
+        app.buttons["focus.readit"].tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 3))
+    }
+
     /// Music, a long text and both voice layouts each close by the mark and by a drag down from the top.
     @MainActor
     func testEveryFocusClosesByTheMarkAndByDrag() throws { try closes([]) }

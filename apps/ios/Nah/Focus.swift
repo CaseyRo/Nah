@@ -46,7 +46,7 @@ private struct DragToLeave: ViewModifier {
 }
 
 /// A drag down that starts with the scroll at its top leaves, with or without Reduce Motion: the scroll view swallows the zoom's own drag.
-private struct LeaveFromTop: ViewModifier {
+struct LeaveFromTop: ViewModifier {
     @Environment(\.leave) private var leave
     @State private var top = true
     @State private var fromTop: Bool?
@@ -90,6 +90,37 @@ struct FocusColumn<Content: View>: View {
     }
 }
 
+/// Media in focus hides the status bar (HIG, status bars); a tap on the media or the bare ground shows it, another hides it.
+private struct MediaStatusBar: ViewModifier {
+    var on: Bool
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content.contentShape(.rect)
+            .onTapGesture { if on { shown.toggle() } }
+            .statusBarHidden(on && !shown)
+            .animation(.easeOut(duration: 0.25), value: shown)
+    }
+}
+
+extension View { func mediaStatusBar(_ on: Bool = true) -> some View { modifier(MediaStatusBar(on: on)) } }
+
+/// The close mark; over a cover it sits on a solid Surface 1 disc, so it reads on any picture.
+private struct CloseMark: View {
+    let disc: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(.text2)
+                .frame(width: 32, height: 32).background(disc ? Color.surface1 : .clear, in: .circle)
+                .frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).padding(.trailing, 10)
+        .accessibilityLabel("Close").accessibilityIdentifier("focus.close")
+    }
+}
+
 extension View { fileprivate func dragToLeave(_ on: Bool = true) -> some View { modifier(DragToLeave(on: on)) } }
 
 struct FocusView: View {
@@ -104,14 +135,7 @@ struct FocusView: View {
         content
             .environment(\.leave, Leave(run: leave, byDrag: onClose != nil))
             .environment(\.inFocus, true).environment(\.focusMine, isMine)
-            .overlay(alignment: .topTrailing) {
-                Button(action: leave) {
-                    Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(.text2)
-                        .frame(width: 44, height: 44).contentShape(.rect)
-                }
-                .buttonStyle(PressStyle()).padding(.trailing, 10)
-                .accessibilityLabel("Close").accessibilityIdentifier("focus.close")
-            }
+            .overlay(alignment: .topTrailing) { CloseMark(disc: overCover, action: leave) }
             .background(Color.surface2.ignoresSafeArea())
             .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row, as on the feed
                 if reacting.open != nil, reacting.outside($0.location) { reacting.open = nil }
@@ -120,6 +144,8 @@ struct FocusView: View {
             .onDisappear { reacting.focusing = false; reacting.open = nil }
             .accessibilityAction(.escape, leave)
     }
+
+    private var overCover: Bool { if case .music = focus.moment.body { true } else { false } }
 
     private func leave() {
         reacting.open = nil
@@ -210,6 +236,7 @@ private struct VoiceFocus: View {
             else { listening.transition(.opacity.animation(.easeIn(duration: 0.1))) }
         }
         .animation(.easeOut(duration: 0.15), value: reading)
+        .mediaStatusBar(!reading)
         .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
         .task { await player.run(url: moment.audioURL ?? moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !reading) }
         .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
