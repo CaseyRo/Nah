@@ -3,12 +3,18 @@ import AVFoundation
 /// "0:17" from whole seconds.
 nonisolated func clipTime(_ seconds: Int) -> String { "\(seconds / 60):\(String(format: "%02d", seconds % 60))" }
 
-/// One clip playing in focus: the bundled voice file or a song's streamed preview. It is created idle; `run` makes the player
+nonisolated private func routeReason(_ n: Notification) -> AVAudioSession.RouteChangeReason? {
+    (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
+}
+
+/// One clip playing in focus or in a composer: the voice file or a song's streamed preview. It is created idle; `run` makes the player
 /// (so nothing is fetched before the tap), polls it, and stops it when the view goes.
 @Observable final class FocusPlayer {
     private(set) var elapsed = 0.0
     private(set) var duration = 0.0
     private(set) var playing = false
+    /// The clip has loaded and can be heard.
+    private(set) var ready = false
     /// The clip is missing or would not load.
     private(set) var failed = false
     @ObservationIgnored private var player: AVPlayer?
@@ -26,11 +32,18 @@ nonisolated func clipTime(_ seconds: Int) -> String { "\(seconds / 60):\(String(
         #endif
         player = p
         try? AVAudioSession.sharedInstance().setCategory(.playback)  // heard with the silent switch on
+        // HIG playing-audio: unplugging the headphones pauses at once, it never carries on out loud.
+        let unplugged = Task {
+            for await reason in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map(routeReason)
+            where reason == .oldDeviceUnavailable { pause() }
+        }
+        defer { unplugged.cancel() }
         if autoplay { toggle() }
         var measured = false
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(50))
             if !measured, item.status == .readyToPlay, item.duration.seconds > 0 { duration = item.duration.seconds; measured = true }
+            if item.status == .readyToPlay { ready = true }
             if item.status == .failed { failed = true }
             let t = p.currentTime().seconds
             elapsed = t.isFinite ? min(max(t, 0), duration) : 0

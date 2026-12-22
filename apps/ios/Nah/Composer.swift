@@ -139,8 +139,8 @@ struct Composer: View {
         }
         .task { if let here = await Place.here(), field != .place { draft.locate(here) } }
         .onChange(of: recorder.take) { draft.take = $1 }
-        .onChange(of: scenePhase) { if scenePhase != .active { Task { await recorder.stop() } } }
-        .onDisappear { if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
+        .onChange(of: scenePhase) { if scenePhase != .active { player.pause(); Task { await recorder.stop() } } }
+        .onDisappear { player.pause(); if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
         .sensoryFeedback(.impact(weight: .light), trigger: recorder.phase) { _, new in new == .recording || new == .finishing }
         .onChange(of: picked) { _, item in
             Task {
@@ -158,7 +158,7 @@ struct Composer: View {
     }
 
     private func post() {
-        if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { posted = true; onPost(m) }
+        if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { posted = true; player.pause(); onPost(m) }
     }
 
     // MARK: Chrome
@@ -188,7 +188,7 @@ struct Composer: View {
                     Text("Discard this moment?").font(.marker).foregroundStyle(.text2)
                     let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                     row {
-                        Button { onClose() } label: { Text("Discard").font(.label).foregroundStyle(.text1) }
+                        Button { player.pause(); onClose() } label: { Text("Discard").font(.label).foregroundStyle(.text1) }
                             .buttonStyle(PrimaryStyle(glyph: "xmark", fill: .destructive, pressed: .destructive.opacity(0.85)))
                             .accessibilityIdentifier("composer.discard")
                         if !stacked { Spacer(minLength: 8) }
@@ -324,10 +324,43 @@ struct Composer: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(song.title), \(song.artist)").accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier("composer.song.\(song.cover)")
+                // Hearing the chosen song is its own button on the cover; the row still only chooses.
+                .overlay(alignment: .leading) {
+                    if on, song.previewUrl != nil, !player.failed { previewButton(song).padding(.leading, 8) }
+                }
             }
             if draft.song != nil { lineField.padding(.top, 12).padding(.horizontal, 8) }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
+        // A player per chosen song: choosing another cancels this task, which stops the one before. It never starts by itself.
+        .task(id: draft.song.map { "\($0.cover) \($0.previewUrl?.absoluteString ?? "")" }) {
+            player = FocusPlayer()
+            guard let url = draft.song?.previewUrl else { return }
+            await player.run(url: url, fallback: 30, autoplay: false)
+        }
+    }
+
+    /// The disc on the chosen cover, and while it plays the progress along the cover's lower edge (DESIGN.md Bottom Sheet).
+    private func previewButton(_ song: SongLinks) -> some View {
+        Button(action: player.toggle) {
+            ZStack {
+                SwiftUI.Circle().fill(.surface1).frame(width: 28, height: 28)
+                if player.ready {
+                    Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 12)).foregroundStyle(.text1)
+                } else {
+                    ProgressView().controlSize(.mini)
+                }
+            }
+            .frame(width: 48, height: 48)
+            .overlay(alignment: .bottomLeading) {
+                if player.playing { Rectangle().fill(.pomegranate).frame(width: 48 * player.played(whole: reduceMotion), height: 3) }
+            }
+            .clipShape(.rect(cornerRadius: 6))
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).disabled(!player.ready)
+        .accessibilityLabel(player.playing ? "Pause preview" : player.ready ? "Play preview of \(song.title)" : "Loading preview of \(song.title)")
+        .accessibilityIdentifier("composer.preview")
     }
 
     private var voiceBody: some View {

@@ -399,6 +399,7 @@ Every moment is name, body, foot inside the content column. The four types diffe
 - **Drag handle:** 36×4px pill in Surface 4, centered, 12px from the top edge.
 - **Animation:** slides up from below with 400ms spring entrance, drag-to-dismiss past 1/3 swipe threshold.
 - **Max height:** 90vh. Content scrolls internally if it exceeds.
+- **Hearing a song before posting** *(2026-12-22)*: the chosen song's cover is a button for its 30 second preview, the row around it still only chooses. On the cover a 28pt solid Surface 1 disc with a Text 1 play or pause glyph (a spinner while it loads), and while it plays a 3pt Pomegranate progress along the cover's lower edge. It never starts by itself, and stops on closing, posting, choosing another song, leaving the app and unplugging headphones. No preview: no disc, no button.
 
 ### Timeline Clock (signature component)
 

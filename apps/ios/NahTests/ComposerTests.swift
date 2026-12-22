@@ -1,3 +1,4 @@
+import AVFoundation
 import Speech
 import Testing
 import UIKit
@@ -6,6 +7,19 @@ import UIKit
 struct ComposerTests {
     private func song() -> SongLinks {
         SongLinks(title: "Dreams", artist: "Fleetwood Mac", album: "Rumours", previewUrl: nil, trackViewUrl: nil, cover: "cover-dreams")
+    }
+
+    @Test func unpluggingTheHeadphonesPausesTheClip() async throws {
+        let player = FocusPlayer()
+        let url = try #require(Bundle.main.url(forResource: "voice-sam", withExtension: "m4a"))
+        let run = Task { await player.run(url: url, fallback: 5, autoplay: true) }
+        defer { run.cancel() }
+        for _ in 0..<100 where !(player.ready && player.playing) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(player.ready && player.playing)
+        NotificationCenter.default.post(name: AVAudioSession.routeChangeNotification, object: nil,
+                                        userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue])
+        for _ in 0..<10 where player.playing { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!player.playing)
     }
 
     @Test func textStopsGrowingAtTenThousandCharacters() {

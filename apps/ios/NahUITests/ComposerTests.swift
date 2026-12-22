@@ -149,6 +149,37 @@ final class ComposerTests: XCTestCase {
         assertOnTop(app.staticTexts["Dreams"], in: app)
     }
 
+    /// The preview streams from Apple, so this needs a network, like focus's.
+    @MainActor
+    func testTheChosenCoverPlaysAndPausesItsPreview() {
+        let app = launch()
+        openComposer(app, "music")
+        let cover = app.buttons["composer.preview"]
+        XCTAssertFalse(cover.exists, "nothing chosen, nothing to hear")
+        app.buttons["composer.song.cover-dreams"].tap()
+        XCTAssertTrue(cover.waitForExistence(timeout: 3))
+        assertLabel(cover, "Play preview of Dreams")  // loaded, and it did not start by itself
+        XCTAssertGreaterThanOrEqual(cover.frame.height, 44)
+        cover.tap()
+        assertLabel(cover, "Pause preview")
+        cover.tap()
+        assertLabel(cover, "Play preview of Dreams")
+        cover.tap()
+        app.buttons["composer.song.cover-africa"].tap()
+        assertLabel(cover, "Play preview of Africa")  // another song stops it
+        cover.tap()
+        assertLabel(cover, "Pause preview")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        assertLabel(cover, "Play preview of Africa")
+    }
+
+    @MainActor
+    private func assertLabel(_ element: XCUIElement, _ label: String) {
+        expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
+        waitForExpectations(timeout: 15)
+    }
+
     /// `-demoPhoto YES` preselects a bundled photo: the system picker cannot be driven.
     @MainActor
     func testPostPhoto() {
