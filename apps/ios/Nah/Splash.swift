@@ -31,11 +31,12 @@ struct Splash: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
-                    if offline || demoOffline {
-                        // Its top 16pt under the wordmark, so a wrapped line only grows downwards.
-                        Text("No connection. You can still read.").font(.marker).foregroundStyle(.text2)
-                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 32)
-                            .alignmentGuide(.bottom) { $0[.top] - 16 }
+                    // Hung from a zero-height strip on the wordmark's lower edge, so a wrapped line only grows downwards.
+                    Color.clear.frame(height: 0).overlay(alignment: .top) {
+                        if offline || demoOffline {
+                            Text("No connection. You can still read.").font(.marker).foregroundStyle(.text2)
+                                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 32).padding(.top, 16)
+                        }
                     }
                 }
                 .allowsHitTesting(false)
