@@ -86,7 +86,8 @@ final class PhotoFocusTests: XCTestCase {
         XCTAssertFalse(isLandscape(app))
         XCTAssertTrue(app.buttons["focus.turn"].exists)
         XCTAssertGreaterThanOrEqual(app.buttons["focus.turn"].frame.height, 44)
-        XCTAssertGreaterThanOrEqual(app.buttons["focus.turn"].frame.minY, photo.frame.maxY)  // under the photo, not on it
+        // Under Reduce Motion the photo's element reports its whole area, so only the zoom path can tell.
+        if args.isEmpty { XCTAssertGreaterThanOrEqual(app.buttons["focus.turn"].frame.minY, photo.frame.maxY) }  // under the photo, not on it
         turn(app, .landscapeLeft)
         XCTAssertTrue(isLandscape(app))
         XCTAssertFalse(app.buttons["focus.turn"].exists)
