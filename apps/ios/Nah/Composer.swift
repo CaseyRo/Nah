@@ -97,6 +97,7 @@ struct Composer: View {
     @State private var head: CGFloat = 0
     @State private var content: CGFloat = 0
     @State private var foot: CGFloat = 0
+    @State private var under: CGFloat = 0  // the song's line, held above the footer
     @State private var inset: CGFloat = 0
     private enum Field { case title, text, line, place }
 
@@ -107,7 +108,7 @@ struct Composer: View {
 
     /// Sized to its content up to the sheet's 90% max; the text composer takes the whole 90%.
     private var detent: PresentationDetent {
-        kind == .text ? .fraction(0.9) : .height(min(max(head + content + foot + inset, 320), UIScreen.main.bounds.height * 0.9))
+        kind == .text ? .fraction(0.9) : .height(min(max(head + content + under + foot + inset, 320), UIScreen.main.bounds.height * 0.9))
     }
 
     var body: some View {
@@ -118,6 +119,11 @@ struct Composer: View {
             case .photo: ScrollView { photoBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
             case .music: ScrollView { musicBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
             case .voice: ScrollView { voiceBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
+            }
+            // Outside the list, so choosing a song never leaves it below the fold.
+            if kind == .music, draft.song != nil {
+                lineField.padding(.horizontal, 20).padding(.top, 12)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { under = $0 })
             }
             footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { foot = max(foot, $0) })
         }
@@ -142,7 +148,13 @@ struct Composer: View {
         }
         .task { if let here = await Place.here(), field != .place { draft.locate(here) } }
         .onChange(of: recorder.take) { draft.take = $1 }
-        .onChange(of: scenePhase) { if scenePhase != .active { player.pause(); Task { await recorder.stop() } } }
+        .onChange(of: scenePhase) {
+            if scenePhase != .active {
+                player.pause(); Task { await recorder.stop() }
+            } else if kind == .music, music == .allowed, draft.song?.cover != AppleMusic.cover {
+                Task { now = await AppleMusic.current() }  // another song may be playing by now
+            }
+        }
         .onDisappear { player.pause(); if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
         .sensoryFeedback(.impact(weight: .light), trigger: recorder.phase) { _, new in new == .recording || new == .finishing }
         .onChange(of: picked) { _, item in
@@ -312,7 +324,6 @@ struct Composer: View {
                 askRow
             }
             ForEach(songs) { songRow($0) }
-            if draft.song != nil { lineField.padding(.top, 12).padding(.horizontal, 8) }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
         // A player per chosen song: choosing another cancels this task, which stops the one before. It never starts by itself.
@@ -381,7 +392,7 @@ struct Composer: View {
         Task {
             defer { lookingUp = false }
             guard let found = await AppleMusic.lookUp(id, for: song) else { return }
-            now?.song = found
+            if now?.storeID == id { now?.song = found }
             if draft.song?.cover == song.cover { draft.song = found }
         }
     }

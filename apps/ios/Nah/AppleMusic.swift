@@ -16,8 +16,9 @@ nonisolated struct NowSong: Sendable {
     }
 }
 
-/// Reads the system's Music player, and nothing else of the library than the one song offered (NSAppleMusicUsageDescription says so).
-/// The simulator has no Apple Music: `-demoMusic playing|played|ask|refused|none` (DEBUG) stands in for it.
+/// Reads the system's Music player, or else every song's play date to find the last one played, and keeps only the one song offered
+/// (NSAppleMusicUsageDescription says so).
+/// The simulator has no Apple Music: `-demoMusic playing|changes|played|ask|refused|none` (DEBUG) stands in for it.
 enum AppleMusic {
     nonisolated static let cover = "apple-music"
     enum Access { case ask, allowed, refused }
@@ -40,7 +41,8 @@ enum AppleMusic {
     static func current() async -> NowSong? {
         if let demo {
             guard demo != "none" else { return nil }
-            return NowSong(title: "Heroes", artist: "David Bowie", art: UIImage(named: "photo-pier"),
+            demoReads += 1
+            return NowSong(title: demo == "changes" && demoReads > 1 ? "Changes" : "Heroes", artist: "David Bowie", art: UIImage(named: "photo-pier"),
                            storeID: UserDefaults.standard.string(forKey: "demoStoreID"), playing: demo != "played")
         }
         let player = MPMusicPlayerController.systemMusicPlayer
@@ -48,6 +50,8 @@ enum AppleMusic {
         return await lastPlayed()
     }
 
+    /// `changes`: another song is playing from the second read on.
+    private static var demoReads = 0
     private static var demo: String? {
         #if DEBUG
         UserDefaults.standard.string(forKey: "demoMusic")

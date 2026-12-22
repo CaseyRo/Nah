@@ -23,6 +23,21 @@ struct ComposerTests {
         #expect(!player.playing)
     }
 
+    @Test func aPausedOrFinishedClipLetsOtherAudioResume() async throws {
+        let player = FocusPlayer()
+        let url = try #require(Bundle.main.url(forResource: "voice-sam", withExtension: "m4a"))
+        let run = Task { await player.run(url: url, fallback: 5, autoplay: true) }
+        defer { run.cancel() }
+        for _ in 0..<100 where !(player.ready && player.playing) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(player.holdsAudio)
+        player.toggle()
+        #expect(!player.holdsAudio)
+        player.toggle()
+        #expect(player.holdsAudio)
+        for _ in 0..<400 where player.holdsAudio { try await Task.sleep(for: .milliseconds(50)) }  // to the clip's end
+        #expect(!player.holdsAudio && !player.playing)
+    }
+
     /// The same trap as speech: the answer comes on a background queue. Needs the permission already answered
     /// (`xcrun simctl privacy <sim> grant media-library berlin.casey.nah`), or the alert would wait for a tap.
     @Test(.enabled(if: MPMediaLibrary.authorizationStatus() != .notDetermined))

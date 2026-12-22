@@ -18,6 +18,8 @@ nonisolated private func routeReason(_ n: Notification) -> AVAudioSession.RouteC
     /// The clip is missing or would not load.
     private(set) var failed = false
     @ObservationIgnored private var player: AVPlayer?
+    /// This clip has the audio session, so other apps' audio is held back.
+    @ObservationIgnored private(set) var holdsAudio = false
 
     /// How much has played, 0 to 1; whole seconds under Reduce Motion so the waveform fills once a second.
     func played(whole: Bool) -> Double { duration > 0 ? (whole ? elapsed.rounded(.down) : elapsed) / duration : 0 }
@@ -48,21 +50,29 @@ nonisolated private func routeReason(_ n: Notification) -> AVAudioSession.RouteC
             let t = p.currentTime().seconds
             elapsed = t.isFinite ? min(max(t, 0), duration) : 0
             playing = p.timeControlStatus != .paused  // a call or Siri pauses it from outside
-            if !playing, duration > 0, elapsed >= duration - 0.1 { await p.seek(to: .zero); elapsed = 0 }
+            if !playing, duration > 0, elapsed >= duration - 0.1 { release(); await p.seek(to: .zero); elapsed = 0 }
         }
         p.pause()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        release()
     }
 
     func toggle() {
         guard let player else { return }
         if player.timeControlStatus == .paused {
             try? AVAudioSession.sharedInstance().setActive(true)
+            holdsAudio = true
             player.play(); playing = true
         } else {
-            player.pause(); playing = false
+            pause()
         }
     }
 
-    func pause() { player?.pause(); playing = false }
+    func pause() { player?.pause(); playing = false; release() }
+
+    /// HIG playing-audio: after temporary audio, other apps are told they can resume. Only by the clip that took the session.
+    private func release() {
+        guard holdsAudio else { return }
+        holdsAudio = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
 }

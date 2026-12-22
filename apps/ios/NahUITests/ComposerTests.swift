@@ -188,8 +188,25 @@ final class ComposerTests: XCTestCase {
         row.tap()
         XCTAssertTrue(row.isSelected)
         XCTAssertFalse(app.buttons["composer.preview"].exists, "no store id, so no preview and nothing that looks like one")
+        let line = element(app, "composer.line")
+        XCTAssertTrue(line.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)  // the sheet has grown
+        XCTAssertTrue(line.isHittable, "the line is below the fold")
+        XCTAssertLessThanOrEqual(line.frame.maxY, app.buttons["composer.post"].frame.minY)
         app.buttons["composer.post"].tap()
         assertOnTop(app.staticTexts["Heroes"], in: app)
+    }
+
+    @MainActor
+    func testComingBackReadsWhatAppleMusicPlaysNow() {
+        let app = launch(["-demoMusic", "changes"])
+        openComposer(app, "music")
+        let row = app.buttons["composer.song.apple-music"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertEqual(row.label, "Playing in Apple Music, Heroes, David Bowie")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        assertLabel(row, "Playing in Apple Music, Changes, David Bowie")
     }
 
     /// The store id is looked up with Apple once the song is chosen, so this needs a network.

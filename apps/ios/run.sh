@@ -29,6 +29,12 @@ xcodegen generate --quiet
 if [ "$size" = test ] || [ "$size" = uitest ]; then
   xcrun simctl bootstatus "$udid" -b >/dev/null
   rc=0
+  if [ "$size" = test ]; then
+    # The test of the real Apple Music permission call is skipped until the permission is answered.
+    xcodebuild build -quiet -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build
+    xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Nah.app
+    xcrun simctl privacy "$udid" grant media-library berlin.casey.nah
+  fi
   xcodebuild test -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build \
     -collect-test-diagnostics never -only-testing:$([ "$size" = test ] && echo NahTests || echo NahUITests) > build/test.log 2>&1 || rc=$?
   grep -E "✔|✘|Test run|Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" build/test.log || true
