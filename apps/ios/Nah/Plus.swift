@@ -34,6 +34,7 @@ struct PlusMenu: View {
     @State private var chosen: MomentKind?
     @State private var posting: Moment?
     @State private var landed = 0
+    @State private var musicWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var systemReduce
     @AccessibilityFocusState private var focus: MomentKind?
     @AccessibilityFocusState private var plusFocused: Bool
@@ -136,6 +137,8 @@ struct PlusMenu: View {
         let low: CGFloat = kind == .voice ? 9 : kind == .photo ? 22 : 0
         let across = (reach * reach - low * low).squareRoot()
         let anchor: Alignment = kind == .music ? .bottom : kind == .text ? (leftHand ? .leading : .trailing) : (leftHand ? .bottomLeading : .bottomTrailing)
+        // At the largest text sizes "Music" is wider than the room to the screen's edge: it moves inwards, and up to stay clear of "Photo".
+        let inward = max(0, musicWidth / 2 - 48)
         // A zero-size frame at the anchor point, the label hanging out of it away from the disc.
         Color.clear.frame(width: 0, height: 0)
             .overlay(alignment: anchor) {
@@ -143,12 +146,13 @@ struct PlusMenu: View {
                 if out {
                     Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
                         .contentShape(Rectangle().inset(by: -6))
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // larger, and "Music" leaves the screen
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { if kind == .music { musicWidth = $0 } })
                         .transition(.opacity)
                         .accessibilityHidden(true)
                 }
             }
-            .offset(x: kind == .music ? 0 : leftHand ? across : -across, y: kind == .music ? -reach : -low)
+            .offset(x: kind == .music ? (leftHand ? inward : -inward) : leftHand ? across : -across,
+                    y: kind == .music ? -reach - (inward > 0 ? 32 : 0) : -low)
     }
 
     private func choose(_ kind: MomentKind) {
