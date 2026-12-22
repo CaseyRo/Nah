@@ -40,6 +40,36 @@ final class FocusTests: XCTestCase {
         XCTAssertTrue(app.buttons["photo.3"].isHittable)
     }
 
+    /// The photo bleeds into the screen edge with square corners: the zoom's source clip once rounded them on the phone.
+    @MainActor
+    func testPhotoKeepsSquareCornersAtTheScreenEdge() throws {
+        let app = launch()
+        tap(app, "photo.3")
+        XCTAssertTrue(element(app, "focus.photo").waitForExistence(timeout: 3))
+        app.buttons["focus.close"].tap()
+        let photo = app.buttons["photo.3"]
+        XCTAssertTrue(element(app, "focus.photo").waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 0.5)
+        let shot = app.screenshot()
+        add(XCTAttachment(screenshot: shot))
+        let image = try XCTUnwrap(shot.image.cgImage), f = photo.frame, scale = CGFloat(image.width) / app.frame.width
+        XCTAssertEqual(f.maxX, app.frame.width, accuracy: 1)
+        func colour(_ x: CGFloat, _ y: CGFloat) throws -> [Int] {
+            let dot = try XCTUnwrap(image.cropping(to: CGRect(x: x * scale, y: y * scale, width: 1, height: 1)))
+            var rgba = [UInt8](repeating: 0, count: 4)
+            let context = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            try XCTUnwrap(context).draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return rgba.prefix(3).map(Int.init)
+        }
+        func far(_ a: [Int], _ b: [Int]) -> Int { zip(a, b).map { abs($0 - $1) }.reduce(0, +) }
+        let ground = try colour(f.maxX - 1, f.minY - 4)
+        for y in [f.minY + 1, f.maxY - 1.5] {
+            let corner = try colour(f.maxX - 1, y), along = try colour(f.maxX - 12, y)
+            XCTAssertLessThan(far(corner, along), far(corner, ground), "the right corner at \(y) shows the ground")
+        }
+    }
+
     @MainActor
     func testVoiceFromTheDiscPlaysAndPauses() throws {
         let app = launch()
