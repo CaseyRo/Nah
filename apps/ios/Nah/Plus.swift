@@ -138,7 +138,7 @@ struct PlusMenu: View {
         let across = (reach * reach - low * low).squareRoot()
         let anchor: Alignment = kind == .music ? .bottom : kind == .text ? (leftHand ? .leading : .trailing) : (leftHand ? .bottomLeading : .bottomTrailing)
         // At the largest text sizes "Music" is wider than the room to the screen's edge: it moves inwards, and up to stay clear of "Photo".
-        let inward = max(0, musicWidth / 2 - 48)
+        let inward = max(0, musicWidth / 2 - 44)
         // A zero-size frame at the anchor point, the label hanging out of it away from the disc.
         Color.clear.frame(width: 0, height: 0)
             .overlay(alignment: anchor) {
