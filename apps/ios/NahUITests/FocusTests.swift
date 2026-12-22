@@ -177,11 +177,15 @@ final class FocusTests: XCTestCase {
         XCTAssertTrue(cover.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch.tap()
-        let wow = app.buttons["Wow"]
-        XCTAssertTrue(wow.waitForExistence(timeout: 3))
+        // Folded rows exist too; only the open row's reactions can be hit.
+        let wows = app.buttons.matching(NSPredicate(format: "label == 'Wow'"))
+        func open() -> Bool { wows.allElementsBoundByIndex.contains(where: \.isHittable) }
+        for _ in 0..<30 where !open() { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertTrue(open())
         Thread.sleep(forTimeInterval: 1)
         cover.tap()
-        XCTAssertTrue(wow.waitForNonExistence(timeout: 3))
+        for _ in 0..<30 where open() { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertFalse(open())
         XCTAssertFalse(bar.waitForExistence(timeout: 1))
         cover.tap()
         XCTAssertTrue(bar.waitForExistence(timeout: 3))
