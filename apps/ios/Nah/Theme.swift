@@ -66,6 +66,8 @@ nonisolated enum Lane {
     /// The clock's centre and the width its date may take, so the 44pt dial clears the faces' rings (which start at x 55.5) by 3.5pt.
     static let clockX: CGFloat = 30
     static let clockWidth: CGFloat = 50
+    /// The pull clock's date: wider than the dial, as no faces are beside it in the gap, and 4pt clear of the screen's edge.
+    static let pullDateWidth: CGFloat = 52
     /// The content column starts 26pt right of the rail.
     static let content: CGFloat = rail + 26
 }

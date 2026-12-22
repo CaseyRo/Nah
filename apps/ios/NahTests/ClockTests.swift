@@ -3,6 +3,10 @@ import Testing
 @testable import Nah
 
 struct ClockTests {
+    @Test func thePullDateKeepsClearOfTheScreenEdge() {
+        #expect(Lane.clockX - Lane.pullDateWidth / 2 >= 4)
+    }
+
     let cal = Calendar.current
     func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date {
         cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))!

@@ -26,9 +26,9 @@ private struct MomentText: View {
                 }
             if full > shown + 1 {
                 Button { focus?.open(Focus(moment: moment)) } label: {
-                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
+                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readon.\(moment.id)")
+                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readon.\(moment.id)")
             }
         }
         .focusSource(full > shown + 1 ? focus : nil, Focus(moment: moment))  // title, excerpt and "Read on" together: like the focus it grows into
@@ -152,9 +152,9 @@ struct MomentRow: View {
             if moment.transcript != nil {
                 Button { focus?.open(Focus(moment: moment, reading: true)) } label: {
                     Text("Read it").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment, reading: true))
-                        .padding(.vertical, 12).contentShape(.rect)
+                        .padding(.vertical, 14).contentShape(.rect)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readit.\(moment.id)")
+                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readit.\(moment.id)")
             }
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
@@ -218,6 +218,7 @@ struct ReactorList: View {
                         ReactionFace(reaction: reaction)
                         Text(person.name).font(.nahCaption).foregroundStyle(.text2)
                     }
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(person.name), \(reaction.label)")
                 }
             }
         }

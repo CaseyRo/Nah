@@ -312,15 +312,20 @@ struct FlowLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for (s, p) in zip(subviews, arrange(bounds.width, subviews).points) {
-            s.place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+            s.place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: fit(s, bounds.width))
         }
+    }
+
+    /// Its own size, unless it is wider than a whole line: then it wraps.
+    private func fit(_ s: LayoutSubview, _ width: CGFloat) -> ProposedViewSize {
+        s.sizeThatFits(.unspecified).width > width ? ProposedViewSize(width: width, height: nil) : .unspecified
     }
 
     private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], size: CGSize) {
         var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxX: CGFloat = 0
         var points: [CGPoint] = []
         for s in subviews {
-            let sz = s.sizeThatFits(.unspecified)
+            let sz = s.sizeThatFits(fit(s, width))
             if x > 0 && x + sz.width > width { x = 0; y += rowH + spacing; rowH = 0 }
             points.append(CGPoint(x: x, y: y))
             x += sz.width + spacing
