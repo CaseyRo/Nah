@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 enum CropShape: String, CaseIterable {
@@ -62,13 +63,23 @@ nonisolated struct Crop: Equatable {
 
 extension UIImage {
     /// The upright image's size in pixels.
-    var pixels: CGSize { CGSize(width: size.width * scale, height: size.height * scale) }
+    nonisolated var pixels: CGSize { CGSize(width: size.width * scale, height: size.height * scale) }
 
-    /// `rect` of the upright image at full resolution; drawing applies the EXIF orientation.
-    func cropped(to rect: CGRect) -> UIImage {
+    /// A picked photo, upright, decoded straight to at most 3000px on its long side: a 48 megapixel original is never held whole.
+    @concurrent nonisolated static func picked(_ data: Data) async -> UIImage? {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: 3000] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        return UIImage(cgImage: image)
+    }
+
+    /// `rect` of the upright image, pixel for pixel; drawing applies the EXIF orientation.
+    @concurrent nonisolated func cropped(to rect: CGRect) async -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
+        format.preferredRange = .standard  // a wide-colour photo would otherwise take twice the memory
         return UIGraphicsImageRenderer(size: rect.size, format: format).image { _ in
             draw(in: CGRect(origin: CGPoint(x: -rect.minX, y: -rect.minY), size: pixels))
         }

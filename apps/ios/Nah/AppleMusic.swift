@@ -16,6 +16,13 @@ nonisolated struct NowSong: Sendable {
     }
 }
 
+/// Waits for `task`, cancelling it after `cap` so that the wait ends.
+func settle(_ task: Task<Void, Never>, within cap: Duration) async {
+    let timer = Task { try await Task.sleep(for: cap); task.cancel() }
+    await task.value
+    timer.cancel()
+}
+
 /// Reads the system's Music player, or else every song's play date to find the last one played, and keeps only the one song offered
 /// (NSAppleMusicUsageDescription says so).
 /// The simulator has no Apple Music: `-demoMusic playing|changes|played|ask|refused|none` (DEBUG) stands in for it.
@@ -74,6 +81,15 @@ enum AppleMusic {
 
     /// The preview and Apple Music link for a store id, from the same iTunes API `fetch-songs.sh` asks. Nil when there is no answer.
     static func lookUp(_ storeID: String, for song: SongLinks) async -> SongLinks? {
+        #if DEBUG
+        // `-demoStoreID slow`: an answer that takes a while, as on a bad connection.
+        if demo != nil, storeID == "slow" {
+            try? await Task.sleep(for: .seconds(1.8))
+            var found = song
+            found.previewUrl = Bundle.main.url(forResource: "voice-sam", withExtension: "m4a")
+            return found
+        }
+        #endif
         var url = URLComponents(string: "https://itunes.apple.com/lookup")!
         url.queryItems = [URLQueryItem(name: "id", value: storeID), URLQueryItem(name: "country", value: Locale.current.region?.identifier ?? "US")]
         guard let (data, _) = try? await URLSession.shared.data(from: url.url!) else { return nil }

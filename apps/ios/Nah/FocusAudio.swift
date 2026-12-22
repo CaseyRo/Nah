@@ -46,7 +46,7 @@ nonisolated private func routeReason(_ n: Notification) -> AVAudioSession.RouteC
             try? await Task.sleep(for: .milliseconds(50))
             if !measured, item.status == .readyToPlay, item.duration.seconds > 0 { duration = item.duration.seconds; measured = true }
             if item.status == .readyToPlay { ready = true }
-            if item.status == .failed { failed = true }
+            if item.status == .failed { failed = true; pause(); return }  // the session goes back at once
             let t = p.currentTime().seconds
             elapsed = t.isFinite ? min(max(t, 0), duration) : 0
             playing = p.timeControlStatus != .paused  // a call or Siri pauses it from outside
@@ -57,7 +57,7 @@ nonisolated private func routeReason(_ n: Notification) -> AVAudioSession.RouteC
     }
 
     func toggle() {
-        guard let player else { return }
+        guard let player, !failed else { return }
         if player.timeControlStatus == .paused {
             try? AVAudioSession.sharedInstance().setActive(true)
             holdsAudio = true

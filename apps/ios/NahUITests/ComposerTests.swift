@@ -70,6 +70,43 @@ final class ComposerTests: XCTestCase {
         assertReturnEndsThePlace(app, "Friedrichshain-Kreuzberg am Landwehrkanal")
     }
 
+    @MainActor
+    func testAtTheLargestStandardTextSizeAnOrdinaryPlaceIsWhole() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL", "-demoPhoto", "YES"], place: "Prenzlauer Berg")
+        openComposer(app, "photo")
+        let place = element(app, "composer.place")
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let font = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: UITraitCollection(preferredContentSizeCategory: .extraExtraExtraLarge))
+        let name = ("Prenzlauer Berg" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: font.pointSize, weight: .medium)])
+        XCTAssertGreaterThanOrEqual(place.frame.width, name.width.rounded(.up), "the name is cut")
+        XCTAssertLessThanOrEqual(place.frame.maxX, app.buttons["composer.post"].frame.minX)
+        keep(app, "xxxl place")
+    }
+
+    @MainActor
+    func testPostWhileTheSongIsLookedUpStillPostsItsPreview() {
+        let app = launch(["-demoMusic", "playing", "-demoStoreID", "slow", "-noLinks", "YES"])
+        openComposer(app, "music")
+        let row = app.buttons["composer.song.apple-music"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 6))
+        let posted = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song.' AND label CONTAINS 'Heroes'")).firstMatch
+        XCTAssertTrue(posted.waitForExistence(timeout: 3))
+        posted.tap()
+        XCTAssertTrue(app.buttons["focus.disc"].waitForExistence(timeout: 5), "posted without its preview")
+    }
+
+    @MainActor
+    func testAPhotoThatWillNotLoadSaysSo() {
+        let app = launch(["-demoPick", "broken"])
+        openComposer(app, "photo")
+        XCTAssertTrue(app.staticTexts["composer.photo.failed"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["composer.post"].isEnabled)
+    }
+
     /// At the 60-character limit the Return's line break is the 61st character.
     @MainActor
     func testReturnEndsAFullLengthPlace() {
@@ -592,6 +629,21 @@ final class ComposerTests: XCTestCase {
         let transcript = app.staticTexts["focus.transcript"]
         XCTAssertTrue(transcript.waitForExistence(timeout: 3))
         XCTAssertTrue(transcript.label.contains("That's him"))
+    }
+
+    @MainActor
+    func testAtTheLargestTextSizeATakesTimeStaysOnOneLine() {
+        let app = launchAtTheLargestTextSize(["-demoVoice", "YES"])
+        openComposer(app, "voice")
+        app.buttons["voice.record"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["voice.record"].tap()
+        XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        let time = element(app, "voice.time")
+        XCTAssertLessThan(time.frame.height, 80, "wrapped")
+        XCTAssertGreaterThan(time.frame.width, time.frame.height * 3)
+        keep(app, "largest take")
     }
 
     @MainActor
