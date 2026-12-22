@@ -293,4 +293,38 @@ final class FocusTests: XCTestCase {
         XCTAssertTrue(app.buttons["focus.close"].waitForNonExistence(timeout: 4))
         XCTAssertTrue(app.buttons["Reacted with Wow"].waitForExistence(timeout: 3))
     }
+
+}
+
+/// Listening and reading a voice moment at the largest text size.
+final class VoiceAtLargestSizeTests: XCTestCase {
+    @MainActor
+    private func open(_ id: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let row = app.buttons[id]
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1)
+        row.tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        return app
+    }
+
+    @MainActor
+    func testListeningScrollsToTheBottomEdge() {
+        let app = open("play.5")
+        let scroll = app.scrollViews.containing(.staticText, identifier: "focus.elapsed").firstMatch
+        XCTAssertGreaterThan(scroll.frame.maxY, app.frame.maxY - 40)  // the home indicator's room, not 24pt more
+    }
+
+    @MainActor
+    func testTheReadingTimeStaysOnOneLine() {
+        let app = open("readit.5")
+        let elapsed = app.staticTexts["focus.elapsed"]
+        XCTAssertGreaterThan(elapsed.frame.width, elapsed.frame.height)
+        XCTAssertLessThan(elapsed.frame.height, 50)
+    }
 }

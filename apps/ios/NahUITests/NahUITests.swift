@@ -273,4 +273,95 @@ final class NahUITests: XCTestCase {
         XCTAssertEqual(names.compactMap(hittable).count, 0)
         XCTAssertEqual(disc.label, "React")
     }
+
+    /// The faces are beside their names and the resting clock's date is invisible: neither is ever an element, and nor is anything behind what lies on top.
+    @MainActor
+    func testHiddenThingsStayOutOfReach() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES", "-reduceMotionDemo", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        assertNoStrays(app)
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        assertNoStrays(app)
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        assertNoStrays(app)
+        app.buttons["photo.3"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(app.buttons["photo.3"].exists, "the feed behind focus")
+        XCTAssertFalse(app.buttons["plus"].exists)
+    }
+
+    @MainActor
+    func testNothingBehindTheOpeningScreenIsReachable() {
+        for args in [[], ["-reduceMotionDemo", "YES"]] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-splashSeconds", "60"] + args
+            app.launch()
+            XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
+            XCTAssertEqual(app.images.matching(identifier: "Nah?").count, 1)
+            assertNoStrays(app)
+            XCTAssertFalse(app.buttons["photo.3"].exists)
+            XCTAssertFalse(app.buttons["plus"].exists)
+            XCTAssertFalse(app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].exists)
+        }
+    }
+
+    /// No face is read by its file name, and no date is read while the clock rests.
+    @MainActor
+    private func assertNoStrays(_ app: XCUIApplication) {
+        XCTAssertEqual(app.images.matching(NSPredicate(format: "label BEGINSWITH 'face-' OR identifier BEGINSWITH 'face-'")).count, 0)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]{2} [0-9]+ [A-Z][a-z]{2}")).count, 0)
+    }
+
+    /// A first pull after posting shows what it brought above what was posted.
+    @MainActor
+    func testTheArrivingMomentLandsAboveWhatWasPosted() {
+        for args in [[], ["-reduceMotionDemo", "YES"]] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-noSplash", "YES", "-demoPosted", "YES"] + args
+            app.launch()
+            let mine = app.staticTexts["Coffee on the balcony again."]
+            XCTAssertTrue(mine.waitForExistence(timeout: 6))
+            Thread.sleep(forTimeInterval: 1)
+            pull(app)
+            let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
+            XCTAssertTrue(kettle.waitForExistence(timeout: 6))
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertLessThan(kettle.frame.minY, mine.frame.minY)
+        }
+    }
+
+    @MainActor
+    func testReadItAndReadOnAreFingerSized() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        for id in ["readit.5", "readon.6"] { XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 44, id) }
+    }
+
+    /// On the small phone at the largest size the feed was laid out wider than the screen.
+    @MainActor
+    func testAtTheLargestTextSizeTheFeedKeepsItsMargins() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let plus = app.buttons["plus"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.frame.maxX - plus.frame.maxX, 24, accuracy: 1)
+    }
+
+    /// Each reaction on your own moment is read with its name.
+    @MainActor
+    func testAReactorIsReadWithTheReaction() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        for label in ["Maya, Smile", "Sam, Love"] { XCTAssertTrue(app.descendants(matching: .any)[label].firstMatch.exists, label) }
+    }
 }

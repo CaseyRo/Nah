@@ -256,4 +256,33 @@ final class PhotoFocusTests: XCTestCase {
         XCTAssertFalse(isLandscape(app))
         XCTAssertTrue(photo.exists)
     }
+
+    /// Zoomed, the close mark gets its solid disc: it is the only control left, and the photo lies under it.
+    @MainActor
+    func testTheCloseMarkIsBackedWhileZoomed() throws {
+        let app = launch()
+        let photo = open(app, "photo.3")
+        photo.pinch(withScale: 3, velocity: 2)
+        Thread.sleep(forTimeInterval: 1)
+        let image = try XCTUnwrap(app.buttons["focus.close"].screenshot().image.cgImage)
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        // 12pt left of the mark's middle: inside the 32pt disc, clear of the glyph.
+        let dot = try XCTUnwrap(image.cropping(to: CGRect(x: image.width * 10 / 44, y: image.height / 2, width: 1, height: 1)))
+        context.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let surface1 = [[255, 255, 255], [32, 30, 28]]  // light, dark
+        XCTAssertTrue(surface1.contains { zip($0, rgba).allSatisfy { abs($0 - Int($1)) <= 2 } }, "\(rgba)")
+    }
+
+    @MainActor
+    func testAtTheLargestTextSizeTheTurnHintStaysOnScreen() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        _ = open(app, "photo.3")
+        let turn = app.buttons["focus.turn"]
+        XCTAssertTrue(turn.waitForExistence(timeout: 3))
+        XCTAssertGreaterThanOrEqual(turn.frame.minX, app.frame.minX)
+        XCTAssertLessThanOrEqual(turn.frame.maxX, app.frame.maxX)
+        shot("turn-hint-xxxl")
+    }
 }
