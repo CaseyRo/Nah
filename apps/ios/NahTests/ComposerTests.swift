@@ -49,6 +49,27 @@ struct ComposerTests {
         #expect(!player.playing && !player.holdsAudio)
     }
 
+    @Test func aClipPlaysAfterOneThatWouldNotLoad() async throws {
+        let player = FocusPlayer()
+        let broken = Task { await player.run(url: URL(filePath: "/nowhere.m4a"), fallback: 5, autoplay: false) }
+        for _ in 0..<100 where !player.failed { try await Task.sleep(for: .milliseconds(50)) }
+        broken.cancel()
+        await broken.value
+        let url = try #require(Bundle.main.url(forResource: "voice-sam", withExtension: "m4a"))
+        let run = Task { await player.run(url: url, fallback: 5, autoplay: false) }
+        defer { run.cancel() }
+        for _ in 0..<100 where !player.ready { try await Task.sleep(for: .milliseconds(50)) }
+        player.toggle()
+        #expect(!player.failed && player.playing)
+    }
+
+    @Test func aTakeStoppedBeforeAnySoundIsNoTake() async {
+        let empty = recorder(opened: {})
+        await empty.start()
+        await empty.stop()
+        #expect(empty.phase == .idle && empty.take == nil && empty.trouble == .failed && !empty.holdsAudio)
+    }
+
     /// The steps the simulator cannot take, replaced: the microphone "opens" by taking the session only.
     private func recorder(opened: @escaping () -> Void, waiting: @escaping () async -> Void = {}) -> VoiceRecorder {
         let recorder = VoiceRecorder()
@@ -62,6 +83,7 @@ struct ComposerTests {
         let posted = recorder(opened: {})
         await posted.start()
         #expect(posted.phase == .recording && posted.holdsAudio)
+        posted.ingest(level: 0.5, at: 1)
         await posted.stop()
         #expect(posted.phase == .taken && !posted.holdsAudio)
 
@@ -112,6 +134,19 @@ struct ComposerTests {
         let small = try #require(await UIImage.picked(pier))
         #expect(small.pixels == UIImage(named: "photo-pier")?.pixels, "never enlarged")
         #expect(await UIImage.picked(Data("not a photo".utf8)) == nil)
+    }
+
+    @Test func aDeepCropIsCutFromTheOriginalAtNoMoreThan3000() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let big = UIGraphicsImageRenderer(size: CGSize(width: 6000, height: 4000), format: format).image { _ in }
+        // Stored sideways, as a portrait photo is.
+        let data = try #require(UIImage(cgImage: try #require(big.cgImage), scale: 1, orientation: .right).jpegData(compressionQuality: 0.8))
+        let copy = try #require(await UIImage.picked(data))
+        let deep = await copy.cut(Crop(shape: .square, zoom: 4), from: data)
+        #expect(deep.pixels == CGSize(width: 1000, height: 1000), "the original's pixels, not the 500 of the 3000px copy")
+        let whole = await copy.cut(Crop(), from: data)
+        #expect(whole.pixels == CGSize(width: 2000, height: 3000))
     }
 
     @Test func theWaitForTheLookUpIsCapped() async {

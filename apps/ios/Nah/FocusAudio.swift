@@ -25,6 +25,7 @@ nonisolated private func routeReason(_ n: Notification) -> AVAudioSession.RouteC
     func played(whole: Bool) -> Double { duration > 0 ? (whole ? elapsed.rounded(.down) : elapsed) / duration : 0 }
 
     func run(url: URL?, fallback: Double, autoplay: Bool) async {
+        (failed, ready, playing, elapsed) = (false, false, false, 0)  // one player plays one take after another
         guard let url else { failed = true; return }
         duration = fallback
         let item = AVPlayerItem(asset: AVURLAsset(url: url))

@@ -184,6 +184,8 @@ nonisolated final class TakeWriter: @unchecked Sendable {
     func stop() async {
         guard phase == .recording else { return }
         phase = .finishing
+        // Stopped before any sound arrived: the file would not play, so there is no take.
+        guard elapsed > 0 else { await tearDown(); trouble = .failed; return }
         demo?.cancel()
         if demoOn { heard.hear(heard.tail, isFinal: true) }  // the recogniser's finish does this for the real one
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0)
@@ -218,7 +220,7 @@ nonisolated final class TakeWriter: @unchecked Sendable {
         giveBackAudio()
     }
 
-    private func ingest(level: Float, at t: Double) {
+    func ingest(level: Float, at t: Double) {
         guard phase == .recording else { return }
         elapsed = t
         let slot = min(Int(t * 4), Limit.voice * 4 - 1)

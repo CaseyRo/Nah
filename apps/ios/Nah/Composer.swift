@@ -37,8 +37,10 @@ struct Draft {
     }
     /// The person typed, changed or cleared the place, so the phone's location no longer fills it.
     private(set) var placeIsTheirs = false
-    /// The picked original; cropping never changes it.
-    var photo: UIImage? { didSet { (crop, cropped) = (nil, nil) } }
+    /// The picked photo at up to 3000px; cropping never changes it.
+    var photo: UIImage? { didSet { (crop, cropped, original) = (nil, nil, nil) } }
+    /// The picked file, which a crop is cut from. Set after `photo`.
+    var original: Data?
     private(set) var crop: Crop?
     private(set) var cropped: UIImage?
     var song: SongLinks?
@@ -97,6 +99,7 @@ struct Composer: View {
     @State private var lookUp: Task<Void, Never>?
     @State private var posting: Task<Void, Never>?
     @State private var cropping = false
+    @State private var cutting: Task<Void, Never>?
     @State private var songs = SongLinks.all()
     @State private var music = AppleMusic.access
     @State private var now: NowSong?
@@ -187,10 +190,11 @@ struct Composer: View {
         .task(id: picked) {
             guard let item = picked else { return }
             pickFailed = false
+            let data = try? await item.loadTransferable(type: Data.self)
             var image: UIImage?
-            if let data = try? await item.loadTransferable(type: Data.self) { image = await UIImage.picked(data) }
+            if let data { image = await UIImage.picked(data) }
             guard !Task.isCancelled else { return }
-            if let image { draft.photo = image } else { pickFailed = true; AccessibilityNotification.Announcement("That photo did not load.").post() }
+            if let image { (draft.photo, draft.original) = (image, data) } else { pickFailed = true; AccessibilityNotification.Announcement("That photo did not load.").post() }
             picked = nil
         }
     }
@@ -393,8 +397,20 @@ struct Composer: View {
         .fullScreenCover(isPresented: $cropping) {
             if let photo = draft.photo {
                 Cropper(photo: photo, crop: draft.crop ?? Crop(), onDone: { new in
-                    Task { draft.apply(new, cut: await photo.cropped(to: new.rect(in: photo.pixels))); cropping = false }
-                }, onCancel: { cropping = false })
+                    guard cutting == nil else { return }
+                    cutting = Task {
+                        let image = await photo.cut(new, from: draft.original)
+                        guard !Task.isCancelled else { return }
+                        draft.apply(new, cut: image)
+                        (cropping, cutting) = (false, nil)
+                    }
+                }, onCancel: { cutting?.cancel(); (cropping, cutting) = (false, nil) })
+                .overlay {
+                    if cutting != nil {
+                        ProgressView().frame(width: 44, height: 44).background(.surface1, in: .circle)
+                            .allowsHitTesting(false).accessibilityLabel("Cropping photo")
+                    }
+                }
             }
         }
     }
