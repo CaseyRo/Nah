@@ -5,7 +5,20 @@ struct Person: Identifiable, Hashable {
     let name: String
     /// An image-asset name; nil means initials.
     var face: String? = nil
+    /// What they chose to show on their page; nil is "Rather not tell".
+    var gender: String? = nil
+    var pronouns: String? = nil
+    var orientation: String? = nil
+
+    /// The page's caption line; nil when all three are declined.
+    var about: String? {
+        let parts = [gender, pronouns, orientation].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 }
+
+/// A person's page shows this many moments, and this many more each time it is asked.
+nonisolated let pageLength = 5
 
 enum Reaction: CaseIterable { case smile, wink, sad, wow, love }
 
@@ -42,11 +55,21 @@ struct Circle {
     let moments: [Moment]  // newest first
     /// What the first pull to refresh brings: newer than every moment above.
     let arriving: Moment
+    /// Older than the feed: only a person's page shows these. Newest first.
+    let earlier: [Moment]
+
+    /// Everything on one person's page, newest first; `added` is what was posted or pulled since launch.
+    func moments(of person: Person, added: [Moment] = []) -> [Moment] {
+        (added + moments + earlier).filter { $0.by == person }
+    }
 
     static func mocked(now: Date) -> Circle {
-        let me = Person(id: 0, name: "You", face: "face-you")
-        let maya = Person(id: 1, name: "Maya", face: "face-maya"), sam = Person(id: 2, name: "Sam", face: "face-sam"), ana = Person(id: 3, name: "Ana")
-        let jonas = Person(id: 4, name: "Jonas", face: "face-jonas"), lotte = Person(id: 5, name: "Lotte", face: "face-lotte"), bram = Person(id: 6, name: "Bram")
+        let me = Person(id: 0, name: "You", face: "face-you", gender: "Man", pronouns: "he/him")
+        let maya = Person(id: 1, name: "Maya", face: "face-maya", gender: "Woman", pronouns: "she/her", orientation: "Bisexual")
+        let sam = Person(id: 2, name: "Sam", face: "face-sam", pronouns: "they/them", orientation: "Queer")
+        let ana = Person(id: 3, name: "Ana", pronouns: "she/her")
+        let jonas = Person(id: 4, name: "Jonas", face: "face-jonas"), bram = Person(id: 6, name: "Bram")
+        let lotte = Person(id: 5, name: "Lotte", face: "face-lotte", gender: "Woman, mostly", orientation: "I fall for people, not for types")
 
         // Day 0 is the latest day that has no moment in the future.
         let cal = Calendar.current
@@ -94,7 +117,68 @@ struct Circle {
             Moment(id: 14, by: jonas, at: at(-6, 17, 25), body: .text(title: nil, "Flat viewing number fourteen. This one has a window.")),
             Moment(id: 15, by: ana, at: at(-6, 10, 40), body: .music(title: "Lovesong", artist: "The Cure", art: "cover-lovesong")),
         ]
+        // What each person's page holds beyond the feed. The oldest of each is their first moment, a text: their answer on arriving.
+        func text(_ id: Int, _ by: Person, _ day: Int, _ h: Int, _ m: Int, _ words: String, title: String? = nil, place: String? = nil) -> Moment {
+            Moment(id: id, by: by, at: at(day, h, m), body: .text(title: title, words), place: place)
+        }
+        func photo(_ id: Int, _ by: Person, _ day: Int, _ h: Int, _ m: Int, _ image: String, _ line: String, place: String? = nil) -> Moment {
+            Moment(id: id, by: by, at: at(day, h, m), body: .photo(image: image, line: line), place: place)
+        }
+        func song(_ id: Int, _ by: Person, _ day: Int, _ h: Int, _ m: Int, _ title: String, _ artist: String, _ art: String) -> Moment {
+            Moment(id: id, by: by, at: at(day, h, m), body: .music(title: title, artist: artist, art: art))
+        }
+        // The two bundled clips, each with the words that are really said on it.
+        func blackbird(_ id: Int, _ by: Person, _ day: Int, _ h: Int, _ m: Int, _ line: String) -> Moment {
+            Moment(id: id, by: by, at: at(day, h, m), body: .voice(seconds: 18, line: line), audio: "voice-sam", transcript: "Listen. That's him. Same branch every morning.\n[a blackbird sings]")
+        }
+        func schoolWalk(_ id: Int, _ by: Person, _ day: Int, _ h: Int, _ m: Int, _ line: String) -> Moment {
+            Moment(id: id, by: by, at: at(day, h, m), body: .voice(seconds: 42, line: line), audio: "voice-ana", transcript: anaWords)
+        }
+        var passedDriving = text(108, me, -64, 16, 30, "Booked the driving test. No going back now.")
+        passedDriving.reactions = [(maya, .wow), (ana, .smile)]
+        var firstSoup = photo(105, me, -27, 19, 45, "photo-soup", "Made the soup Lotte swears by. She was right.", place: "Home")
+        firstSoup.reactions = [(lotte, .love)]
+        let morning = """
+        Coffee, the neighbour's radio, and for once nowhere to be. I kept thinking of the old flat, where the window \
+        only opened a hand's width and we still sat by it every Sunday with our knees touching, pretending it was a \
+        terrace. This one has a real door to the outside. I have already dragged a chair through it twice just because I can.
+        """
+        let older: [Moment] = [
+            text(101, maya, -9, 9, 12, morning, title: "The first morning on the balcony"),
+            photo(102, maya, -9, 17, 40, "photo-pier", "Walked until the city stopped.", place: "Wannsee"),
+            song(103, maya, -23, 22, 10, "Dreams", "Fleetwood Mac", "cover-dreams"),
+            blackbird(104, maya, -38, 7, 55, "He followed us to the new place, I'm sure of it."),
+            photo(106, maya, -61, 13, 5, "photo-craft", "Paint samples. All of them called some kind of oat."),
+            text(107, maya, -96, 20, 30, "That we finally found a flat with a balcony"),
+            song(109, me, -12, 8, 15, "Here Comes the Sun", "The Beatles", "cover-here-comes-the-sun"),
+            text(110, me, -19, 23, 5, "Stayed up rearranging the bookshelf by where I was when I read them."),
+            firstSoup,
+            photo(111, me, -41, 18, 20, "photo-pier", "The wind took my hat and I let it have it.", place: "Warnemünde"),
+            passedDriving,
+            blackbird(112, me, -83, 6, 40, "Awake too early, and then this."),
+            text(113, me, -140, 12, 0, "That I want to hear how your days really go."),
+            photo(121, sam, -10, 12, 30, "photo-soup", "Lunch at the desk, but make it lovely."),
+            text(122, sam, -15, 21, 0, "Called my dad. We talked about tomatoes for an hour and it was the best hour of the week."),
+            song(123, sam, -30, 23, 20, "Africa", "Toto", "cover-africa"),
+            photo(124, sam, -44, 7, 10, "photo-pier", "Swam. Regretted it for eight seconds."),
+            blackbird(125, sam, -58, 6, 50, "Meet my new alarm clock."),
+            text(126, sam, -77, 19, 40, "New job starts Monday. I have ironed one shirt and I'm very proud of it."),
+            text(127, sam, -118, 17, 15, "That the sea is twenty minutes from my door"),
+            song(131, ana, -17, 20, 45, "Here Comes the Sun", "The Beatles", "cover-here-comes-the-sun"),
+            schoolWalk(132, ana, -52, 8, 20, "Our walk, for when you miss the neighbourhood."),
+            text(133, ana, -105, 21, 30, "That she lost her first tooth and put it in my coat pocket"),
+            photo(141, jonas, -21, 19, 0, "photo-craft", "Built a shelf. It is nearly level."),
+            song(142, jonas, -49, 22, 35, "Take On Me", "a-ha", "cover-take-on-me"),
+            text(143, jonas, -88, 13, 25, "That I'm looking for a window that gets the afternoon"),
+            text(151, lotte, -14, 9, 5, "Seven of us for soup club. We ran out of bowls and used the mugs."),
+            song(152, lotte, -35, 18, 10, "Bohemian Rhapsody", "Queen", "cover-bohemian-rhapsody"),
+            text(153, lotte, -112, 20, 0, "That there is always a pot on, so come by"),
+            photo(161, bram, -13, 16, 20, "photo-pier", "Low tide. Nobody for a mile."),
+            blackbird(162, bram, -33, 7, 30, "Somebody is pleased about spring."),
+            text(163, bram, -67, 22, 50, "Night shift done. The bakery on the corner let me in early."),
+            text(164, bram, -125, 11, 45, "That I still can't whistle, and I've stopped pretending"),
+        ]
         let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
-        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving)
+        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving, earlier: older.sorted { $0.at > $1.at })
     }
 }

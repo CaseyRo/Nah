@@ -28,6 +28,9 @@ struct FeedView: View {
     @State private var wordMid: CGFloat = 0
     @AccessibilityFocusState private var firstFocused: Bool
     @Namespace private var zoom
+    /// The page's rows are their own zoom sources: the feed behind it has the same moments.
+    @Namespace private var pageZoom
+    @State private var path: [Person] = []
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
@@ -78,7 +81,7 @@ struct FeedView: View {
         (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
     }
 
-    var body: some View {
+    private var home: some View {
         ZStack {
             Color.surface2
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { screenMid = $0 })  // inside ignoresSafeArea: the whole screen's middle
@@ -114,6 +117,19 @@ struct FeedView: View {
             .onChange(of: plusOpen) { reacting.open = nil }
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post)
                 .opacity(splash ? 0 : 1)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            NavigationStack(path: $path) {
+                home
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: Person.self) { p in
+                        PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
+                                   focus: FocusLink(space: pageZoom, open: open))
+                    }
+            }
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
                 FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } }, isMine: focus.moment.by == circle.me)
@@ -126,11 +142,15 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        .onChange(of: path) { (reacting.open, reacting.paged) = (nil, !path.isEmpty) }
         #if DEBUG
+        .task {  // `-demoPerson 1`: open that person's page, for stills
+            if UserDefaults.standard.object(forKey: "demoPerson") != nil, let p = circle.people.first(where: { $0.id == UserDefaults.standard.integer(forKey: "demoPerson") }) { openPage(p) }
+        }
         .task { await AXDump.run() }
         #endif
         .fullScreenCover(item: Binding(get: { reduced ? nil : focus }, set: { focus = $0 })) { f in
-            FocusView(focus: f, isMine: f.moment.by == circle.me).navigationTransition(.zoom(sourceID: f, in: zoom))
+            FocusView(focus: f, isMine: f.moment.by == circle.me).navigationTransition(.zoom(sourceID: f, in: path.isEmpty ? zoom : pageZoom))
                 .environment(reacting).environment(\.reducedMotion, reduced)  // a cover does not inherit the feed's environment
         }
     }
@@ -143,6 +163,11 @@ struct FeedView: View {
             try? await Task.sleep(for: .milliseconds(600))
             firstFocused = true
         }
+    }
+
+    private func openPage(_ person: Person) {
+        reacting.open = nil
+        if path.isEmpty { path = [person] }  // a second tap during the push adds nothing
     }
 
     private func open(_ f: Focus) {
@@ -159,7 +184,10 @@ struct FeedView: View {
                     }
                 }
                 Spacer()
-                Avatar(person: circle.me, size: 32)
+                Button { openPage(circle.me) } label: {
+                    Avatar(person: circle.me, size: 32).padding(6).contentShape(.rect)  // 44pt
+                }
+                .buttonStyle(PressStyle()).padding(-6).accessibilityLabel("You").accessibilityIdentifier("header.you")
             }
             .opacity(splash ? 0 : 1)
             Wordmark().hidden()  // the header keeps the small one's size
@@ -255,7 +283,7 @@ struct FeedView: View {
     }
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
-        MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
+        MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
                   clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
     }

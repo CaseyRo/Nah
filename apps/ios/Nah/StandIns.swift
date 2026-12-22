@@ -41,6 +41,8 @@ struct PressStyle: ButtonStyle {
     var open: Int?
     /// Focus is open: its reaction row, not the feed's row behind it, answers to `open`.
     var focusing = false
+    /// A person's page is up: its rows answer, not the feed's behind it.
+    var paged = false
     /// Where the open row's disc and row are on screen, so a tap anywhere else can fold it.
     @ObservationIgnored var disc = CGRect.zero
     @ObservationIgnored var row = CGRect.zero
@@ -89,7 +91,8 @@ struct ReactionButton: View {
     @AccessibilityFocusState private var onDisc: Bool
 
     @Environment(\.inFocus) private var inFocus
-    private var isOpen: Bool { feed.open == id && feed.focusing == inFocus }
+    @Environment(\.onPage) private var onPage
+    private var isOpen: Bool { feed.open == id && feed.focusing == inFocus && (inFocus || feed.paged == onPage) }
     private var mine: Reaction? { feed.mine[id] }
     /// From the disc's centre to the first reaction's centre, and between two reactions.
     private let first: CGFloat = 46, step: CGFloat = 44

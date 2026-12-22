@@ -31,6 +31,8 @@ extension EnvironmentValues {
     /// Inside focus, and whether the moment there is the viewer's own.
     @Entry var inFocus = false
     @Entry var focusMine = false
+    /// Inside a person's page.
+    @Entry var onPage = false
 }
 
 /// Under Reduce Motion focus is not a system presentation, so a drag down leaves by hand; otherwise the zoom's own drag does it.
