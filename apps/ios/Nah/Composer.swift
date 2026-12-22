@@ -192,7 +192,7 @@ struct Composer: View {
                 let stacked = typeSize.isAccessibilitySize
                 let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                 row {
-                    placeChip
+                    placeChip.dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, a long name fills the sheet
                     if !stacked { Spacer(minLength: 0) }
                     Button(action: post) { Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3) }
                         .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!draft.canPost)
@@ -201,6 +201,7 @@ struct Composer: View {
             }
         }
         .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 12)
+        .fixedSize(horizontal: false, vertical: true)  // never squeezed by the body, or the sheet never learns its height
     }
 
     /// The composer's place chip (DESIGN.md Chips): filled in with where the person is, theirs to change or clear. Pomegranate Tint once it holds a place.

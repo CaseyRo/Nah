@@ -54,13 +54,20 @@ final class ComposerTests: XCTestCase {
     func testAtTheLargestTextSizeTheWholePlaceSitsAbovePost() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
                          place: "Friedrichshain-Kreuzberg am Landwehrkanal")
-        openComposer(app, "text")
         let place = element(app, "composer.place")
         let post = app.buttons["composer.post"]
-        XCTAssertTrue(place.waitForExistence(timeout: 3))
-        Thread.sleep(forTimeInterval: 1)  // the sheet and keyboard have settled
-        XCTAssertGreaterThan(place.frame.height, 80, "the name wraps")
-        XCTAssertLessThanOrEqual(place.frame.maxY, post.frame.minY)
+        for kind in ["voice", "text"] {
+            openComposer(app, kind)
+            XCTAssertTrue(place.waitForExistence(timeout: 3))
+            Thread.sleep(forTimeInterval: 1)  // the sheet and keyboard have settled
+            XCTAssertGreaterThan(place.frame.height, 40, "\(kind): the name wraps")
+            XCTAssertLessThanOrEqual(place.frame.maxY, post.frame.minY, kind)
+            XCTAssertLessThanOrEqual(post.frame.maxY, app.frame.maxY, kind)
+            if kind == "voice" {
+                app.buttons["composer.close"].tap()
+                XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+            }
+        }
         place.tap()
         place.typeText("\n")
         XCTAssertEqual(place.value as? String, "Friedrichshain-Kreuzberg am Landwehrkanal")
