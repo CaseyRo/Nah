@@ -316,7 +316,7 @@ Warm and considered. Soft corners, generous padding, handmade-adjacent geometry.
 ### Buttons
 
 - **Shape:** pill (`rounded-full`, 9999px) for text buttons, circle for glyph buttons. Pill rather than rectangle because Nah? is a place, not a console.
-- **Primary:** a 48px Pomegranate circle carrying a white 20px glyph, with its label beside it in Label typography and Text 1. No text is ever set on Pomegranate: white on `#EE3423` measures 4.08:1, under WCAG AA's 4.5:1 for text, while a glyph needs only 3:1. Pressed swaps the circle to Pomegranate Hover with a 150ms ease-out transition. The radial FAB and the send button are this component at their own sizes.
+- **Primary:** a 48px Pomegranate circle carrying a white 20px glyph, with its label beside it in Label typography and Text 1. No text is ever set on Pomegranate: white on `#EE3423` measures 4.08:1, under WCAG AA's 4.5:1 for text, while a glyph needs only 3:1. Pressed swaps the circle to Pomegranate Hover with a 150ms ease-out transition. The radial FAB and the send button are this component at their own sizes. The composer's Post is the one exception to the order: the word, then the circle, whose trailing edge sits on the sheet's content margin, under the thumb; other primary buttons keep the circle first (2026-12-22).
 - **Ghost:** Surface 1 background, Text 1 text, same shape and padding. Used for secondary actions in composer and onboarding. Pressed state shifts background to Surface 2.
 - **Destructive:** the primary shape with an Error circle, because white on `#EF4444` measures 3.76:1 and the same rule applies. Used only for "Discard" and "Leave Nah?" confirmations.
 - **Focus:** 2px Pomegranate outline at 4px offset from the button edge. Visible only on keyboard focus.

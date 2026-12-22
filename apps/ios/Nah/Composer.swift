@@ -191,7 +191,7 @@ struct Composer: View {
                     placeChip
                     Spacer(minLength: 0)
                     Button(action: post) { Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3) }
-                        .buttonStyle(PrimaryStyle(glyph: "arrow.up")).disabled(!draft.canPost)
+                        .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!draft.canPost)
                         .accessibilityIdentifier("composer.post")
                 }
             }

@@ -27,6 +27,38 @@ final class ComposerTests: XCTestCase {
         XCTAssertLessThan(posted.frame.minY, maya.frame.minY)
     }
 
+    /// The word, then the circle in the trailing corner. A button's children are not elements, so this reads the
+    /// pixels: above the glyph the circle's fill is at the trailing end, and bare sheet is at the leading end.
+    @MainActor
+    func testPostReadsWordThenCircleInEveryComposer() {
+        let app = launch()
+        for kind in ["text", "photo", "music", "voice"] {
+            openComposer(app, kind)
+            let post = app.buttons["composer.post"]
+            XCTAssertEqual(post.label, "Post")
+            XCTAssertGreaterThanOrEqual(post.frame.height, 44)
+            XCTAssertEqual(post.frame.maxX, app.frame.maxX - 20, accuracy: 1, kind)
+            Thread.sleep(forTimeInterval: 1)  // the sheet has settled
+            let image = post.screenshot().image
+            let size = image.size
+            let sheet = pixel(image, x: 1, y: 1)
+            XCTAssertNotEqual(pixel(image, x: size.width - 24, y: size.height / 2 - 18), sheet, "\(kind): no circle at the trailing end")
+            XCTAssertEqual(pixel(image, x: 24, y: size.height / 2 - 18), sheet, "\(kind): a circle at the leading end")
+            app.buttons["composer.close"].tap()
+            XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        }
+    }
+
+    /// The RGB of the pixel at a point of the image.
+    private func pixel(_ image: UIImage, x: CGFloat, y: CGFloat) -> [UInt8] {
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let at = CGPoint(x: x * image.scale, y: y * image.scale)
+        context.draw(image.cgImage!, in: CGRect(x: -at.x, y: at.y + 1 - CGFloat(image.cgImage!.height), width: CGFloat(image.cgImage!.width), height: CGFloat(image.cgImage!.height)))
+        return Array(rgba.prefix(3))
+    }
+
     @MainActor
     func testPostText() {
         let app = launch()

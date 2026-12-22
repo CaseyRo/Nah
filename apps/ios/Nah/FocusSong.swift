@@ -23,14 +23,17 @@ struct PrimaryStyle: ButtonStyle {
     var glyph = "arrow.up.right"
     var fill = Color.pomegranate
     var pressed = Color.pomegranateHover
+    /// The composer's Post: word first, so the circle sits in the trailing corner under the thumb.
+    var labelFirst = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
+            if labelFirst { configuration.label }
             Image(systemName: glyph).font(.system(size: 20, weight: .semibold)).foregroundStyle(enabled ? Color.onPomegranate : .text3)
                 .frame(width: 48, height: 48)
                 .background(enabled ? (configuration.isPressed ? pressed : fill) : .surface5, in: .circle)
-            configuration.label
+            if !labelFirst { configuration.label }
         }
         .contentShape(.rect)  // the gap between circle and label is part of the button
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
