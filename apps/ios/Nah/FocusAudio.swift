@@ -21,6 +21,9 @@ nonisolated func clipTime(_ seconds: Int) -> String { "\(seconds / 60):\(String(
         duration = fallback
         let item = AVPlayerItem(asset: AVURLAsset(url: url))
         let p = AVPlayer(playerItem: item)
+        #if targetEnvironment(simulator)
+        p.isMuted = true  // test runs would play out loud on the Mac someone is working at
+        #endif
         player = p
         try? AVAudioSession.sharedInstance().setCategory(.playback)  // heard with the silent switch on
         if autoplay { toggle() }
