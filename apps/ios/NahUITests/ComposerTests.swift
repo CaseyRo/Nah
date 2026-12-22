@@ -303,6 +303,7 @@ final class ComposerTests: XCTestCase {
         XCTAssertEqual(photo.value as? String, "Zoom 100 percent")
         photo.pinch(withScale: 2, velocity: 1)
         let zoomed = photo.value as? String
+        keep(app, "cropper")
         // A long pull down is the cropper's own drag: it neither closes it nor asks to discard behind it.
         let from = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)))
@@ -311,6 +312,7 @@ final class ComposerTests: XCTestCase {
         XCTAssertFalse(app.buttons["composer.discard"].exists)
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(pick.frame.width / pick.frame.height, 1, accuracy: 0.05, "the composer shows the square")
+        keep(app, "cropped")
 
         crop.tap()
         XCTAssertTrue(square.waitForExistence(timeout: 3))
@@ -408,7 +410,7 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(keys.waitForExistence(timeout: 3))
         text.typeText(" Middle.\n\nSnow.\n")
         assertCaretLineShows(text, post: post)
-        XCTContext.runActivity(named: "long text") { $0.add(XCTAttachment(screenshot: app.screenshot())) }
+        keep(app, "long text")
         post.tap()
         XCTAssertTrue(post.waitForNonExistence(timeout: 4))
         assertOnTop(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The long walk home'")).firstMatch, in: app)
@@ -434,7 +436,15 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         assertWritingRoom(app.textViews["composer.text"], post: app.buttons["composer.post"], keys: app.keyboards.firstMatch, atLeast: 190)
-        XCTContext.runActivity(named: "largest text") { let a = XCTAttachment(screenshot: app.screenshot()); a.lifetime = .keepAlways; $0.add(a) }
+        keep(app, "largest text")
+    }
+
+    /// A still for the eye, kept with the test's result.
+    @MainActor
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        (shot.name, shot.lifetime) = (name, .keepAlways)
+        add(shot)
     }
 
     /// The writing ends above the place and Post, which end above the keyboard.
