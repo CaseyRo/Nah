@@ -46,7 +46,7 @@ private struct DragToLeave: ViewModifier {
 }
 
 /// A drag down that starts with the scroll at its top leaves, with or without Reduce Motion: the scroll view swallows the zoom's own drag.
-private struct LeaveFromTop: ViewModifier {
+struct LeaveFromTop: ViewModifier {
     @Environment(\.leave) private var leave
     @State private var top = true
     @State private var fromTop: Bool?
@@ -66,11 +66,13 @@ private struct LeaveFromTop: ViewModifier {
 /// The feed's reaction disc under someone else's moment, or who reacted under your own. Spans its container; the centred layouts add the 24pt margins.
 struct FocusReactions: View {
     let moment: Moment
+    /// Lying over a photo: who reacted needs its own solid backing (the disc has one).
+    var overPhoto = false
     @Environment(\.focusMine) private var mine
     @Environment(\.reducedMotion) private var reduced
 
     var body: some View {
-        Group { if mine { ReactorList(moment: moment) } else { ReactionButton(id: moment.id, motion: !reduced) } }
+        Group { if mine { ReactorList(moment: moment).padding(overPhoto && !moment.reactions.isEmpty ? 12 : 0).background(overPhoto ? Color.surface1 : .clear, in: .rect(cornerRadius: 22)) } else { ReactionButton(id: moment.id, motion: !reduced) } }
             .frame(maxWidth: .infinity, alignment: .leading)  // the disc at the leading edge, so the row has the width it has on the feed
     }
 }
@@ -90,6 +92,46 @@ struct FocusColumn<Content: View>: View {
     }
 }
 
+/// Media in focus hides the status bar (HIG, status bars); a tap on the media or the bare ground shows it, another hides it.
+private struct MediaStatusBar: ViewModifier {
+    var on: Bool
+    var backing: Color
+    @State private var shown = false
+    @Environment(Reacting.self) private var reacting
+
+    func body(content: Content) -> some View {
+        // Read at render: the tap that folds an open row does nothing else, whichever of the two gestures runs first.
+        let folding = reacting.open != nil
+        content.contentShape(.rect)
+            .onTapGesture { if on, !folding { shown.toggle() } }
+            // Keeps the shown bar readable over the media, and fades with it; a zero height strip whose background fills the top safe area.
+            .overlay(alignment: .top) {
+                Color.clear.frame(height: 0).background(backing, ignoresSafeAreaEdges: .top)
+                    .opacity(shown ? 1 : 0).allowsHitTesting(false)
+            }
+            .statusBarHidden(on && !shown)
+            .animation(.easeOut(duration: 0.25), value: shown)
+    }
+}
+
+extension View { func mediaStatusBar(_ on: Bool = true, backing: Color = .clear) -> some View { modifier(MediaStatusBar(on: on, backing: backing)) } }
+
+/// The close mark; over a cover it sits on a solid Surface 1 disc, so it reads on any picture.
+private struct CloseMark: View {
+    let disc: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(.text2)
+                .frame(width: 32, height: 32).background(disc ? Color.surface1 : .clear, in: .circle)
+                .frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).padding(.trailing, 10)
+        .accessibilityLabel("Close").accessibilityIdentifier("focus.close")
+    }
+}
+
 extension View { fileprivate func dragToLeave(_ on: Bool = true) -> some View { modifier(DragToLeave(on: on)) } }
 
 struct FocusView: View {
@@ -99,20 +141,22 @@ struct FocusView: View {
     var isMine = false
     @Environment(\.dismiss) private var dismiss
     @Environment(Reacting.self) private var reacting
+    /// Only a landscape photo can turn the interface.
+    @State private var landscape = false
+    /// Turned back: focus is on its way out once the turn is done.
+    @State private var closing = false
 
     var body: some View {
         content
-            .environment(\.leave, Leave(run: leave, byDrag: onClose != nil))
+            // Turned, the zoom's own drag would show the feed sideways: a drag down turns back first, by hand.
+            .environment(\.leave, Leave(run: leave, byDrag: onClose != nil || landscape))
+            .interactiveDismissDisabled(landscape)
             .environment(\.inFocus, true).environment(\.focusMine, isMine)
-            .overlay(alignment: .topTrailing) {
-                Button(action: leave) {
-                    Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(.text2)
-                        .frame(width: 44, height: 44).contentShape(.rect)
-                }
-                .buttonStyle(PressStyle()).padding(.trailing, 10)
-                .accessibilityLabel("Close").accessibilityIdentifier("focus.close")
-            }
+            .overlay(alignment: .topTrailing) { CloseMark(disc: overCover || landscape, action: leave).padding(.top, landscape ? 12 : 0) }
             .background(Color.surface2.ignoresSafeArea())
+            .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { reacting.open = nil; landscape = $0 }
+            // Closed only once the turn has finished: any sooner and the feed shows still laid out sideways.
+            .background(TurnedBack(starts: { closing = true; Orientation.allow(.portrait) }, ended: close).ignoresSafeArea())
             .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row, as on the feed
                 if reacting.open != nil, reacting.outside($0.location) { reacting.open = nil }
             })
@@ -121,15 +165,22 @@ struct FocusView: View {
             .accessibilityAction(.escape, leave)
     }
 
+    private var overCover: Bool { if case .music = focus.moment.body { true } else { false } }
+
+    /// Turned, the interface comes back to portrait first and that closes focus.
     private func leave() {
         reacting.open = nil
+        if landscape { Orientation.allow(.portrait, turnTo: .portrait) } else { close() }
+    }
+
+    private func close() {
         if let onClose { onClose() } else { dismiss() }
     }
 
     @ViewBuilder private var content: some View {
         let m = focus.moment
         switch m.body {
-        case .photo(let image, let line): PhotoFocus(by: m.by.name, image: image, picture: m.picture, line: line)
+        case .photo(let image, let line): PhotoFocus(moment: m, image: image, line: line, landscape: landscape, closing: closing)
         case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
         case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
         case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
@@ -138,31 +189,70 @@ struct FocusView: View {
     }
 }
 
-/// A photo at the full width on the bare ground. Pinch to look closer, pan while zoomed, double tap to fit again, nothing else.
+/// A photo on the bare ground with its reactions at the foot. Pinch to look closer, pan while zoomed, double tap to fit again.
+/// A landscape photo may be turned: then it fills the screen, and a tap shows the status bar instead of leaving.
 private struct PhotoFocus: View {
-    let by: String, image: String, picture: UIImage?, line: String?
+    let moment: Moment, image: String, line: String?, landscape: Bool, closing: Bool
     @Environment(\.leave) private var leave
+    @Environment(\.reducedMotion) private var reduced
+    @Environment(Reacting.self) private var reacting
+    @State private var hint = false
     @State private var scale: CGFloat = 1
     @State private var kept: CGFloat = 1
     @State private var offset = CGSize.zero
     @State private var held = CGSize.zero
     @State private var size = CGSize.zero
 
+    private var picture: UIImage? { moment.picture ?? UIImage(named: image) }
+    private var wide: Bool { picture.map { $0.size.width > $0.size.height } ?? false }
+
     var body: some View {
-        (picture.map { Image(uiImage: $0) } ?? Image(image)).resizable().scaledToFit().frame(maxWidth: .infinity)
+        // Read at render, as for the status bar: the tap that folds an open row does nothing else.
+        let folding = reacting.open != nil
+        (picture.map { Image(uiImage: $0) } ?? Image(image)).resizable().scaledToFit()
+            .accessibilityElement().accessibilityLabel("Photo by \(moment.by.name)").accessibilityValue(line ?? "")
+            .accessibilityAddTraits(.isImage).accessibilityIdentifier("focus.photo")
             .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
             .scaleEffect(scale).offset(offset)
+            // A frame of no height on the photo's bottom edge, so the hint hangs below it.
+            .overlay(alignment: .bottom) { turnHint.fixedSize().frame(height: 0, alignment: .top).offset(y: 4) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
             .onTapGesture(count: 2) { fit() }
-            .onTapGesture { leave.run() }
+            .gesture(TapGesture().onEnded { if !folding { leave.run() } }, including: landscape ? .subviews : .all)
             .gesture(MagnifyGesture().onChanged { scale = min(max(kept * $0.magnification, 1), 4); offset = clamped(offset) }
                 .onEnded { _ in kept = scale; held = offset })
             .simultaneousGesture(DragGesture().onChanged { offset = clamped(CGSize(width: held.width + $0.translation.width, height: held.height + $0.translation.height)) }
                 .onEnded { _ in held = offset }, including: scale > 1 ? .all : .subviews)
             .dragToLeave(scale == 1)
-            .accessibilityElement().accessibilityLabel("Photo by \(by)").accessibilityValue(line ?? "")
-            .accessibilityAddTraits(.isImage).accessibilityIdentifier("focus.photo")
+            .ignoresSafeArea(.container, edges: landscape ? .all : [])
+            // In portrait the foot takes its own room under the photo; turned, the photo ignores it and the foot lies over the photo.
+            // While zoomed it steps aside, so nothing lies over the photo being looked at.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                FocusReactions(moment: moment, overPhoto: landscape)
+                    .padding(.horizontal, landscape ? 16 : 24).padding(.vertical, landscape ? 4 : 12)
+                    .opacity(scale > 1 ? 0 : 1).allowsHitTesting(scale == 1).accessibilityHidden(scale > 1)
+            }
+            .mediaStatusBar(landscape, backing: .surface2)
+            .onChange(of: landscape) { (scale, kept, offset, held) = (1, 1, .zero, .zero) }
+            .onAppear { if wide { Orientation.allow(.allButUpsideDown) } }
+            .onDisappear { Orientation.allow(.portrait, turnTo: .portrait) }
+            .task {
+                // Half a second after the 350ms opening has settled.
+                try? await Task.sleep(for: .milliseconds(850))
+                withAnimation(reduced ? nil : .easeOut(duration: 0.3)) { hint = true }
+            }
+    }
+
+    /// The photo's own element, without the hint laid under it: that is a button of its own.
+    @ViewBuilder private var turnHint: some View {
+        if wide && !landscape && !closing && scale == 1 && hint {
+            Button { Orientation.allow(.allButUpsideDown, turnTo: .landscapeRight) } label: {
+                Label("Turn your phone", systemImage: "rectangle.landscape.rotate").font(.marker).foregroundStyle(.text2)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(PressStyle()).accessibilityIdentifier("focus.turn")
+        }
     }
 
     /// A zoomed photo can be panned only as far as its own edges.
@@ -210,6 +300,7 @@ private struct VoiceFocus: View {
             else { listening.transition(.opacity.animation(.easeIn(duration: 0.1))) }
         }
         .animation(.easeOut(duration: 0.15), value: reading)
+        .mediaStatusBar(!reading)
         .accessibilityElement(children: .contain).accessibilityLabel("Voice from \(moment.by.name), \(length) seconds").accessibilityIdentifier("focus")
         .task { await player.run(url: moment.audioURL ?? moment.audio.flatMap { Bundle.main.url(forResource: $0, withExtension: "m4a") }, fallback: Double(seconds), autoplay: !reading) }
         .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }

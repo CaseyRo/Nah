@@ -123,7 +123,11 @@ struct Composer: View {
             // `-demoPhoto YES`: the photo composer opens with a bundled photo chosen, for UI tests (the system picker cannot be driven).
             // `-demoText "..."` and `-demoSong cover-dreams` fill the other two the same way, for stills.
             let defaults = UserDefaults.standard
-            if kind == .photo, defaults.bool(forKey: "demoPhoto") { draft.photo = UIImage(named: "photo-pier") }
+            if kind == .photo, let demo = defaults.string(forKey: "demoPhoto") {
+                draft.photo = UIImage(named: "photo-pier")
+                // `-demoPhoto portrait` cuts it upright: every bundled photo is landscape.
+                if demo == "portrait", let cut = draft.photo?.cgImage?.cropping(to: CGRect(x: 400, y: 0, width: 600, height: 933)) { draft.photo = UIImage(cgImage: cut) }
+            }
             if kind == .text, let t = defaults.string(forKey: "demoText") { draft.text = t }
             if kind == .music, let c = defaults.string(forKey: "demoSong") { draft.song = songs.first { $0.cover == c } }
             #endif

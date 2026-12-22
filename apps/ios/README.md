@@ -1,6 +1,6 @@
 # Nah? for iPhone
 
-The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing and keeps nothing. The one thing it looks up is the name of the place you are in, with Apple (see Composer). iOS 27, iPhone, portrait.
+The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing and keeps nothing. The one thing it looks up is the name of the place you are in, with Apple (see Composer). iOS 27, iPhone, portrait; only a landscape photo in focus turns with the phone (`Orientation.swift`).
 
 ## Run it
 
@@ -29,7 +29,7 @@ On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsign
 
 ## Composer
 
-The + opens a sheet for text, photo, music or voice; posting is mocked and lands the moment at the top of the feed. Songs come from `Songs.json` (eight, made by `fetch-songs.sh`); the photo comes from the library. DEBUG launch arguments for tests and stills: `-demoPhoto YES` (photo preselected), `-demoComposer text|photo|music`, `-demoText "..."`, `-demoSong cover-dreams`, `-demoPosted YES`.
+The + opens a sheet for text, photo, music or voice; posting is mocked and lands the moment at the top of the feed. Songs come from `Songs.json` (eight, made by `fetch-songs.sh`); the photo comes from the library. DEBUG launch arguments for tests and stills: `-demoPhoto YES` (photo preselected; `portrait` cuts it upright), `-demoComposer text|photo|music`, `-demoText "..."`, `-demoSong cover-dreams`, `-demoPosted YES`.
 
 The place (`Place.swift`) fills itself in when a composer opens: the phone is asked once where it is, Apple's MapKit lookup names the neighbourhood, or else the district or the city, and the coordinate is dropped. The person can change or remove it. Location permission is asked the first time a composer opens; refused, the place is typed. `-demoPlace "Prenzlauer Berg"` (DEBUG) stands in for the location, and `-demoPlace ""` finds none, which is how the UI tests avoid the permission alert. To try the real lookup in the simulator: `xcrun simctl location "Nah standard" set 52.5400,13.4240`.
 
