@@ -371,12 +371,15 @@ Every moment is name, body, foot inside the content column. The four types diffe
 
 ### A person's page
 
-*(Rewritten 2026-09-23.)* A person's page reads exactly like the feed: the 64pt time lane, the 1pt rail, and every moment treatment from Moments in the feed, with no card boxes. Nah? has no card shell and no text tint anywhere.
+*(Rewritten 2026-09-23.)* A person's page reads exactly like the feed: the same time lane (72pt now), the 1pt rail, and every moment treatment from Moments in the feed, with no card boxes. Nah? has no card shell and no text tint anywhere.
 
 - **Head:** a 44pt back control, then, aligned to the content column's left edge, the xl avatar, the name in Headline, and, when the person chose to show them, their gender, pronouns and orientation in Caption, Text 2, joined by middle dots in that order. "Rather not tell" drops that part; with all three declined the line is gone.
 - **First moment:** the answer they gave on arriving, quoted under the caption line in Moment type. It also stands in the timeline at its date, like any other moment.
 - **Close:** a 1pt Surface 4 hairline under the head, where the lane begins.
-- **End of a page:** "Show earlier moments" in Label; nothing loads by scrolling alone.
+- **End of a page:** "Show earlier moments" in Label; nothing loads by scrolling alone. A page is five moments, newest first; the button adds five below and is gone when there are none. *(2026-12-22)*
+- **Opening it** *(2026-12-22)*: a name or a face on the feed, or your avatar in the header (a 44pt button, "You"). A push from the trailing side; back by the control or a swipe from the left edge, to the feed as it was. The deleted marker's name opens nothing.
+- **Rows** *(2026-12-22)*: no name and no face, which would repeat the head (a deleted moment keeps its bead). The time is level with the content's first line, and the first moment of each day carries its date under it ("Mon 21 Dec", the year on a second line when it is another one). The scrolling clock runs here as on the feed; no pull to refresh and no +.
+- **Back control** *(2026-12-22)*: a chevron in Text 1 on solid Surface 2 as wide as the time lane, pinned while the head scrolls away; the status bar stands on Surface 2 too.
 
 ### Chips
 

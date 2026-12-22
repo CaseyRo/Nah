@@ -81,7 +81,9 @@ struct PersonPage: View {
     private var back: some View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
-                .frame(width: 44, height: 44).background(.surface2, in: .circle).contentShape(.rect)
+                .frame(width: 44, height: 44).contentShape(.rect)
+                // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
+                .background(alignment: .leading) { Color.surface2.frame(width: Lane.rail - 8).offset(x: -10) }
         }
         .buttonStyle(PressStyle()).padding(.leading, 10)
         .accessibilityLabel("Back").accessibilityIdentifier("page.back")

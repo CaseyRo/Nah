@@ -17,7 +17,11 @@ On the Mac that has Xcode (cMBP), from this folder:
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
-A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too).
+A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too). `-demoPerson 1` opens that person's page (0 is yours); with it, `-demoScrollTo 107` shows every moment and puts that one in the middle.
+
+## A person's page
+
+A tap on a name or a face, or on your avatar in the header, pushes the page (`PersonPage.swift`). Its navigation bar is hidden, so `EdgeSwipeBack` turns the swipe from the left edge back on. Older moments than the feed's are in `Circle.earlier` and show on pages only. The name is set in Nunito Bold, bundled with its licence (`Nah/Nunito-OFL.txt`).
 
 ## TestFlight
 
@@ -39,4 +43,4 @@ Voice (`Voice.swift`) records up to 60 seconds with a live waveform and the time
 
 ## Not built yet
 
-A person's page, your circle and the first run.
+Your circle and the first run.
