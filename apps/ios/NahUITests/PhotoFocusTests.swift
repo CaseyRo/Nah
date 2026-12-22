@@ -1,0 +1,162 @@
+import XCTest
+
+/// A photo in focus: reactions at its foot, and a landscape one may be turned.
+final class PhotoFocusTests: XCTestCase {
+    @MainActor
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
+    override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demoPlace", ""] + extra
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func open(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let row = app.buttons[id]
+        for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1)  // the scroll comes to rest
+        row.tap()
+        let photo = app.descendants(matching: .any)["focus.photo"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        return photo
+    }
+
+    private func isLandscape(_ app: XCUIApplication) -> Bool {
+        let f = app.windows.firstMatch.frame
+        return f.width > f.height
+    }
+
+    private func turn(_ app: XCUIApplication, _ orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    @MainActor
+    private func reacts(_ args: [String]) {
+        let app = launch(args)
+        let photo = open(app, "photo.3")
+        let disc = app.buttons["React"].firstMatch
+        XCTAssertTrue(disc.isHittable)
+        XCTAssertGreaterThanOrEqual(disc.frame.minY, photo.frame.maxY)  // never over the photo in portrait
+        shot("portrait")
+        disc.tap()
+        let wows = app.buttons.matching(NSPredicate(format: "label == 'Wow'"))
+        for _ in 0..<30 where !wows.allElementsBoundByIndex.contains(where: \.isHittable) { Thread.sleep(forTimeInterval: 0.1) }
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("row")
+        wows.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        XCTAssertTrue(app.buttons["Reacted with Wow"].waitForExistence(timeout: 3))
+        XCTAssertTrue(photo.exists)
+        app.buttons["focus.close"].tap()
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Reacted with Wow"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testReactingToAPhotoShowsOnTheFeed() { reacts([]) }
+
+    @MainActor
+    private func turns(_ args: [String]) {
+        let app = launch(args)
+        turn(app, .landscapeLeft)
+        XCTAssertFalse(isLandscape(app))  // the feed does not turn
+        turn(app, .portrait)
+        let row = app.buttons["photo.9"]
+        for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1.5)
+        let before = row.frame
+        shot("feed-before")
+        let photo = open(app, "photo.9")
+        XCTAssertFalse(isLandscape(app))
+        XCTAssertTrue(app.buttons["focus.turn"].exists)
+        XCTAssertGreaterThanOrEqual(app.buttons["focus.turn"].frame.height, 44)
+        turn(app, .landscapeLeft)
+        XCTAssertTrue(isLandscape(app))
+        XCTAssertFalse(app.buttons["focus.turn"].exists)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertEqual(photo.frame.height, screen.height, accuracy: 1)  // as large as it can be uncropped
+        XCTAssertEqual(photo.frame.midX, screen.midX, accuracy: 1)
+        let disc = app.buttons["React"].firstMatch, close = app.buttons["focus.close"]
+        XCTAssertTrue(disc.isHittable && close.isHittable)
+        XCTAssertGreaterThanOrEqual(disc.frame.minX, 44)  // clear of the Dynamic Island on either side
+        XCTAssertLessThanOrEqual(close.frame.maxX, screen.maxX - 44)
+        shot("landscape")
+        photo.tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(photo.exists)  // turned, a tap does not leave
+        shot("landscape-tapped")
+        disc.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        for wow in app.buttons.matching(NSPredicate(format: "label == 'Love'")).allElementsBoundByIndex where wow.isHittable {
+            XCTAssertTrue(screen.contains(wow.frame))
+        }
+        shot("landscape-row")
+        turn(app, .portrait)
+        XCTAssertFalse(isLandscape(app))
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 3))  // closed by itself
+        XCTAssertEqual(row.frame, before)  // the feed has not lost its place
+        shot("feed-after")
+    }
+
+    @MainActor
+    func testTurningThePhoneTurnsOnlyALandscapePhotoAndTurningBackCloses() { turns([]) }
+
+    @MainActor
+    func testTurningUnderReduceMotion() { turns(["-reduceMotionDemo", "YES"]) }
+
+    /// The hint turns the interface with the phone held upright; the close mark brings the feed back in portrait.
+    @MainActor
+    func testTheHintTurnsAndTheCloseMarkComesBack() {
+        let app = launch()
+        let photo = open(app, "photo.3")
+        app.buttons["focus.turn"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(isLandscape(app))
+        shot("button-landscape")
+        app.buttons["focus.close"].tap()
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(isLandscape(app))
+        XCTAssertTrue(app.buttons["photo.3"].isHittable)
+    }
+
+    @MainActor
+    func testAPortraitPhotoDoesNotTurnAndShowsNoHint() {
+        let app = launch(["-demoPhoto", "portrait"])
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["plus.photo"].tap()
+        let post = app.buttons["composer.post"]
+        XCTAssertTrue(post.waitForExistence(timeout: 3))
+        post.tap()
+        let mine = app.buttons["Photo by You"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        mine.tap()
+        let photo = app.descendants(matching: .any)["focus.photo"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertGreaterThan(photo.frame.height, photo.frame.width)
+        XCTAssertFalse(app.buttons["focus.turn"].exists)
+        shot("portrait-photo")
+        turn(app, .landscapeLeft)
+        XCTAssertFalse(isLandscape(app))
+        XCTAssertTrue(photo.exists)
+    }
+}
