@@ -101,12 +101,17 @@ The composer for a photo, voice or music moment SHALL offer one optional short l
 
 ### Requirement: An optional place, and no location kept
 
-Every composer SHALL offer an optional place. When the person chooses to use their location, the app SHALL ask for location permission only then, after saying in one sentence what it is for. It SHALL ask the phone for its location once, and turn it into a place name through the operating system's place lookup, which the person can edit before posting. The person SHALL always be able to type a place instead, and SHALL be offered typing when location access is refused or the lookup fails. The moment SHALL carry the place as words only, sealed inside it, and neither the app nor any Nah? server SHALL keep coordinates (ruled 2026-09-15).
+Every composer SHALL offer an optional place. When a composer opens, the place SHALL be filled in with where the person is, and the person SHALL be able to change or remove it before posting (ruled by Casey 2026-12-22, COS-829; replaces the 2026-09-15 ruling that the person first asks for it). The app SHALL ask for location permission the first time a composer opens and never before, with one sentence saying what it is for. It SHALL ask the phone for its location once per composer, and turn it into a place name through the operating system's place lookup: the neighbourhood, or else the district or the city, and never a street or a house number. A place the person has typed, changed or removed SHALL NOT be filled in again. The person SHALL always be able to type a place instead, and SHALL be offered typing when location access is refused or the lookup fails. The moment SHALL carry the place as words only, sealed inside it, and neither the app nor any Nah? server SHALL keep coordinates (ruled 2026-09-15).
 
 #### Scenario: Using the phone's location
 
-- **WHEN** a person chooses to add their location to a moment
-- **THEN** a place name appears that they can edit, and the posted moment carries only that name
+- **WHEN** a person opens a composer and location access is allowed
+- **THEN** the name of the neighbourhood they are in appears as the place, they can change or remove it, and the posted moment carries only that name
+
+#### Scenario: Removing the filled-in place
+
+- **WHEN** a person removes the place the phone filled in
+- **THEN** it stays empty, and the moment posts without a place
 
 #### Scenario: Location refused or unavailable
 

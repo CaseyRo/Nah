@@ -14,6 +14,8 @@ Accepted (2026-04-26). Acknowledged most-expensive MVP option.
 
 **Amended 2026-09-23.** A text moment can be a full written post, not only a line: up to 10,000 characters, with an optional title, and no counter on either. People were reflective on Path, and a line is not enough room for that. It stays the text type, so there are still four types and four items in the +. On the feed a long text shows its title and opening lines, and reading on opens it on its own. The detail is in the `cdi-1884-moments` OpenSpec change (CDI-1899).
 
+**Amended 2026-12-22.** The place is filled in with where the person is when a composer opens, and they can change or remove it, instead of asking for it first (Casey, after posting from the iPhone prototype, COS-829). It names the neighbourhood, or else the district or the city, never a street. Everything else about a place stands: no coordinates are kept, typing is always possible, and refusing location access leaves the place to be typed. The detail is in the `cdi-1884-moments` OpenSpec change.
+
 ## Context
 
 A moment is the fundamental unit of Nah?. What types of moments can a user share? The earlier nah-vision spec listed five (photo/video, text, music, location, sleep/wake). The April session re-cut this down to MVP scale.

@@ -183,7 +183,13 @@ struct MomentRow: View {
 
     @ViewBuilder private var foot: some View {
         if isMine {
-            ReactorList(moment: moment).padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
+            if moment.place != nil || !moment.reactions.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
+                    ReactorList(moment: moment)
+                }
+                .padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
+            }
         } else {
             HStack(spacing: 12) {
                 ReactionButton(id: moment.id, motion: motion)

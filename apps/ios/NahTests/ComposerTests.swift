@@ -87,6 +87,26 @@ struct ComposerTests {
         m.song = song(); #expect(!m.isEmpty)
     }
 
+    @Test func thePhonesPlaceFillsInButNeverReplacesTheirs() {
+        var d = Draft(kind: .photo)
+        d.locate("Prenzlauer Berg"); #expect(d.place == "Prenzlauer Berg" && d.isEmpty)  // closing asks nothing
+        d.place = "Prenzlauer Berg"; #expect(d.isEmpty)  // the field writing back what it shows is not an edit
+        d.place = ""; d.locate("Prenzlauer Berg"); #expect(d.place.isEmpty)  // cleared stays cleared
+        d.place = "Home"; d.locate("Prenzlauer Berg"); #expect(d.place == "Home" && !d.isEmpty)
+    }
+
+    @Test func aPlaceIsTheNeighbourhoodAndNeverAStreet() {
+        func name(_ short: String?, _ city: String?, street: String? = nil, district: String? = nil, precise: Bool = true) -> String? {
+            Place.name(short: short, city: city, street: street, district: district, precise: precise)
+        }
+        #expect(name("Prenzlauer Allee 194, Prenzlauer Berg, Berlin", "Berlin", street: "Prenzlauer Allee", district: "Pankow") == "Prenzlauer Berg")
+        #expect(name("Strandweg 80, The Hague", "The Hague", street: "Strandweg", district: "Scheveningen") == "Scheveningen")
+        #expect(name("Zoo Palast, Hardenbergstraße, Berlin", "Berlin", street: "Hardenbergstraße", district: "Charlottenburg") == "Charlottenburg")
+        #expect(name("Haus 4, Hof 2, Berlin", "Berlin") == "Berlin")
+        #expect(name("Prenzlauer Allee 194, Prenzlauer Berg, Berlin", "Berlin", district: "Pankow", precise: false) == "Berlin")
+        #expect(name(nil, nil) == nil)
+    }
+
     @Test func aPostedMomentCarriesWhatWasEntered() throws {
         let me = Person(id: 0, name: "You")
         var t = Draft(kind: .text)

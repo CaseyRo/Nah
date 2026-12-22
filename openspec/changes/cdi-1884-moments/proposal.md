@@ -19,7 +19,7 @@ On 2026-09-15 music came back as a fourth type. On 2026-09-16 the feed design mo
   - four types: text, voice, photo and music
   - a text can be a full written post of up to 10,000 characters, with an optional title (ruled 2026-09-23, CDI-1899)
   - a music moment is a song shared from any music app, or pasted as a link, and looked up on the phone for its title, artist, artwork and links on other music services
-  - an optional short line on a photo, voice or music moment, and an optional place on any moment; the place comes from the phone's own place lookup or is typed by hand, and Nah? keeps no location
+  - an optional short line on a photo, voice or music moment, and an optional place on any moment; the place is filled in from the phone's own place lookup, to change or remove (ruled 2026-12-22), or is typed by hand, and Nah? keeps no location
   - media and artwork are prepared and sealed on the phone
   - no drafts and no editing; the person who posted a moment can delete it, and it is replaced by a plain marker
   - a moment composed without signal waits visibly, and is never lost

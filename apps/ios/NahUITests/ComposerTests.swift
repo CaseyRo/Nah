@@ -2,9 +2,9 @@ import XCTest
 
 final class ComposerTests: XCTestCase {
     @MainActor
-    private func launch(_ args: [String] = []) -> XCUIApplication {
+    private func launch(_ args: [String] = [], place: String = "") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = ["-demoPlace", place] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         return app
@@ -117,6 +117,42 @@ final class ComposerTests: XCTestCase {
         openComposer(app, "music")
         app.buttons["composer.close"].tap()
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+    }
+
+    // MARK: Place (`-demoPlace` stands in for the phone's location)
+
+    @MainActor
+    func testThePlaceIsFilledInAndPostedAndClosingAsksNothing() {
+        let app = launch(place: "Prenzlauer Berg")
+        openComposer(app, "text")
+        let place = app.textFields["composer.place"]
+        expectation(for: NSPredicate(format: "value == 'Prenzlauer Berg'"), evaluatedWith: place)
+        waitForExpectations(timeout: 3)
+        app.buttons["composer.close"].tap()  // a filled-in place alone is not something entered
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Prenzlauer Berg").count, 0)
+
+        openComposer(app, "text")
+        app.textViews["composer.text"].tap()
+        app.textViews["composer.text"].typeText("Snow")
+        app.buttons["composer.post"].tap()
+        assertOnTop(app.staticTexts["Prenzlauer Berg"].firstMatch, in: app)
+    }
+
+    @MainActor
+    func testTheFilledInPlaceCanBeChanged() {
+        let app = launch(place: "Prenzlauer Berg")
+        openComposer(app, "text")
+        app.textViews["composer.text"].tap()
+        app.textViews["composer.text"].typeText("Snow")
+        let clear = app.buttons["composer.place.clear"], place = app.textFields["composer.place"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 2))
+        place.tap()
+        place.typeText("On the roof")
+        app.buttons["composer.post"].tap()
+        assertOnTop(app.staticTexts["On the roof"], in: app)
     }
 
     // MARK: Voice (`-demoVoice YES`: "recording" plays out from a bundled clip; the simulator's microphone does not work in tests)

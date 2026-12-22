@@ -68,7 +68,7 @@ Casey, 2026-12-21: the next slice is focus and reacting, so every tap on the fee
 
 ## 11. The composer
 
-Casey, 2026-12-21 (CDI-2447): the + opens a real composer for each type, mocked: a posted moment lands at the top of your own feed and nothing is sent. Decided with Casey the same day: a voice moment's transcript is made on the phone by on-device speech recognition and sealed with it (the dated exception in the no-AI requirement); a song is picked from the prototype's songs fetched at build time (pasting a link and sharing in come later); swiping down a sheet with something in it asks to discard; a photo comes from the library only. The place is typed in this slice; using the phone's location comes later.
+Casey, 2026-12-21 (CDI-2447): the + opens a real composer for each type, mocked: a posted moment lands at the top of your own feed and nothing is sent. Decided with Casey the same day: a voice moment's transcript is made on the phone by on-device speech recognition and sealed with it (the dated exception in the no-AI requirement); a song is picked from the prototype's songs fetched at build time (pasting a link and sharing in come later); swiping down a sheet with something in it asks to discard; a photo comes from the library only. The place is typed in this slice; using the phone's location comes later (it came in group 13).
 
 - [x] 11.1 The composer sheet: Bottom Sheet (Composer) from DESIGN.md for each type, an optional typed place on every type, a Post button that is on only when there is something to post, and Discard asked for when the sheet is swiped down or closed with something in it; verify a UI test that discards and a screenshot of each type
 - [x] 11.2 Text, photo and music: a text with an optional title (100) and up to 10,000 characters, a photo from the library, a song picked from the fetched songs, each with its optional short line (140) where the spec offers one, no counters anywhere; verify a UI test that posts each and the moment at the top of the feed
@@ -83,6 +83,13 @@ Casey, 2026-12-21 (COS-829), from the first TestFlight build: music and long-tex
 - [x] 12.1 Leaving focus: every focus type has a quiet 44pt close mark at the top, and a drag down from the top of the scroll closes it, with and without Reduce Motion; verify a UI test that closes music, text and voice focus by the mark and by a drag
 - [x] 12.2 The album cover in focus: a square to the 24pt column margins (about 342pt on a standard phone), radius 6, with the waveform, play disc and Listen scrolling below it; verify a screenshot on the small and large simulators
 - [x] 12.3 Reacting in focus: the feed's reaction disc and five-reaction row (10.1, same motion and haptic) at the foot of music, text and voice focus, photo focus bare; on your own moment focus shows who reacted, by face and name, as the feed does; a reaction made in focus is the feed's state, so the feed row shows it after focus closes. This replaces 10.4's "no reactions" for long text; verify a UI test that reacts in focus and finds the reaction on the feed row
+
+## 13. The place fills itself in
+
+Casey, 2026-12-22 (COS-829), from TestFlight build 202612211958: "'place' should be automatically the location of the person, they should be able to change it manually." This changes the 2026-09-15 ruling that a person first asks for their location; the specs of `cdi-1881-nah-vision`, `cdi-1882-core-identity` and `cdi-1884-moments` and ADR-0006 carry the dated change.
+
+- [ ] 13.1 Every composer fills in the place with the neighbourhood the person is in, asks for location permission the first time a composer opens, keeps no coordinates, and never replaces a place the person typed, changed or removed; a filled-in place alone does not make closing ask to discard; verify unit tests of the name and the draft, and the real lookup on the simulator with a set location
+- [ ] 13.2 The chip holds a mark that removes the place, and your own moment shows its place on the feed; verify UI tests that post the filled-in place and a changed one, and a screenshot
 
 ## Later slices
 

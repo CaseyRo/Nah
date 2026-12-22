@@ -46,7 +46,7 @@ Ruled 2026-09-15, recorded as notes on ADR-0006 and ADR-0008. A photo, a voice c
 
 ### Where a place comes from, and what Nah? keeps
 
-Ruled 2026-09-15. When the person asks to add their location, the app asks the phone for it once. It passes the location to the operating system's place lookup, which returns a name the person can edit before posting. The person can always type a place instead, and typing is the way in when location access is refused or the lookup fails.
+Ruled 2026-09-15, and changed by Casey on 2026-12-22 after posting from the iPhone prototype (COS-829): the place is filled in when a composer opens, and the person changes or removes it, instead of asking for it first. The app asks the phone for its location once per composer. It passes the location to the operating system's place lookup, which returns a name the person can edit before posting: the neighbourhood, or else the district or the city, never a street. The person can always type a place instead, and typing is the way in when location access is refused or the lookup fails.
 
 Nah? keeps only the words: no coordinates, no history, and nothing on any server that is not sealed inside a moment. A place is metadata for the person who added it. If the archive uses places later, it uses them for that person, never for the project.
 
@@ -74,7 +74,7 @@ A photo is resized and re-encoded on the phone, and its thumbnail is made there 
 - **The lookup's API is still `v1-alpha.1`.** It allows 10 requests a minute per caller without a key, and 60 with one. Calls come from phones, so each phone has its own allowance; a key shipped inside the app would be shared by everyone, and anyone could extract it.
 - **Fetching a song's artwork contacts whoever hosts it,** once, from the posting phone. **A song's sample contacts that music service** from the reader's phone, only after the reader taps; CDI-1882 and the privacy statement name it.
 - **If the lookup disappears,** a person can still post a song by typing its title and artist, with the link they shared.
-- **The operating system's place lookup is a request outside Nah?.** Apple or Google see a coordinate when a person asks for their location, and typing is always offered instead.
+- **The operating system's place lookup is a request outside Nah?.** Apple or Google see a coordinate each time a composer opens with location access allowed (2026-12-22; before, only when a person asked). A person who refuses access types the place instead, and then nothing is sent.
 - **A deleted moment's marker keeps metadata.** The server keeps that someone posted at a given time, which it already knew (ADR-0012's stated exception).
 - **A person page is a surface people can tend.** It is limited to the circle and shows no counts. If people start curating it, ADR-0017's warning about performing applies.
 - **Voice is the most expensive composer** (ADR-0006). CDI-1845 names the hard parts: recording without jank on iOS, and a call interrupting a recording.

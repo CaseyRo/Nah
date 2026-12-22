@@ -16,6 +16,7 @@ The views take plain people and moments, so a real client can replace the mocked
 - [`Nah/FeedView.swift`](../../../apps/ios/Nah/FeedView.swift) and [`Nah/MomentRow.swift`](../../../apps/ios/Nah/MomentRow.swift): the feed and one moment in it.
 - [`Nah/Voice.swift`](../../../apps/ios/Nah/Voice.swift): the voice recorder. One `AVAudioEngine` tap feeds the m4a, the on-device `SpeechTranscriber` and the live waveform; without on-device recognition the take has no transcript and nothing is sent anywhere. `-demoVoice YES` stands in for the microphone in tests.
 - [`Nah/Composer.swift`](../../../apps/ios/Nah/Composer.swift): the composer sheet and its `Draft` (limits, when Post is on). Swiping down with something entered cannot dismiss the sheet; a pan watcher on the window asks to discard instead, because UIKit does not report the attempt for this sheet.
+- [`Nah/Place.swift`](../../../apps/ios/Nah/Place.swift): where the person is, as words, for the composer's place. One location, one MapKit lookup, and the coordinate is dropped there. `-demoPlace` stands in for it in tests.
 - [`Nah/Plus.swift`](../../../apps/ios/Nah/Plus.swift): the + and its bloom.
 - [`Nah/TimelineClock.swift`](../../../apps/ios/Nah/TimelineClock.swift): an empty seam for the clock.
 - [`Nah/StandIns.swift`](../../../apps/ios/Nah/StandIns.swift) and [`Nah/Theme.swift`](../../../apps/ios/Nah/Theme.swift): the drawn stand-ins and the design tokens from [`DESIGN.md`](../../../DESIGN.md).
@@ -23,7 +24,7 @@ The views take plain people and moments, so a real client can replace the mocked
 
 ## Talks To [coverage: medium -- 2 sources]
 
-- **Nothing outside the phone.** It makes no network request and keeps nothing.
+- **Apple's place lookup**, once each time a composer opens with location access allowed. Nothing else leaves the phone, and the app keeps nothing.
 - **cmbp**, the Mac with Xcode, which is the only place it builds (Xcode 27, xcodegen and the iOS 27 simulators). cc1 has no Xcode.
 - **TestFlight**, later, under the bundle id `berlin.casey.nah`. The Flutter app's `works.cdit.nah` is a placeholder.
 
@@ -31,6 +32,7 @@ The views take plain people and moments, so a real client can replace the mocked
 
 Newest first.
 
+- **2026-12-22:** the composer's place fills itself in from the phone's location, and the person changes or removes it (Casey, COS-829; the amendment to [ADR-0006](../../decisions/0006-three-moment-types.md)).
 - **2026-12-19:** the interface is built first as a native SwiftUI app for iPhone on mocked data, with the Flutter app left as it is and not yet replaced (CDI-2444, the amendment to [ADR-0001](../../decisions/0001-flutter-over-pwa.md)).
 
 ## Running It [coverage: medium -- 2 sources]

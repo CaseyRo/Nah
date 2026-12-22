@@ -22,7 +22,14 @@ struct Draft {
     var title = "" { didSet { if title.count > Limit.title { title = String(title.prefix(Limit.title)) } } }
     var text = "" { didSet { if text.count > Limit.text { text = String(text.prefix(Limit.text)) } } }
     var line = "" { didSet { if line.count > Limit.line { line = String(line.prefix(Limit.line)) } } }
-    var place = "" { didSet { if place.count > Limit.place { place = String(place.prefix(Limit.place)) } } }
+    var place = "" {
+        didSet {
+            if place != oldValue { placeIsTheirs = true }
+            if place.count > Limit.place { place = String(place.prefix(Limit.place)) }
+        }
+    }
+    /// The person typed, changed or cleared the place, so the phone's location no longer fills it.
+    private(set) var placeIsTheirs = false
     var photo: UIImage?
     var song: SongLinks?
     var take: Take?
@@ -37,8 +44,15 @@ struct Draft {
         }
     }
 
-    /// Nothing entered: closing needs no question.
-    var isEmpty: Bool { [title, text, line, place].allSatisfy(\.isEmpty) && photo == nil && song == nil && take == nil }
+    /// Nothing entered: closing needs no question. A place the phone filled in is not something entered.
+    var isEmpty: Bool { [title, text, line, placeIsTheirs ? place : ""].allSatisfy(\.isEmpty) && photo == nil && song == nil && take == nil }
+
+    /// The phone's own answer to where the person is; it never replaces theirs.
+    mutating func locate(_ name: String) {
+        guard !placeIsTheirs else { return }
+        place = name
+        placeIsTheirs = false
+    }
 
     func moment(id: Int, by: Person, at: Date) -> Moment? {
         guard canPost else { return nil }
@@ -115,6 +129,7 @@ struct Composer: View {
             #endif
             if kind == .text { try? await Task.sleep(for: .milliseconds(500)); field = .text }
         }
+        .task { if let here = await Place.here(), field != .place { draft.locate(here) } }
         .onChange(of: recorder.take) { draft.take = $1 }
         .onChange(of: scenePhase) { if scenePhase != .active { Task { await recorder.stop() } } }
         .onDisappear { if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
@@ -184,7 +199,7 @@ struct Composer: View {
         .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 12)
     }
 
-    /// The composer's place chip (DESIGN.md Chips): typed, never located. Pomegranate Tint once it holds a place.
+    /// The composer's place chip (DESIGN.md Chips): filled in with where the person is, theirs to change or clear. Pomegranate Tint once it holds a place.
     private var placeChip: some View {
         let set = !draft.place.isEmpty
         return HStack(spacing: 6) {
@@ -193,6 +208,14 @@ struct Composer: View {
                 .font(.label).foregroundStyle(set ? Color.ink : .text1)
                 .focused($field, equals: .place).submitLabel(.done)
                 .accessibilityLabel("Place").accessibilityIdentifier("composer.place")
+            if set {
+                Button { draft.place = "" } label: {
+                    Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink)
+                        .frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle()).padding(.trailing, -14).padding(.leading, -10)
+                .accessibilityLabel("Remove place").accessibilityIdentifier("composer.place.clear")
+            }
         }
         .padding(.horizontal, 14).frame(height: 36).frame(maxWidth: 220)
         .background(set ? Color.pomegranateTint : .surface1, in: .capsule)

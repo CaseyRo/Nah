@@ -22,6 +22,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     func testPlusBloomChooseAndClose() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-demoPlace", ""]  // it opens a composer: no location, no permission alert
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         try audit(app)

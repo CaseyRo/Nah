@@ -10,7 +10,7 @@ Specification only this round. Nothing below is started unless it is ticked.
 - [ ] 1.4 Music compose: receive a song from any music app's share action or a pasted link, look it up on the phone, seal title, artist, links and artwork
 - [ ] 1.5 The optional short line on photo, voice and music
 - [ ] 1.11 A text up to 10,000 characters, with an optional title (CDI-1899)
-- [ ] 1.6 The optional place: the operating system's place lookup, editable, or typed by hand
+- [ ] 1.6 The optional place: filled in from the operating system's place lookup, to change or remove, or typed by hand
 - [ ] 1.7 Delete a moment, leaving a marker
 - [ ] 1.8 The offline queue, visible and lossless (CDI-1847)
 - [ ] 1.9 A media upload path, once CDI-1824 has measured it
