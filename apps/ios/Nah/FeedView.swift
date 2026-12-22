@@ -92,8 +92,8 @@ struct FeedView: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if !reduced && pulling {
-                        PullClock(jumpStart: jumpStart).frame(width: Lane.clockWidth)
-                            .offset(y: min(refreshGap(hold: hold, pull: pull), pullAt) - 66)  // rides the top of the gap, its date 4pt above the first moment
+                        PullClock(jumpStart: jumpStart).frame(width: Lane.clockWidth)  // centred on x 30, as the scrolling clock is
+                            .offset(x: Lane.clockX - Lane.clockWidth / 2, y: min(refreshGap(hold: hold, pull: pull), pullAt) - 66)  // rides the top of the gap, its date 4pt above the first moment
                             .opacity(fading ? 0 : holding ? 1 : min(pull / pullAt, 1))
                     }
                 }
