@@ -98,8 +98,8 @@ struct MomentRow: View {
                 .rising(motion, lead: 8, landed: wordsIn)
                 .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
-                .overlay(alignment: .bottomTrailing) {
-                    if dated && !emphasis { day.alignmentGuide(.bottom) { $0[.top] } }
+                .overlay(alignment: .bottom) {  // hung from a zero-height strip on the time's lower edge
+                    if dated && !emphasis { Color.clear.frame(height: 0).overlay(alignment: .topTrailing) { day.frame(width: Lane.width - 22, alignment: .trailing) } }
                 }
                 .overlay(alignment: .topTrailing) {
                     if emphasis { VStack(alignment: .trailing, spacing: 0) {
@@ -128,7 +128,6 @@ struct MomentRow: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
         .rising(motion, lead: 8, landed: wordsIn)
-        .frame(width: Lane.width - 22, alignment: .trailing)
         .fixedSize(horizontal: false, vertical: true)
     }
 
