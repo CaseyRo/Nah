@@ -20,9 +20,16 @@ final class FocusTests: XCTestCase {
         e.tap()
     }
 
-    private func audit(_ app: XCUIApplication) throws {
-        // A face's initial has no Dynamic Type size of its own; under Reduce Motion the feed's header stays behind focus.
-        try app.performAccessibilityAudit { $0.auditType == .dynamicType && ($0.element?.label.count ?? 0) == 1 }
+    /// `reachable`: under Reduce Motion the feed stays behind focus, which is modal. The audit ignores that trait, so only
+    /// issues on what VoiceOver can reach count there (the app's own list, `AXDump`).
+    private func audit(_ app: XCUIApplication, reachable: String? = nil) throws {
+        let seen = try reachable.map { Set(try String(contentsOfFile: $0, encoding: .utf8).components(separatedBy: "\n")) }
+        // A face's initial has no Dynamic Type size of its own.
+        try app.performAccessibilityAudit { issue in
+            // The covered lane's time can read the same as the caption in focus: the lane ends at x 72.
+            if let seen, !seen.contains(issue.element?.label ?? "") || (issue.element?.frame.maxX ?? 0) <= 72 { return true }
+            return issue.auditType == .dynamicType && (issue.element?.label.count ?? 0) == 1
+        }
     }
 
     @MainActor
@@ -128,18 +135,19 @@ final class FocusTests: XCTestCase {
     /// Reduce Motion: focus is a crossfade in place, a tap leaves, and the audit passes in both layouts.
     @MainActor
     func testFocusUnderReduceMotion() throws {
-        let app = launch(["-reduceMotionDemo", "YES"])
+        let dump = NSTemporaryDirectory() + "nah-ax-focus.txt"
+        let app = launch(["-reduceMotionDemo", "YES", "-axDump", dump])
         tap(app, "photo.3")
         let photo = element(app, "focus.photo")
         XCTAssertTrue(photo.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
-        try audit(app)
+        try audit(app, reachable: dump)
         photo.tap()
         XCTAssertTrue(photo.waitForNonExistence(timeout: 3))
         tap(app, "readit.11")
         XCTAssertTrue(app.staticTexts["focus.transcript"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
-        try audit(app)
+        try audit(app, reachable: dump)
         let disc = app.buttons["focus.disc"]
         disc.tap()
         Thread.sleep(forTimeInterval: 1.2)
@@ -292,5 +300,39 @@ final class FocusTests: XCTestCase {
         app.buttons["focus.close"].tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForNonExistence(timeout: 4))
         XCTAssertTrue(app.buttons["Reacted with Wow"].waitForExistence(timeout: 3))
+    }
+
+}
+
+/// Listening and reading a voice moment at the largest text size.
+final class VoiceAtLargestSizeTests: XCTestCase {
+    @MainActor
+    private func open(_ id: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let row = app.buttons[id]
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1)
+        row.tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        return app
+    }
+
+    @MainActor
+    func testListeningScrollsToTheBottomEdge() {
+        let app = open("play.5")
+        let scroll = app.scrollViews.containing(.staticText, identifier: "focus.elapsed").firstMatch
+        XCTAssertGreaterThan(scroll.frame.maxY, app.frame.maxY - 40)  // the home indicator's room, not 24pt more
+    }
+
+    @MainActor
+    func testTheReadingTimeStaysOnOneLine() {
+        let app = open("readit.5")
+        let elapsed = app.staticTexts["focus.elapsed"]
+        XCTAssertGreaterThan(elapsed.frame.width, elapsed.frame.height)
+        XCTAssertLessThan(elapsed.frame.height, 80)  // one line at this size is about 55pt, two over 100
     }
 }

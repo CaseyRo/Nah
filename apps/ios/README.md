@@ -17,7 +17,7 @@ On the Mac that has Xcode (cMBP), from this folder:
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
-A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line.
+A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too).
 
 ## TestFlight
 

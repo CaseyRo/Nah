@@ -26,7 +26,11 @@ struct Splash: View {
             Color.clear.contentShape(Rectangle()).onTapGesture(perform: done)
             // Drawn only under Reduce Motion; otherwise it just gives the line the wordmark's height to hang from, unseen and unread.
             ZStack {
-                if reduced { Wordmark(zoom: Self.scale) } else { Wordmark(zoom: Self.scale).hidden() }
+                if reduced { Wordmark(zoom: Self.scale) } else {
+                    // The header's wordmark is behind this modal screen, so its name is said here.
+                    Wordmark(zoom: Self.scale).hidden()
+                        .overlay { Color.clear.accessibilityElement().accessibilityLabel("Nah?").accessibilityAddTraits(.isImage) }
+                }
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: .infinity)
@@ -42,6 +46,7 @@ struct Splash: View {
                 .allowsHitTesting(false)
         }
         .ignoresSafeArea()
+        .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
         .task {
             try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled { done() }

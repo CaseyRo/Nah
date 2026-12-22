@@ -20,7 +20,7 @@ struct Moment: Identifiable {
 
     let id: Int
     let by: Person
-    let at: Date
+    var at: Date
     let body: Body
     var place: String?
     /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.

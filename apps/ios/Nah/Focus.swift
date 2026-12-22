@@ -72,8 +72,9 @@ struct FocusReactions: View {
     @Environment(\.reducedMotion) private var reduced
 
     var body: some View {
-        Group { if mine { ReactorList(moment: moment).padding(overPhoto && !moment.reactions.isEmpty ? 12 : 0).background(overPhoto ? Color.surface1 : .clear, in: .rect(cornerRadius: 22)) } else { ReactionButton(id: moment.id, motion: !reduced) } }
-            .frame(maxWidth: .infinity, alignment: .leading)  // the disc at the leading edge, so the row has the width it has on the feed
+        // Your own moment with no reactions has no foot: an empty one is a nameless element for VoiceOver.
+        if !mine || !moment.reactions.isEmpty { Group { if mine { ReactorList(moment: moment).padding(overPhoto ? 12 : 0).background(overPhoto ? Color.surface1 : .clear, in: .rect(cornerRadius: 22)) } else { ReactionButton(id: moment.id, motion: !reduced) } }
+            .frame(maxWidth: .infinity, alignment: .leading) }  // the disc at the leading edge, so the row has the width it has on the feed
     }
 }
 
@@ -116,7 +117,7 @@ private struct MediaStatusBar: ViewModifier {
 
 extension View { func mediaStatusBar(_ on: Bool = true, backing: Color = .clear) -> some View { modifier(MediaStatusBar(on: on, backing: backing)) } }
 
-/// The close mark; over a cover it sits on a solid Surface 1 disc, so it reads on any picture.
+/// The close mark; over a picture it sits on a solid Surface 1 disc, so it reads on anything.
 private struct CloseMark: View {
     let disc: Bool
     let action: () -> Void
@@ -145,6 +146,8 @@ struct FocusView: View {
     @State private var landscape = false
     /// Turned back: focus is on its way out once the turn is done.
     @State private var closing = false
+    /// The photo is pinched larger and may lie under the close mark.
+    @State private var zoomed = false
 
     var body: some View {
         content
@@ -152,7 +155,7 @@ struct FocusView: View {
             .environment(\.leave, Leave(run: leave, byDrag: onClose != nil || landscape))
             .interactiveDismissDisabled(landscape)
             .environment(\.inFocus, true).environment(\.focusMine, isMine)
-            .overlay(alignment: .topTrailing) { CloseMark(disc: overCover || landscape, action: leave).padding(.top, landscape ? 12 : 0) }
+            .overlay(alignment: .topTrailing) { CloseMark(disc: overCover || landscape || zoomed, action: leave).padding(.top, landscape ? 12 : 0) }
             .background(Color.surface2.ignoresSafeArea())
             .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { reacting.open = nil; landscape = $0 }
             // Closed only once the turn has finished: any sooner and the feed shows still laid out sideways.
@@ -180,7 +183,7 @@ struct FocusView: View {
     @ViewBuilder private var content: some View {
         let m = focus.moment
         switch m.body {
-        case .photo(let image, let line): PhotoFocus(moment: m, image: image, line: line, landscape: landscape, closing: closing)
+        case .photo(let image, let line): PhotoFocus(moment: m, image: image, line: line, landscape: landscape, closing: closing, zoomed: $zoomed)
         case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
         case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
         case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
@@ -193,8 +196,10 @@ struct FocusView: View {
 /// A landscape photo may be turned: then it fills the screen, and a tap shows the status bar instead of leaving.
 private struct PhotoFocus: View {
     let moment: Moment, image: String, line: String?, landscape: Bool, closing: Bool
+    @Binding var zoomed: Bool
     @Environment(\.leave) private var leave
     @Environment(\.reducedMotion) private var reduced
+    @Environment(\.focusMine) private var mine
     @Environment(Reacting.self) private var reacting
     @State private var hint = false
     @State private var scale: CGFloat = 1
@@ -215,7 +220,7 @@ private struct PhotoFocus: View {
             .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
             .scaleEffect(scale).offset(offset)
             // A frame of no height on the photo's bottom edge, so the hint hangs below it.
-            .overlay(alignment: .bottom) { turnHint.fixedSize().frame(height: 0, alignment: .top).offset(y: 4) }
+            .overlay(alignment: .bottom) { turnHint.fixedSize(horizontal: false, vertical: true).padding(.horizontal, 24).frame(height: 0, alignment: .top).offset(y: 4) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
             .onTapGesture(count: 2) { fit() }
@@ -229,11 +234,15 @@ private struct PhotoFocus: View {
             // In portrait the foot takes its own room under the photo; turned, the photo ignores it and the foot lies over the photo.
             // While zoomed it steps aside, so nothing lies over the photo being looked at.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                FocusReactions(moment: moment, overPhoto: landscape)
-                    .padding(.horizontal, landscape ? 16 : 24).padding(.vertical, landscape ? 4 : 12)
-                    .opacity(scale > 1 ? 0 : 1).allowsHitTesting(scale == 1).accessibilityHidden(scale > 1)
+                // Not built when empty: accessibilityHidden would still make a nameless element of it.
+                if !mine || !moment.reactions.isEmpty {
+                    FocusReactions(moment: moment, overPhoto: landscape)
+                        .padding(.horizontal, landscape ? 16 : 24).padding(.vertical, landscape ? 4 : 12)
+                        .opacity(scale > 1 ? 0 : 1).allowsHitTesting(scale == 1).accessibilityHidden(scale > 1)
+                }
             }
             .mediaStatusBar(landscape, backing: .surface2)
+            .onChange(of: scale > 1) { zoomed = $1 }
             .onChange(of: landscape) { (scale, kept, offset, held) = (1, 1, .zero, .zero) }
             .onAppear { if wide { Orientation.allow(.allButUpsideDown) } }
             .onDisappear { Orientation.allow(.portrait, turnTo: .portrait) }
@@ -249,6 +258,7 @@ private struct PhotoFocus: View {
         if wide && !landscape && !closing && scale == 1 && hint {
             Button { Orientation.allow(.allButUpsideDown, turnTo: .landscapeRight) } label: {
                 Label("Turn your phone", systemImage: "rectangle.landscape.rotate").font(.marker).foregroundStyle(.text2)
+                    .multilineTextAlignment(.center)
                     .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(PressStyle()).accessibilityIdentifier("focus.turn")
@@ -330,8 +340,8 @@ private struct VoiceFocus: View {
             }
             if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2).padding(.top, 20) }
             FocusReactions(moment: moment).padding(.top, 20).padding(.horizontal, 24)
+            Color.clear.frame(height: 24)  // inside the scroll, which then reaches the bottom edge
         }
-        .padding(.bottom, 24)
     }
 
     private var readingLayout: some View {
@@ -355,7 +365,7 @@ private struct VoiceFocus: View {
                         Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
                         Text(" / \(clipTime(length))").foregroundStyle(.text2)
                     }
-                    .font(.nahCaption)
+                    .font(.nahCaption).lineLimit(1).fixedSize()  // the waveform gives way, never the digits
                 }
                 .padding(.top, 16)
                 if let transcript = moment.transcript {

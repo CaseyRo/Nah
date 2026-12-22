@@ -51,9 +51,10 @@ struct FeedView: View {
     @State private var clockMid: CGFloat = 0
     @State private var clockShown = false
     @State private var fading = false
-    @State private var arrived: Moment?
-    /// What this person posted from the composer, newest first, above everything else.
-    @State private var posted: [Moment] = []
+    /// The pull has brought its one moment.
+    @State private var arrived = false
+    /// What was posted here and what the pull brought, newest first, above the mocked feed.
+    @State private var added: [Moment] = []
     /// Reduce Motion: the load resolved; the moment is inserted once the spinner has retracted (the pull is back at 0).
     @State private var arrivalPending = false
     @State private var pendingLine: String?
@@ -74,7 +75,7 @@ struct FeedView: View {
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
     private var nearest: Int? { reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil }
     private var clockLabels: [ClockLabel] {
-        (posted + (arrived.map { [$0] } ?? []) + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
+        (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
     }
 
     var body: some View {
@@ -105,19 +106,18 @@ struct FeedView: View {
                     }
                 }
                 .clipped()
-                // At opacity 0 it is out of VoiceOver's reach by itself. No accessibilityHidden here: nested in the one below, switching
-                // it back shows everything inside that is hidden for good, and the clock's date then covers the whole feed.
                 .opacity(splash ? 0 : 1)
             }
             .blur(radius: plusOpen ? 12 : 0)
-            .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
+            // No accessibilityHidden on an ancestor of the feed: while false it un-hides what is hidden inside. What lies on top is modal instead.
             .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
-            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post).accessibilityHidden(hosting || splash)
+            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post)
                 .opacity(splash ? 0 : 1)
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
                 FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } }, isMine: focus.moment.by == circle.me)
+                    .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
                     .transition(.opacity).zIndex(10)
             }
             #if DEBUG
@@ -126,14 +126,14 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        #if DEBUG
+        .task { await AXDump.run() }
+        #endif
         .fullScreenCover(item: Binding(get: { reduced ? nil : focus }, set: { focus = $0 })) { f in
             FocusView(focus: f, isMine: f.moment.by == circle.me).navigationTransition(.zoom(sourceID: f, in: zoom))
                 .environment(reacting).environment(\.reducedMotion, reduced)  // a cover does not inherit the feed's environment
         }
     }
-
-    /// Focus is open and hosted here (Reduce Motion): everything behind it is out of reach of VoiceOver.
-    private var hosting: Bool { reduced && focus != nil }
 
     /// The opening screen gives way: the wordmark glides home on the settle spring as the feed fades in; Reduce Motion crossfades.
     private func enter() {
@@ -163,8 +163,8 @@ struct FeedView: View {
             }
             .opacity(splash ? 0 : 1)
             Wordmark().hidden()  // the header keeps the small one's size
-                // Under Reduce Motion the opening screen draws its own: there is only ever one for VoiceOver.
-                .overlay { if !(splash && reduced) { Wordmark(zoom: splash ? Splash.scale : 1).frame(width: 400) } }
+                // The opening screen is modal and names itself; under Reduce Motion it draws its own.
+                .overlay { if !(splash && reduced) { Wordmark(zoom: splash ? Splash.scale : 1).frame(width: 400).accessibilityHidden(splash) } }
                 .offset(y: splash && !reduced ? screenMid - wordMid : 0)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
@@ -180,11 +180,9 @@ struct FeedView: View {
                 if reduced, let line {
                     refreshLine(line).padding(.top, 12).transition(.opacity)
                 }
-                ForEach(posted) {
-                    row($0, arriving: true).transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
-                }
-                if let arrived {
-                    row(arrived, arriving: true).opacity(arrivedShown ? 1 : 0)
+                ForEach(added) { m in
+                    row(m, arriving: true).opacity(m.id == circle.arriving.id && !arrivedShown ? 0 : 1)
+                        .transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
                 }
                 VStack(spacing: 0) {
                     ForEach(circle.moments) { m in
@@ -233,7 +231,7 @@ struct FeedView: View {
             // The spinner is gone: the rows below take their final place in one frame, and only the new row fades in.
             guard arrivalPending, now == 0 else { return }
             arrivalPending = false
-            withTransaction(Transaction(animation: nil)) { arrivedShown = false; arrived = circle.arriving }
+            withTransaction(Transaction(animation: nil)) { arrivedShown = false; bringArriving() }
             withAnimation(.easeOut(duration: 0.25)) { arrivedShown = true }
         }
         .scrollPosition($position)
@@ -265,8 +263,16 @@ struct FeedView: View {
     /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
     private func post(_ m: Moment) {
         position.scrollTo(edge: .top)
-        if reduced { withTransaction(Transaction(animation: nil)) { posted.insert(m, at: 0) } }
-        else { withAnimation(.settle) { posted.insert(m, at: 0) } }
+        if reduced { withTransaction(Transaction(animation: nil)) { added.insert(m, at: 0) } }
+        else { withAnimation(.settle) { added.insert(m, at: 0) } }
+    }
+
+    /// The moment the pull brings, timed at the pull and above everything already there.
+    private func bringArriving() {
+        var m = circle.arriving
+        m.at = .now
+        arrived = true
+        added.insert(m, at: 0)
     }
 
     private func refreshLine(_ text: String) -> some View {
@@ -299,13 +305,13 @@ struct FeedView: View {
     }
 
     private func refreshReduced() async {
-        let nag = countPull() && arrived != nil  // a moment still waiting comes first
+        let nag = countPull() && arrived  // a moment still waiting comes first
         refreshing?.cancel()
         withAnimation(.easeOut(duration: 0.25)) { line = nil }
         // SwiftUI cancels a refresh task whenever the view updates, and a cancelled sleep returns at once.
         await Task { try? await Task.sleep(for: .milliseconds(1200)) }.value
         // Both wait for the spinner to have retracted.
-        if !nag && arrived == nil { arrivalPending = true } else { pendingLine = nag ? Self.relax : Self.nothingNew }
+        if !nag && !arrived { arrivalPending = true } else { pendingLine = nag ? Self.relax : Self.nothingNew }
     }
 
     private func showReduced(_ text: String) async {
@@ -318,7 +324,7 @@ struct FeedView: View {
     /// Released past the line: the gap is pinned at 72pt and the clock's hands race a day ahead. The first pull of a launch comes back with one moment;
     /// later ones find nothing and say so. The third within a minute does not jump at all.
     private func refresh() async {
-        let nag = countPull() && arrived != nil  // a moment still waiting comes first
+        let nag = countPull() && arrived  // a moment still waiting comes first
         (hold, holding, line, fading) = (pullAt, true, nil, false)
         jumpStart = nag ? nil : .now
         debugFlag(0, true)
@@ -327,11 +333,11 @@ struct FeedView: View {
             guard !Task.isCancelled else { return }
         }
         debugFlag(1, true)
-        if arrived == nil {
+        if !arrived {
             debugFlag(2, true)
             jumpStart = nil
             withAnimation(.easeOut(duration: 0.25)) { fading = true }
-            withAnimation(.settle) { arrived = circle.arriving; hold = 0 }
+            withAnimation(.settle) { bringArriving(); hold = 0 }
         } else {
             say(nag ? Self.relax : Self.nothingNew)
             try? await Task.sleep(for: .seconds(lineTime(nag ? Self.relax : Self.nothingNew)))
