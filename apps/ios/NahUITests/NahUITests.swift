@@ -50,6 +50,37 @@ final class NahUITests: XCTestCase {
         XCTAssertFalse(app.buttons["plus.text"].isHittable)
     }
 
+    /// The word beside a disc is part of its button.
+    @MainActor
+    func testTappingALabelsWordChooses() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1)  // the labels have faded in
+        app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
+        let title = app.staticTexts["composer.kind"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertEqual(title.label, "Text")
+    }
+
+    /// The wordmark stands in the screen's middle, and the no-connection line stays under it at the largest text size.
+    @MainActor
+    func testOpeningScreenIsCentredAndTheOfflineLineStaysBelow() {
+        for args in [[], ["-reduceMotionDemo", "YES"]] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-splashSeconds", "60", "-demoOffline", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] + args
+            app.launch()
+            let word = app.images["Nah?"]
+            XCTAssertTrue(word.waitForExistence(timeout: 3))
+            let line = app.staticTexts["No connection. You can still read."]
+            XCTAssertTrue(line.waitForExistence(timeout: 3))
+            XCTAssertEqual(word.frame.midY, app.frame.midY, accuracy: 1)
+            XCTAssertGreaterThanOrEqual(line.frame.minY, word.frame.maxY)
+        }
+    }
+
     /// The opening screen shows the wordmark alone, gives way to the feed by itself, and does not come back from the background.
     @MainActor
     func testOpeningScreenGivesWayAndStaysAway() {
@@ -145,6 +176,25 @@ final class NahUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 5))
         app.swipeUp()
         XCTAssertFalse(line.exists)
+    }
+
+    /// Pulls scrolled away before their end count, but a moment still waiting wins over "relax".
+    @MainActor
+    func testAWaitingMomentWinsOverRelax() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
+        for _ in 0..<2 {
+            pull(app)
+            app.swipeUp()
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertFalse(kettle.exists)  // both were ended early
+        pull(app)
+        XCTAssertTrue(kettle.waitForExistence(timeout: 6))
     }
 
     @MainActor
