@@ -296,6 +296,12 @@ struct Composer: View {
             TextEditor(text: $draft.text)
                 .font(.moment).foregroundStyle(.text1).scrollContentBackground(.hidden).focused($field, equals: .text)
                 .padding(.horizontal, -5).padding(.top, -8)  // the editor's own inset, so its text lines up with the title
+                .mask {  // scrolled lines fade out under the title instead of being cut there; at rest the text starts below the fade
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12)
+                        Color.black
+                    }
+                }
                 .overlay(alignment: .topLeading) {
                     if draft.text.isEmpty { Text("Write something").font(.moment).foregroundStyle(.text3).allowsHitTesting(false).accessibilityHidden(true) }
                 }

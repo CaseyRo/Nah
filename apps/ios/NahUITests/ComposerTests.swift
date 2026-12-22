@@ -431,7 +431,7 @@ final class ComposerTests: XCTestCase {
 
     @MainActor
     func testAtTheLargestTextSizeThreeLinesStayAboveTheFootAndKeyboard() {
-        let app = launchAtTheLargestTextSize(["-demoText", "Snow on the canal, soup on the stove, and the long walk home."], place: "Friedrichshain-Kreuzberg am Landwehrkanal")
+        let app = launchAtTheLargestTextSize(["-demoText", String(repeating: "Snow on the canal, soup on the stove, and the long walk home. ", count: 6)], place: "Friedrichshain-Kreuzberg am Landwehrkanal")
         openComposer(app, "text")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
