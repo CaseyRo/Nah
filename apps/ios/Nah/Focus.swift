@@ -143,6 +143,8 @@ struct FocusView: View {
     @Environment(Reacting.self) private var reacting
     /// Only a landscape photo can turn the interface.
     @State private var landscape = false
+    /// Turned back: focus is on its way out once the turn is done.
+    @State private var closing = false
 
     var body: some View {
         content
@@ -152,15 +154,9 @@ struct FocusView: View {
             .environment(\.inFocus, true).environment(\.focusMine, isMine)
             .overlay(alignment: .topTrailing) { CloseMark(disc: overCover || landscape, action: leave).padding(.top, landscape ? 12 : 0) }
             .background(Color.surface2.ignoresSafeArea())
-            .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { turned in
-                reacting.open = nil
-                let back = landscape && !turned
-                landscape = turned
-                guard back else { return }
-                // Turned back: gone in the same frame, so the rotation goes from the photo straight to the feed.
-                var t = Transaction(); t.disablesAnimations = true
-                withTransaction(t, close)
-            }
+            .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { reacting.open = nil; landscape = $0 }
+            // Closed only once the turn has finished: any sooner and the feed shows still laid out sideways.
+            .background(TurnedBack(starts: { closing = true }, ended: close).ignoresSafeArea())
             .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row, as on the feed
                 if reacting.open != nil, reacting.outside($0.location) { reacting.open = nil }
             })
@@ -184,7 +180,7 @@ struct FocusView: View {
     @ViewBuilder private var content: some View {
         let m = focus.moment
         switch m.body {
-        case .photo(let image, let line): PhotoFocus(moment: m, image: image, line: line, landscape: landscape)
+        case .photo(let image, let line): PhotoFocus(moment: m, image: image, line: line, landscape: landscape, closing: closing)
         case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
         case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
         case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
@@ -196,7 +192,7 @@ struct FocusView: View {
 /// A photo on the bare ground with its reactions at the foot. Pinch to look closer, pan while zoomed, double tap to fit again.
 /// A landscape photo may be turned: then it fills the screen, and a tap shows the status bar instead of leaving.
 private struct PhotoFocus: View {
-    let moment: Moment, image: String, line: String?, landscape: Bool
+    let moment: Moment, image: String, line: String?, landscape: Bool, closing: Bool
     @Environment(\.leave) private var leave
     @Environment(\.reducedMotion) private var reduced
     @Environment(Reacting.self) private var reacting
@@ -250,7 +246,7 @@ private struct PhotoFocus: View {
 
     /// The photo's own element, without the hint laid under it: that is a button of its own.
     @ViewBuilder private var turnHint: some View {
-        if wide && !landscape && scale == 1 && hint {
+        if wide && !landscape && !closing && scale == 1 && hint {
             Button { Orientation.allow(.allButUpsideDown, turnTo: .landscapeRight) } label: {
                 Label("Turn your phone", systemImage: "rectangle.landscape.rotate").font(.marker).foregroundStyle(.text2)
                     .frame(minWidth: 44, minHeight: 44).contentShape(.rect)

@@ -132,6 +132,18 @@ final class MotionCapture: XCTestCase {
     func testTurnBack() throws { try turnBack([]) }
     func testTurnBackReduced() throws { try turnBack(["-reduceMotionDemo", "YES"]) }
 
+    /// Turned with the button, closed by the mark: the same way back.
+    func testTurnBackMark() throws {
+        let app = try launch()
+        XCUIDevice.shared.orientation = .portrait
+        app.buttons["photo.3"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["focus.turn"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+
     /// Sam's photo: grow, pinch closer, double tap to fit, drag down to leave.
     func testFocusPhoto() throws { try focusPhoto([]) }
     func testFocusPhotoReduced() throws { try focusPhoto(["-reduceMotionDemo", "YES"]) }

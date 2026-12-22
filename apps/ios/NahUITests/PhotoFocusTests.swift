@@ -155,6 +155,30 @@ final class PhotoFocusTests: XCTestCase {
         XCTAssertTrue(app.buttons["photo.3"].isHittable)
     }
 
+    /// Leaving the app brings the scene back upright; that is not the phone being turned back.
+    @MainActor
+    private func staysAfterLeaving(_ args: [String]) {
+        let app = launch(args)
+        let photo = open(app, "photo.3")
+        app.buttons["focus.turn"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(isLandscape(app))
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        app.activate()
+        Thread.sleep(forTimeInterval: 3)
+        shot("returned")
+        XCTAssertTrue(photo.exists)
+        app.buttons["focus.close"].tap()
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testATurnedPhotoIsStillThereAfterLeavingTheApp() { staysAfterLeaving([]) }
+
+    @MainActor
+    func testATurnedPhotoIsStillThereAfterLeavingUnderReduceMotion() { staysAfterLeaving(["-reduceMotionDemo", "YES"]) }
+
     @MainActor
     func testADragDownWhileTurnedClosesToAPortraitFeed() {
         let app = launch()
