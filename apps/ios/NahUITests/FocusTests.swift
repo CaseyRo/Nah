@@ -20,12 +20,13 @@ final class FocusTests: XCTestCase {
         e.tap()
     }
 
-    /// `hosted`: under Reduce Motion the feed stays behind focus, which is modal. The audit ignores that trait, so what
-    /// cannot be hit there is left out, as the feed behind the open menu is.
-    private func audit(_ app: XCUIApplication, hosted: Bool = false) throws {
+    /// `reachable`: under Reduce Motion the feed stays behind focus, which is modal. The audit ignores that trait, so only
+    /// issues on what VoiceOver can reach count there (the app's own list, `AXDump`).
+    private func audit(_ app: XCUIApplication, reachable: String? = nil) throws {
+        let seen = try reachable.map { Set(try String(contentsOfFile: $0, encoding: .utf8).components(separatedBy: "\n")) }
         // A face's initial has no Dynamic Type size of its own.
         try app.performAccessibilityAudit { issue in
-            if hosted, let e = issue.element, !e.isHittable { return true }
+            if let seen, !seen.contains(issue.element?.label ?? "") { return true }
             return issue.auditType == .dynamicType && (issue.element?.label.count ?? 0) == 1
         }
     }
@@ -133,18 +134,19 @@ final class FocusTests: XCTestCase {
     /// Reduce Motion: focus is a crossfade in place, a tap leaves, and the audit passes in both layouts.
     @MainActor
     func testFocusUnderReduceMotion() throws {
-        let app = launch(["-reduceMotionDemo", "YES"])
+        let dump = NSTemporaryDirectory() + "nah-ax-focus.txt"
+        let app = launch(["-reduceMotionDemo", "YES", "-axDump", dump])
         tap(app, "photo.3")
         let photo = element(app, "focus.photo")
         XCTAssertTrue(photo.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
-        try audit(app, hosted: true)
+        try audit(app, reachable: dump)
         photo.tap()
         XCTAssertTrue(photo.waitForNonExistence(timeout: 3))
         tap(app, "readit.11")
         XCTAssertTrue(app.staticTexts["focus.transcript"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
-        try audit(app, hosted: true)
+        try audit(app, reachable: dump)
         let disc = app.buttons["focus.disc"]
         disc.tap()
         Thread.sleep(forTimeInterval: 1.2)
