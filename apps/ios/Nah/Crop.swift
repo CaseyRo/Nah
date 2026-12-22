@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 enum CropShape: String, CaseIterable {
@@ -62,13 +63,40 @@ nonisolated struct Crop: Equatable {
 
 extension UIImage {
     /// The upright image's size in pixels.
-    var pixels: CGSize { CGSize(width: size.width * scale, height: size.height * scale) }
+    nonisolated var pixels: CGSize { CGSize(width: size.width * scale, height: size.height * scale) }
 
-    /// `rect` of the upright image at full resolution; drawing applies the EXIF orientation.
-    func cropped(to rect: CGRect) -> UIImage {
+    /// A picked photo, upright, decoded straight to at most 3000px on its long side: a 48 megapixel original is never held whole.
+    @concurrent nonisolated static func picked(_ data: Data) async -> UIImage? {
+        CGImageSourceCreateWithData(data as CFData, nil).flatMap { decoded($0, atMost: 3000) }
+    }
+
+    nonisolated private static func decoded(_ source: CGImageSource, atMost long: Int) -> UIImage? {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: long] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options).map { UIImage(cgImage: $0) }
+    }
+
+    /// `crop` of this photo, cut from the picked file when there is one, so a deep crop keeps the original's pixels up to 3000px.
+    @concurrent nonisolated func cut(_ crop: Crop, from original: Data?) async -> UIImage {
+        if let original, let source = CGImageSourceCreateWithData(original as CFData, nil),
+           let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let width = info[kCGImagePropertyPixelWidth] as? Int, let height = info[kCGImagePropertyPixelHeight] as? Int {
+            // Decoded only as large as makes the crop 3000px long, and let go when this returns.
+            let part = crop.clamped(in: pixels).size(in: pixels)
+            let share = max(part.width, part.height) / max(pixels.width, pixels.height)
+            if let full = Self.decoded(source, atMost: min(max(width, height), Int(3000 / share))) {
+                return await full.cropped(to: crop.rect(in: full.pixels))
+            }
+        }
+        return await cropped(to: crop.rect(in: pixels))
+    }
+
+    /// `rect` of the upright image, pixel for pixel; drawing applies the EXIF orientation.
+    @concurrent nonisolated func cropped(to rect: CGRect) async -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
+        format.preferredRange = .standard  // a wide-colour photo would otherwise take twice the memory
         return UIGraphicsImageRenderer(size: rect.size, format: format).image { _ in
             draw(in: CGRect(origin: CGPoint(x: -rect.minX, y: -rect.minY), size: pixels))
         }

@@ -37,8 +37,10 @@ struct Draft {
     }
     /// The person typed, changed or cleared the place, so the phone's location no longer fills it.
     private(set) var placeIsTheirs = false
-    /// The picked original; cropping never changes it.
-    var photo: UIImage? { didSet { (crop, cropped) = (nil, nil) } }
+    /// The picked photo at up to 3000px; cropping never changes it.
+    var photo: UIImage? { didSet { (crop, cropped, original) = (nil, nil, nil) } }
+    /// The picked file, which a crop is cut from. Set after `photo`.
+    var original: Data?
     private(set) var crop: Crop?
     private(set) var cropped: UIImage?
     var song: SongLinks?
@@ -54,10 +56,7 @@ struct Draft {
         }
     }
 
-    mutating func apply(_ new: Crop) {
-        guard let photo else { return }
-        (crop, cropped) = (new, photo.cropped(to: new.rect(in: photo.pixels)))
-    }
+    mutating func apply(_ new: Crop, cut: UIImage) { (crop, cropped) = (new, cut) }
 
     /// A late look-up may only replace the song it was asked for.
     mutating func found(_ links: SongLinks, for asked: SongLinks) {
@@ -95,8 +94,12 @@ struct Composer: View {
 
     @State private var draft: Draft
     @State private var asking = false
-    @State private var picked: PhotosPickerItem?
+    @State private var picked: PhotosPickerItem?  // nil again once loaded, so it says whether a photo is on its way
+    @State private var pickFailed = false
+    @State private var lookUp: Task<Void, Never>?
+    @State private var posting: Task<Void, Never>?
     @State private var cropping = false
+    @State private var cutting: Task<Void, Never>?
     @State private var songs = SongLinks.all()
     @State private var music = AppleMusic.access
     @State private var now: NowSong?
@@ -109,6 +112,8 @@ struct Composer: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var field: Field?
     @ScaledMetric private var measure = 580  // about 70 characters of Moment type, as in focus
+    @ScaledMetric(relativeTo: .subheadline) private var chipWidth: CGFloat = 220
+    @ScaledMetric private var fade: CGFloat = 8  // the writing's fade under the title, as high as the text is large
     @State private var head: CGFloat = 0
     @State private var content: CGFloat = 0
     @State private var foot: CGFloat = 0
@@ -162,6 +167,8 @@ struct Composer: View {
             }
             if kind == .text, let t = defaults.string(forKey: "demoText") { draft.text = t }
             if kind == .music, let c = defaults.string(forKey: "demoSong") { draft.song = songs.first { $0.cover == c } }
+            // `-demoPick broken`: a pick that cannot be loaded.
+            if kind == .photo, defaults.string(forKey: "demoPick") != nil { picked = PhotosPickerItem(itemIdentifier: "broken") }
             #endif
             if kind == .text { try? await Task.sleep(for: .milliseconds(500)); field = .text }
         }
@@ -169,29 +176,47 @@ struct Composer: View {
         .onChange(of: recorder.take) { draft.take = $1 }
         .onChange(of: scenePhase) {
             if scenePhase != .active {
-                player.pause(); Task { await recorder.stop() }
+                player.pause()
+                // The permission alert makes the app inactive in the middle of a start; only leaving it drops one.
+                let left = scenePhase == .background
+                Task { if left, recorder.phase == .starting { await recorder.reset() } else { await recorder.stop() } }
             } else if kind == .music, music == .allowed, draft.song?.cover != AppleMusic.cover {
                 Task { now = await AppleMusic.current() }  // another song may be playing by now
             }
         }
-        .onDisappear { player.pause(); if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
+        .onDisappear { player.pause(); posting?.cancel(); if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
         .sensoryFeedback(.impact(weight: .light), trigger: recorder.phase) { _, new in new == .recording || new == .finishing }
-        .onChange(of: picked) { _, item in
-            Task {
-                guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
-                draft.photo = await image.byPreparingForDisplay() ?? image  // full resolution, so a crop keeps its pixels
-            }
+        // A later pick cancels the one still loading.
+        .task(id: picked) {
+            guard let item = picked else { return }
+            pickFailed = false
+            let data = try? await item.loadTransferable(type: Data.self)
+            var image: UIImage?
+            if let data { image = await UIImage.picked(data) }
+            guard !Task.isCancelled else { return }
+            if let image { (draft.photo, draft.original) = (image, data) } else { pickFailed = true; AccessibilityNotification.Announcement("That photo did not load.").post() }
+            picked = nil
         }
     }
 
     /// Nothing entered, and no recording under way: closing needs no question.
-    private var untouched: Bool { draft.isEmpty && recorder.phase == .idle }
+    private var untouched: Bool { draft.isEmpty && (recorder.phase == .idle || recorder.phase == .starting) }
 
     private func close() {
+        posting?.cancel(); posting = nil
         if untouched { onClose() } else { field = nil; asking = true }
     }
 
+    /// An Apple Music song still being looked up is waited for, briefly, so it is posted with its preview and link.
     private func post() {
+        guard let lookUp, draft.song?.cover == AppleMusic.cover, draft.song?.previewUrl == nil else { return send() }
+        posting = Task {
+            await settle(lookUp, within: .seconds(2))
+            if !Task.isCancelled { send() }
+        }
+    }
+
+    private func send() {
         if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { posted = true; player.pause(); onPost(m) }
     }
 
@@ -236,12 +261,12 @@ struct Composer: View {
                 let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                 row {
                     placeChip.dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, a long name fills the sheet
-                    if !stacked { Spacer(minLength: 0) }
+                        .frame(maxWidth: .infinity, alignment: stacked ? .trailing : .leading)
                     Button(action: post) {
-                        Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3)
+                        Text("Post").font(.label).foregroundStyle(ready ? Color.text1 : .text3)
                             .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // the foot must leave the writing room
                     }
-                        .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!draft.canPost)
+                        .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!ready)
                         .accessibilityIdentifier("composer.post")
                 }
             }
@@ -249,6 +274,9 @@ struct Composer: View {
         .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 12)
         .fixedSize(horizontal: false, vertical: true)  // never squeezed by the body, or the sheet never learns its height
     }
+
+    /// Something to post, and neither a photo nor a post already under way.
+    private var ready: Bool { draft.canPost && picked == nil && posting == nil }
 
     /// A wrapping field takes Return as a new line; a place has none. Caught here, before the length limit can cut it off unseen.
     private var placeText: Binding<String> {
@@ -279,7 +307,7 @@ struct Composer: View {
                 .accessibilityLabel("Remove place").accessibilityIdentifier("composer.place.clear")
             }
         }
-        .padding(.horizontal, 14).frame(minHeight: 36).frame(maxWidth: stacked ? .infinity : 220)
+        .padding(.horizontal, 14).frame(minHeight: 36).frame(maxWidth: stacked ? .infinity : chipWidth)
         .fixedSize(horizontal: false, vertical: true)
         .background(set ? Color.pomegranateTint : .surface1, in: shape)
         .overlay { shape.strokeBorder(Color.surface4, lineWidth: 1) }
@@ -299,15 +327,17 @@ struct Composer: View {
                 .accessibilityLabel("Title").accessibilityIdentifier("composer.titleField")
             TextEditor(text: $draft.text)
                 .font(.moment).foregroundStyle(.text1).scrollContentBackground(.hidden).focused($field, equals: .text)
-                .mask {  // scrolled lines fade out under the title instead of being cut there; the fade is the editor's own 8pt inset, so text at rest is below it
+                .contentMargins(.top, fade - 8, for: .scrollContent)
+                .mask {  // scrolled lines fade out under the title instead of being cut there; the editor's 8pt inset and the margin are as high, so text at rest is below it
                     VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
+                        LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: fade)
                         Color.black
                     }
                 }
                 .padding(.horizontal, -5).padding(.top, -8)  // the editor's own inset, so its text lines up with the title
                 .overlay(alignment: .topLeading) {
-                    if draft.text.isEmpty { Text("Write something").font(.moment).foregroundStyle(.text3).allowsHitTesting(false).accessibilityHidden(true) }
+                    if draft.text.isEmpty { Text("Write something").font(.moment).foregroundStyle(.text3).padding(.top, fade - 8).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .accessibilityLabel("Text").accessibilityIdentifier("composer.text")
                 .scrollDismissesKeyboard(.interactively)  // dragging the text down lowers the keyboard, as in Notes
@@ -339,9 +369,18 @@ struct Composer: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(draft.photo == nil ? "Choose a photo" : "Change photo").accessibilityIdentifier("composer.photo.pick")
+            .overlay {  // outside the picker, whose label is not on the main actor
+                if picked != nil {
+                    ProgressView().frame(width: 44, height: 44).background(.surface1, in: .circle)
+                        .allowsHitTesting(false).accessibilityLabel("Loading photo")
+                }
+            }
             .overlay(alignment: .bottomTrailing) { if draft.photo != nil { cropButton } }
             .frame(maxHeight: draft.cropped == nil ? nil : 320)
             .frame(maxWidth: .infinity)
+            if pickFailed {
+                Text("That photo did not load.").font(.marker).foregroundStyle(.text2).accessibilityIdentifier("composer.photo.failed")
+            }
             lineField
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8)
@@ -353,11 +392,25 @@ struct Composer: View {
                 .frame(width: 36, height: 36).background(.surface1, in: .circle)
                 .frame(width: 48, height: 48).contentShape(.circle)  // a part-height sheet is drawn a little small: 48 stays over 44
         }
-        .buttonStyle(PressStyle()).padding(2)
+        .buttonStyle(PressStyle()).padding(2).disabled(picked != nil)
         .accessibilityLabel("Crop photo").accessibilityIdentifier("composer.photo.crop")
         .fullScreenCover(isPresented: $cropping) {
             if let photo = draft.photo {
-                Cropper(photo: photo, crop: draft.crop ?? Crop(), onDone: { draft.apply($0); cropping = false }, onCancel: { cropping = false })
+                Cropper(photo: photo, crop: draft.crop ?? Crop(), onDone: { new in
+                    guard cutting == nil else { return }
+                    cutting = Task {
+                        let image = await photo.cut(new, from: draft.original)
+                        guard !Task.isCancelled else { return }
+                        draft.apply(new, cut: image)
+                        (cropping, cutting) = (false, nil)
+                    }
+                }, onCancel: { cutting?.cancel(); (cropping, cutting) = (false, nil) })
+                .overlay {
+                    if cutting != nil {
+                        ProgressView().frame(width: 44, height: 44).background(.surface1, in: .circle)
+                            .allowsHitTesting(false).accessibilityLabel("Cropping photo")
+                    }
+                }
             }
         }
     }
@@ -439,7 +492,7 @@ struct Composer: View {
         draft.song = song
         guard song.cover == AppleMusic.cover, song.previewUrl == nil, let id = now?.storeID else { return }
         lookingUp = true
-        Task {
+        lookUp = Task {
             defer { lookingUp = false }
             guard let found = await AppleMusic.lookUp(id, for: song) else { return }
             if now?.storeID == id { now?.song = found }
@@ -486,7 +539,8 @@ struct Composer: View {
                         Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1)
                         Text(" / \(clipTime(take.seconds))").foregroundStyle(.text2)
                     }
-                    .font(.nahCaption).accessibilityElement(children: .ignore)
+                    .font(.nahCaption).fixedSize()  // one line at any size; the waveform gives way
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(clipTime(Int(player.elapsed))) of \(clipTime(take.seconds))").accessibilityIdentifier("voice.time")
                 }
                 if let words = take.transcript {
@@ -508,10 +562,14 @@ struct Composer: View {
                     .font(.nahCaption).accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(clipTime(Int(recorder.elapsed))) of \(clipTime(Limit.voice))").accessibilityIdentifier("voice.time")
                     Button { Task { if recorder.phase == .recording { await recorder.stop() } else { await recorder.start() } } } label: {
-                        Image(systemName: recorder.phase == .recording ? "stop.fill" : "mic.fill").font(.system(size: 26)).foregroundStyle(Color.onPomegranate)
+                        if recorder.phase == .starting {
+                            ProgressView()
+                        } else {
+                            Image(systemName: recorder.phase == .recording ? "stop.fill" : "mic.fill").font(.system(size: 26)).foregroundStyle(Color.onPomegranate)
+                        }
                     }
-                    .buttonStyle(RecordStyle()).disabled(recorder.phase == .finishing)
-                    .accessibilityLabel(recorder.phase == .recording ? "Stop" : "Record").accessibilityIdentifier("voice.record")
+                    .buttonStyle(RecordStyle()).disabled(recorder.phase == .starting || recorder.phase == .finishing)
+                    .accessibilityLabel(recorder.phase == .starting ? "Starting" : recorder.phase == .recording ? "Stop" : "Record").accessibilityIdentifier("voice.record")
                 }
                 .frame(maxWidth: .infinity)
                 if let trouble = recorder.trouble {
@@ -523,7 +581,7 @@ struct Composer: View {
                     }
                     .frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityIdentifier("voice.trouble")
                 }
-                if recorder.transcribes, recorder.phase != .idle {
+                if recorder.transcribes, recorder.phase != .idle, recorder.phase != .starting {
                     ScrollView { (Text(recorder.heard.final).foregroundStyle(.text1) + Text(recorder.heard.tail).foregroundStyle(.text2)).font(.moment)
                         .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("voice.transcript") }
                         .defaultScrollAnchor(.bottom).frame(height: 112).scrollBounceBehavior(.basedOnSize)
