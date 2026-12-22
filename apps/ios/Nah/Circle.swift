@@ -31,6 +31,8 @@ struct Moment: Identifiable {
     /// A posted photo's picture (`Body.photo` then names no asset), and a posted song's optional short line.
     var picture: UIImage? = nil
     var line: String? = nil
+    /// A posted song's links, for focus; `picture` is then its artwork when Apple Music gave it.
+    var song: SongLinks? = nil
     var reactions: [(Person, Reaction)] = []
 }
 

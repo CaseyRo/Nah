@@ -80,7 +80,7 @@ struct SongFocus: View {
 
     init(moment: Moment, title: String, artist: String, art: String) {
         (self.moment, self.title, self.artist, self.art) = (moment, title, artist, art)
-        _links = State(initialValue: SongLinks.find(cover: art))
+        _links = State(initialValue: moment.song ?? SongLinks.find(cover: art))
     }
 
     private var service: MusicService { MusicService(rawValue: chosen) ?? .apple }
@@ -88,7 +88,7 @@ struct SongFocus: View {
 
     var body: some View {
         FocusColumn {
-            Color.clear.aspectRatio(1, contentMode: .fit).overlay { Image(art).resizable().scaledToFill() }
+            Color.clear.aspectRatio(1, contentMode: .fit).overlay { SongCover(art: art, picture: moment.picture).font(.system(size: 64)) }
                 .containerRelativeFrame(.horizontal) { w, _ in w - 48 }  // a square to the column's 24pt margins
                 .clipShape(.rect(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }

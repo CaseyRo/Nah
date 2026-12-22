@@ -38,6 +38,7 @@ struct MomentPhoto: View {
 /// A 64pt cover with a record peeking 22pt out of its sleeve; its centre label is cut from the cover.
 struct RecordSleeve: View {
     let art: String
+    var picture: UIImage? = nil
     let motion: Bool
 
     var body: some View {
@@ -46,7 +47,7 @@ struct RecordSleeve: View {
                 SwiftUI.Circle().fill(.recordDisc)
                 SwiftUI.Circle().strokeBorder(.recordRim, lineWidth: 1)
                 ForEach([14.0, 18, 22], id: \.self) { d in SwiftUI.Circle().stroke(.recordGroove, lineWidth: 0.5).frame(width: d * 2, height: d * 2) }
-                Image(art).resizable().scaledToFill().frame(width: 20, height: 20).clipShape(.circle)
+                SongCover(art: art, picture: picture).frame(width: 20, height: 20).clipShape(.circle)
                 SwiftUI.Circle().fill(.surface2).frame(width: 3, height: 3)
             }
             .frame(width: 58, height: 58)
@@ -55,7 +56,7 @@ struct RecordSleeve: View {
                 return c.rotationEffect(.degrees(-140 * (1 - e))).offset(x: -25 * (1 - e))
             }
             .padding(.leading, 28)
-            Pic(name: art).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
+            SongCover(art: art, picture: picture).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
         }
         .frame(width: 86, height: 64)

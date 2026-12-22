@@ -1,4 +1,5 @@
 import AVFoundation
+import MediaPlayer
 import Speech
 import Testing
 import UIKit
@@ -20,6 +21,28 @@ struct ComposerTests {
                                         userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue])
         for _ in 0..<10 where player.playing { try await Task.sleep(for: .milliseconds(50)) }
         #expect(!player.playing)
+    }
+
+    /// The same trap as speech: the answer comes on a background queue. Needs the permission already answered
+    /// (`xcrun simctl privacy <sim> grant media-library berlin.casey.nah`), or the alert would wait for a tap.
+    @Test(.enabled(if: MPMediaLibrary.authorizationStatus() != .notDetermined))
+    func askingForAppleMusicSurvivesTheBackgroundAnswer() async { _ = await AppleMusic.request() }
+
+    @Test func anAppleMusicSongIsPostedWithItsArtworkAndTakesLinksFromTheLookUp() throws {
+        let art = UIImage()
+        let now = try #require(NowSong(title: "Heroes", artist: "David Bowie", art: art, storeID: "0", playing: false))
+        #expect(now.storeID == nil && now.label == "Last played in Apple Music")
+        #expect(NowSong(title: nil, artist: "x", art: nil, storeID: "1", playing: true) == nil)
+
+        let data = Data(#"{"resultCount":1,"results":[{"previewUrl":"https://a.test/p.m4a","trackViewUrl":"https://a.test/t"}]}"#.utf8)
+        let found = try #require(AppleMusic.links(data, onto: now.song))
+        #expect(found.title == "Heroes" && found.previewUrl == URL(string: "https://a.test/p.m4a") && found.trackViewUrl == URL(string: "https://a.test/t"))
+        #expect(AppleMusic.links(Data(#"{"resultCount":0,"results":[]}"#.utf8), onto: now.song) == nil)
+
+        var d = Draft(kind: .music)
+        d.song = now.song
+        let m = try #require(d.moment(id: 1, by: Person(id: 0, name: "You"), at: .now))
+        #expect(m.picture === art && m.song?.previewUrl == nil && m.song?.title == "Heroes")
     }
 
     @Test func textStopsGrowingAtTenThousandCharacters() {

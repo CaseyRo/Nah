@@ -67,7 +67,7 @@ struct Draft {
         switch kind {
         case .text: return Moment(id: id, by: by, at: at, body: .text(title: title.trimmed.nilIfEmpty, text.trimmed), place: place)
         case .photo: return Moment(id: id, by: by, at: at, body: .photo(image: "posted", line: line), place: place, picture: photo)
-        case .music: return song.map { Moment(id: id, by: by, at: at, body: .music(title: $0.title, artist: $0.artist, art: $0.cover), place: place, line: line) }
+        case .music: return song.map { Moment(id: id, by: by, at: at, body: .music(title: $0.title, artist: $0.artist, art: $0.cover), place: place, picture: $0.art, line: line, song: $0) }
         case .voice: return take.map { Moment(id: id, by: by, at: at, body: .voice(seconds: $0.seconds, line: line), place: place, audioURL: $0.url, transcript: $0.transcript) }
         }
     }
@@ -84,6 +84,9 @@ struct Composer: View {
     @State private var asking = false
     @State private var picked: PhotosPickerItem?
     @State private var songs = SongLinks.all()
+    @State private var music = AppleMusic.access
+    @State private var now: NowSong?
+    @State private var lookingUp = false
     @State private var recorder = VoiceRecorder()
     @State private var player = FocusPlayer()
     @State private var posted = false
@@ -302,41 +305,84 @@ struct Composer: View {
             if songs.isEmpty {
                 Text("No songs to pick from here yet.").font(.marker).foregroundStyle(.text2).padding(.vertical, 12)
             }
-            ForEach(songs) { song in
-                let on = draft.song?.cover == song.cover
-                Button { draft.song = song } label: {
-                    HStack(spacing: 12) {
-                        Image(song.cover).resizable().scaledToFill().frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 6))
-                            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(song.title).font(.name).foregroundStyle(on ? Color.ink : .text1)
-                            Text(song.artist).font(.label).foregroundStyle(on ? Color.ink : .text2)
-                        }
-                        .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        if on { Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink) }
-                    }
-                    .padding(8).frame(minHeight: 64)
-                    .background(on ? Color.pomegranateTint : .clear, in: .rect(cornerRadius: 12))
-                    .contentShape(.rect(cornerRadius: 12))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(song.title), \(song.artist)").accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                .accessibilityIdentifier("composer.song.\(song.cover)")
-                // Hearing the chosen song is its own button on the cover; the row still only chooses.
-                .overlay(alignment: .leading) {
-                    if on, song.previewUrl != nil, !player.failed { previewButton(song).padding(.leading, 8) }
-                }
+            if let now {
+                Text(now.label).font(.nahCaption).foregroundStyle(.text2).padding(.horizontal, 8).accessibilityHidden(true)  // the row says it
+                songRow(now.song, saying: now.label).padding(.bottom, 12)
+            } else if music == .ask {
+                askRow
             }
+            ForEach(songs) { songRow($0) }
             if draft.song != nil { lineField.padding(.top, 12).padding(.horizontal, 8) }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
         // A player per chosen song: choosing another cancels this task, which stops the one before. It never starts by itself.
+        .task { if music == .allowed { now = await AppleMusic.current() } }
         .task(id: draft.song.map { "\($0.cover) \($0.previewUrl?.absoluteString ?? "")" }) {
             player = FocusPlayer()
             guard let url = draft.song?.previewUrl else { return }
             await player.run(url: url, fallback: 30, autoplay: false)
+        }
+    }
+
+    private func songRow(_ song: SongLinks, saying: String? = nil) -> some View {
+        let on = draft.song?.cover == song.cover
+        return Button { choose(song) } label: {
+            HStack(spacing: 12) {
+                SongCover(art: song.cover, picture: song.art).frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 6))
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(song.title).font(.name).foregroundStyle(on ? Color.ink : .text1)
+                    Text(song.artist).font(.label).foregroundStyle(on ? Color.ink : .text2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink) }
+            }
+            .padding(8).frame(minHeight: 64)
+            .background(on ? Color.pomegranateTint : .clear, in: .rect(cornerRadius: 12))
+            .contentShape(.rect(cornerRadius: 12))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([saying, song.title, song.artist].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("composer.song.\(song.cover)")
+        // Hearing the chosen song is its own button on the cover; the row still only chooses.
+        .overlay(alignment: .leading) {
+            if on, lookingUp && song.cover == AppleMusic.cover || song.previewUrl != nil && !player.failed {
+                previewButton(song).padding(.leading, 8)
+            }
+        }
+    }
+
+    /// Permission is asked here, in context, and only on this tap (HIG privacy).
+    private var askRow: some View {
+        Button {
+            Task {
+                music = await AppleMusic.request() ? .allowed : .refused
+                if music == .allowed { now = await AppleMusic.current() }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "music.note").font(.system(size: 18)).frame(width: 48)
+                Text("Use what's playing in Apple Music").font(.label).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.text2).padding(8).frame(minHeight: 48).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).accessibilityIdentifier("composer.music.ask")
+    }
+
+    /// Apple Music's song is looked up only once it is chosen, so nothing about it leaves the phone before that.
+    private func choose(_ song: SongLinks) {
+        draft.song = song
+        guard song.cover == AppleMusic.cover, song.previewUrl == nil, let id = now?.storeID else { return }
+        lookingUp = true
+        Task {
+            defer { lookingUp = false }
+            guard let found = await AppleMusic.lookUp(id, for: song) else { return }
+            now?.song = found
+            if draft.song?.cover == song.cover { draft.song = found }
         }
     }
 

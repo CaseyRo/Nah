@@ -174,6 +174,47 @@ final class ComposerTests: XCTestCase {
         assertLabel(cover, "Play preview of Africa")
     }
 
+    // MARK: Apple Music (`-demoMusic` stands in for the system player, which the simulator does not have)
+
+    @MainActor
+    func testTheSongPlayingInAppleMusicIsOfferedChosenAndPosted() {
+        let app = launch(["-demoMusic", "playing"])
+        openComposer(app, "music")
+        let row = app.buttons["composer.song.apple-music"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertEqual(row.label, "Playing in Apple Music, Heroes, David Bowie")
+        XCTAssertLessThan(row.frame.minY, app.buttons["composer.song.cover-nightswimming"].frame.minY)
+        XCTAssertFalse(app.buttons["composer.post"].isEnabled, "offered, not chosen")
+        row.tap()
+        XCTAssertTrue(row.isSelected)
+        XCTAssertFalse(app.buttons["composer.preview"].exists, "no store id, so no preview and nothing that looks like one")
+        app.buttons["composer.post"].tap()
+        assertOnTop(app.staticTexts["Heroes"], in: app)
+    }
+
+    @MainActor
+    func testAppleMusicIsAskedOnlyOnItsRow() {
+        let app = launch(["-demoMusic", "ask"])
+        openComposer(app, "music")
+        let ask = app.buttons["composer.music.ask"], row = app.buttons["composer.song.apple-music"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 3))
+        XCTAssertFalse(row.exists)
+        ask.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertFalse(ask.exists)
+    }
+
+    @MainActor
+    func testRefusedOrSilentAppleMusicShowsNoRow() {
+        for (demo, song) in [("refused", "refused"), ("none", "nothing played")] {
+            let app = launch(["-demoMusic", demo])
+            openComposer(app, "music")
+            XCTAssertTrue(app.buttons["composer.song.cover-dreams"].waitForExistence(timeout: 3))
+            XCTAssertFalse(app.buttons["composer.song.apple-music"].exists, song)
+            XCTAssertFalse(app.buttons["composer.music.ask"].exists, song)
+        }
+    }
+
     @MainActor
     private func assertLabel(_ element: XCUIElement, _ label: String) {
         expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
