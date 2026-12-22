@@ -59,6 +59,8 @@ final class NahUITests: XCTestCase {
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1)  // the labels have faded in
+        print("DBG", app.buttons["plus.text"].frame, app.buttons["plus"].frame)
+        add(XCTAttachment(screenshot: app.screenshot()))
         app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
         let title = app.staticTexts["composer.kind"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
@@ -73,6 +75,8 @@ final class NahUITests: XCTestCase {
             app.launchArguments = ["-splashSeconds", "60", "-demoOffline", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] + args
             app.launch()
             let word = app.images["Nah?"]
+            _ = word.firstMatch.waitForExistence(timeout: 3)
+            print("DBG", args, app.images.matching(identifier: "Nah?").allElementsBoundByIndex.map(\.frame))
             XCTAssertTrue(word.waitForExistence(timeout: 3))
             let line = app.staticTexts["No connection. You can still read."]
             XCTAssertTrue(line.waitForExistence(timeout: 3))
