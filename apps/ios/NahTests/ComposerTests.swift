@@ -1,3 +1,4 @@
+import AVFAudio
 import Speech
 import Testing
 import UIKit
@@ -67,6 +68,38 @@ struct ComposerTests {
     /// answered on this simulator: the alert would wait for a tap.
     @Test(.enabled(if: SFSpeechRecognizer.authorizationStatus() != .notDetermined))
     func askingForSpeechSurvivesTheBackgroundAnswer() async { _ = await VoiceRecorder.speechAllowed() }
+
+    /// The real start, not the demo. Only with the microphone refused: the simulator aborts in Apple's audio code when it has none to give.
+    @Test(.enabled(if: AVAudioApplication.shared.recordPermission == .denied))
+    func aRefusedMicrophoneSaysSo() async {
+        let recorder = VoiceRecorder()
+        await recorder.start()
+        #expect(recorder.phase == .idle && recorder.trouble == .denied)
+    }
+
+    /// The audio thread's half of a real take, off the main actor as on the phone: every frame is written and metered.
+    @Test func aTakeIsWrittenFromTheAudioThread() async throws {
+        let clip = try AVAudioFile(forReading: #require(Bundle.main.url(forResource: VoiceRecorder.demoClip, withExtension: "m4a")))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("take-\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (levels, meter) = AsyncStream.makeStream(of: Float.self)
+        let writer = try TakeWriter(url: url, format: clip.processingFormat, converter: nil, input: nil) { level, _ in meter.yield(level) }
+        try await Self.play(clip, into: writer.tap)
+        writer.close()
+        meter.finish()
+        var loudest: Float = 0
+        for await l in levels { loudest = max(loudest, l) }
+        #expect(loudest > 0.1)
+        let taken = try AVAudioFile(forReading: url)
+        #expect(abs(Double(taken.length) / taken.processingFormat.sampleRate - Double(clip.length) / clip.processingFormat.sampleRate) < 0.2)
+    }
+
+    @concurrent private static func play(_ clip: sending AVAudioFile, into tap: sending AVAudioNodeTapBlock) async throws {
+        while clip.framePosition < clip.length, let buffer = AVAudioPCMBuffer(pcmFormat: clip.processingFormat, frameCapacity: 2400) {
+            try clip.read(into: buffer)
+            tap(buffer, AVAudioTime(hostTime: 0))
+        }
+    }
 
     @Test func theTranscriptIsSealedAsTheFinalWordsAndNeverTheTail() {
         var h = Heard()

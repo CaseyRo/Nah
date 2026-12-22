@@ -182,7 +182,8 @@ nonisolated final class TakeWriter: @unchecked Sendable {
         if voiceCapReached(t) { Task { await stop() } }
     }
 
-    static func speechAllowed() async -> Bool {
+    /// Nonisolated: the answer comes in on a background queue, where a closure bound to the main actor traps.
+    nonisolated static func speechAllowed() async -> Bool {
         await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) } }
     }
 
