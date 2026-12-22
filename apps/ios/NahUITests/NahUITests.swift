@@ -58,12 +58,12 @@ final class NahUITests: XCTestCase {
         app.launch()
         let plus = app.buttons["plus"]
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
-        XCTAssertFalse(plus.exists)
-        XCTAssertTrue(plus.waitForExistence(timeout: 10))
+        XCTAssertFalse(plus.isHittable)  // under the opening screen
+        XCTAssertTrue(hittable(plus, within: 10))
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
-        XCTAssertTrue(plus.exists)
+        XCTAssertTrue(plus.isHittable)
     }
 
     @MainActor
@@ -72,9 +72,14 @@ final class NahUITests: XCTestCase {
         app.launchArguments = ["-splashSeconds", "60"]
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["plus"].exists)
+        XCTAssertFalse(app.buttons["plus"].isHittable)
         app.tap()
-        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 3))
+        XCTAssertTrue(hittable(app.buttons["plus"], within: 3))
+    }
+
+    @MainActor
+    private func hittable(_ element: XCUIElement, within seconds: TimeInterval) -> Bool {
+        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: element)], timeout: seconds) == .completed
     }
 
     @MainActor
