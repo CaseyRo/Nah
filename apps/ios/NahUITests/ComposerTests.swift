@@ -206,6 +206,10 @@ final class ComposerTests: XCTestCase {
         assertLabel(cover, "Play preview of Heroes")
         cover.tap()
         assertLabel(cover, "Pause preview")
+        Thread.sleep(forTimeInterval: 4)  // some of the sample has played
+        let image = cover.screenshot().image
+        let edge = pixel(image, x: 4, y: image.size.height - 1.5)  // the progress, along the lower edge
+        XCTAssertTrue(edge[0] > 200 && edge[1] < 90 && edge[2] < 80, "no Pomegranate at the lower edge: \(edge)")
     }
 
     @MainActor
