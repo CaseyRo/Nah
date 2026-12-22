@@ -49,3 +49,17 @@
 **New topics:** none
 **Sources scanned:** 32
 **Sources changed:** 3: ADR-0014, apps/mobile/README.md and apps/server/compose.yaml. The dev server runs on nebula-1 at nah.casey.berlin and redeploys on every push to main.
+
+## 2026-12-19
+
+**Topics updated:** mobile, and the quickstart
+**New topics:** ios
+**Sources scanned:** 34
+**Sources changed:** 4: ADR-0001 and PRODUCT.md gained the note that the interface is first built as a native SwiftUI iPhone app on mocked data, and apps/ios/README.md is new. The Flutter app stays as the M1 walking skeleton. The schema gained the ios topic. No contradictions between the sources and the wiki. The README does not say whether tests have run under xcodebuild, so that is left out.
+
+## 2026-12-22
+
+**Topics updated:** ios
+**New topics:** none
+**Sources scanned:** 2
+**Sources changed:** 2: apps/ios/README.md and DESIGN.md, for Casey's feedback of 22 December (CDI-2448 to CDI-2459). The page also still called the clock an empty seam and the icon and TestFlight not built; corrected. No contradictions between the sources.

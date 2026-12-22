@@ -113,7 +113,7 @@ Nah? SHALL have no private messages or chats between people, one-to-one or in gr
 
 ### Requirement: No AI in the product
 
-Nah? SHALL contain no AI features: no recaps, summaries, suggestions or generated content. No model, on the device or anywhere else, SHALL receive a person's moment (CDI-1859). Using AI tools to write Nah?'s code is separate, and allowed.
+Nah? SHALL contain no AI features: no recaps, summaries, suggestions or generated content. No model, on the device or anywhere else, SHALL receive a person's moment (CDI-1859). Using AI tools to write Nah?'s code is separate, and allowed. The one exception is below.
 
 #### Scenario: A quiet week
 
@@ -125,19 +125,33 @@ Nah? SHALL contain no AI features: no recaps, summaries, suggestions or generate
 - **WHEN** a photo moment is prepared on the device
 - **THEN** it is resized and encoded, and Nah? passes it to no model for tagging, captioning or analysis
 
+### Requirement: The one exception, a voice moment's transcript
+
+Ruled by Casey on 2026-12-21 (CDI-2447): a voice moment's transcript SHALL be made by the operating system's on-device speech recognition on the poster's own phone, before the moment is sealed, and SHALL travel sealed inside it (ADR-0012). The recording SHALL never leave the phone for a transcript, and no other model SHALL receive any moment.
+
+#### Scenario: Transcribing a voice moment
+
+- **WHEN** a person records a voice moment
+- **THEN** its transcript is made on their own phone, offline, and sealed with the recording, and nothing about it reaches a server or a model elsewhere
+
 ### Requirement: No record of where anyone is
 
-Nah? SHALL ask a phone for its location only when the person chooses to add a place to a moment, and SHALL keep no coordinates and no location history anywhere. A place SHALL exist only as the words a person attached to a moment, sealed inside it, for that person and their circle and never for the project (ruled 2026-09-15).
+Nah? SHALL ask a phone for its location only while the person is composing a moment, to fill in its place, and never in the background or anywhere else in the app (ruled by Casey 2026-12-22, COS-829; before, only when the person chose to add a place). It SHALL keep no coordinates and no location history anywhere. A place SHALL exist only as the words a person attached to a moment, sealed inside it, for that person and their circle and never for the project (ruled 2026-09-15).
 
 #### Scenario: Adding a place
 
-- **WHEN** a person adds a place to a moment from their phone's location
+- **WHEN** a person posts a moment with the place filled in from their phone's location
 - **THEN** the moment carries the place as words, and neither the app nor any Nah? server keeps the coordinates
 
-#### Scenario: Not adding a place
+#### Scenario: Not composing
 
-- **WHEN** a person posts a moment without a place
+- **WHEN** a person opens the app, reads the feed or reacts
 - **THEN** Nah? has not asked the phone where it is
+
+#### Scenario: Removing the place
+
+- **WHEN** a person removes the filled-in place and posts
+- **THEN** the moment carries no place, and nothing about where they were is kept
 
 ### Requirement: Nothing is sold, and nothing advertises
 

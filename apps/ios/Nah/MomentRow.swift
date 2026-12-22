@@ -1,0 +1,228 @@
+import SwiftUI
+
+// shortcut: fixed 24-hour time, follow the locale once the lane is designed for AM/PM
+func clock24(_ date: Date) -> String {
+    let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+    return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+}
+
+/// A text cut at six lines, with "Read on" only when the text really is cut.
+private struct MomentText: View {
+    let title: String?
+    let text: String
+    let moment: Moment
+    let focus: FocusLink?
+    @State private var shown: CGFloat = 0
+    @State private var full: CGFloat = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title { Text(title).font(.momentTitle).foregroundStyle(.text1) }
+            Text(text).font(.moment).lineSpacing(3).lineLimit(6)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { shown = $0 })
+                .background(alignment: .top) {
+                    Text(text).font(.moment).lineSpacing(3).fixedSize(horizontal: false, vertical: true).hidden()
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { full = $0 })
+                }
+            if full > shown + 1 {
+                Button { focus?.open(Focus(moment: moment)) } label: {
+                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readon.\(moment.id)")
+            }
+        }
+        .focusSource(full > shown + 1 ? focus : nil, Focus(moment: moment))  // title, excerpt and "Read on" together: like the focus it grows into
+    }
+}
+
+struct MomentRow: View {
+    let moment: Moment
+    let isMine: Bool
+    var focus: FocusLink?
+    /// Reduce Motion: this is the lane label nearest the feed's middle.
+    var emphasis = false
+    /// False under Reduce Motion: nothing here moves with the scroll.
+    let motion: Bool
+    /// The moment a pull to refresh brings: its face lands on the bloom spring, its words follow 120ms later.
+    var arriving = false
+    /// The scrolling clock's dial centre in the scroll view and how visible it is (0 or 1): the lane time labels fade out of its way.
+    var clockMid: CGFloat = 0
+    var clockAmount: CGFloat = 0
+    @Binding var labelY: CGFloat
+    @Environment(Reacting.self) private var reacting
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var faceDone = false
+    @State private var wordsDone = false
+    @State private var born = CACurrentMediaTime()  // the insert's own clock: .task starts some ms after it
+    private var faceIn: Bool { !arriving || faceDone }
+    private var wordsIn: Bool { !arriving || wordsDone }
+
+    var body: some View {
+        content
+            .padding(.leading, Lane.content).padding(.top, 16).padding(.bottom, 20)
+            .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
+            .task {
+                guard arriving, motion else { return }
+                // The refresh clock starts fading at this same instant; the face waits 80ms from the insert so the two never share pixels.
+                let late = CACurrentMediaTime() - born
+                withAnimation(Animation.bloomScale.delay(max(0, 0.08 - late))) { faceDone = true }
+                withAnimation(Animation.bloom.delay(max(0, 0.2 - late))) { wordsDone = true }
+            }
+    }
+
+    /// The face (or the deleted moment's bead) on the rail and the time left of it, both centred on the first line.
+    private var lane: some View {
+        ZStack(alignment: .leading) {
+            if case .deleted = moment.body {
+                SwiftUI.Circle().fill(.surface2).overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1.5) }
+                    .frame(width: 8, height: 8).landing(motion, landed: faceIn).offset(x: Lane.rail - Lane.content - 4)
+            } else {
+                Avatar(person: moment.by, size: 28, scales: false)
+                    .padding(3).background(.surface2, in: .circle)
+                    .landing(motion, landed: faceIn)
+                    .offset(x: Lane.rail - Lane.content - 17)
+            }
+            Text(clock24(moment.at))
+                .font(.nahCaption).foregroundStyle(.text2)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)  // the lane is a fixed width
+                .opacity(emphasis ? 0 : 1)
+                .rising(motion, lead: 8, landed: wordsIn)
+                .visualEffect { [clockMid, clockAmount] c, p in  // out of the clock's way: its dial and the date under it
+                    let y = p.frame(in: .scrollView).midY, h = p.size.height / 2
+                    return c.opacity(labelOpacity(label: y - h...y + h, band: clockMid - 22...clockMid + 22 + 4 + 16, amount: clockAmount))
+                }
+                .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
+                .overlay(alignment: .topTrailing) {
+                    if emphasis { VStack(alignment: .trailing, spacing: 0) {
+                        Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
+                        Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2)
+                            .lineLimit(1).minimumScaleFactor(0.7)  // one line, right-aligned to the same edge, a little smaller before it wraps
+                    }
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
+                    .fixedSize(horizontal: false, vertical: true).transition(.opacity) }
+                }
+                .animation(.easeInOut(duration: 0.15), value: emphasis)
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
+                .offset(x: -Lane.content)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if case .deleted = moment.body {
+            Text("\(moment.by.name) deleted this moment.").font(.marker).foregroundStyle(.text2)
+                .rising(motion, lead: 10, landed: wordsIn)
+                .padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) { lane }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(moment.by.name).font(.name).foregroundStyle(.text1)
+                momentBody
+                foot
+            }
+            .rising(motion, lead: 10, landed: wordsIn)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Outside the rising column, so the face is already there when the words arrive; the hidden name is the line the lane centres on.
+            .overlay(alignment: .topLeading) { Text(moment.by.name).font(.name).hidden().overlay(alignment: .leading) { lane } }
+        }
+    }
+
+    @ViewBuilder private var momentBody: some View {
+        switch moment.body {
+        case .text(let title, let text):
+            MomentText(title: title, text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
+        case .photo(let image, let line):
+            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), radius: 0) }
+                .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
+            caption(line)
+        case .voice(let seconds, let line):
+            HStack(spacing: 12) {
+                Button { focus?.open(Focus(moment: moment)) } label: {
+                    Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
+                        .frame(width: 40, height: 40).background(.surface3, in: .circle)
+                        .focusSource(focus, Focus(moment: moment), radius: 20)
+                        .padding(2).contentShape(.circle)  // 44pt tap area
+                }
+                .buttonStyle(PressStyle()).padding(-2).accessibilityLabel("Play").accessibilityIdentifier("play.\(moment.id)")
+                Waveform(seed: moment.id)
+                Text("\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.nahCaption).foregroundStyle(.text2)
+            }
+            .padding(.trailing, 16)
+            caption(line)
+            if moment.transcript != nil {
+                Button { focus?.open(Focus(moment: moment, reading: true)) } label: {
+                    Text("Read it").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment, reading: true))
+                        .padding(.vertical, 14).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readit.\(moment.id)")
+            }
+        case .music(let title, let artist, let art):
+            Button { focus?.open(Focus(moment: moment)) } label: {
+                HStack(spacing: 12) {
+                    RecordSleeve(art: art, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.name).foregroundStyle(.text1)
+                        Text(artist).font(.label).foregroundStyle(.text2)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(PressStyle()).padding(.trailing, 16).accessibilityIdentifier("song.\(moment.id)")
+            caption(moment.line)
+        case .deleted:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func caption(_ line: String?) -> some View {
+        if let line {
+            Text(line).font(.bodyLine).lineSpacing(1).foregroundStyle(.text1).padding(.trailing, 16)
+        }
+    }
+
+    @ViewBuilder private var foot: some View {
+        if isMine {
+            if moment.place != nil || !moment.reactions.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
+                    ReactorList(moment: moment)
+                }
+                // Ends before the + column (56pt disc and 24pt margin, with room); at accessibility sizes a name needs that room.
+                .padding(.trailing, typeSize.isAccessibilitySize ? 16 : 88)
+            }
+        } else {
+            HStack(spacing: 12) {
+                ReactionButton(id: moment.id, motion: motion)
+                if let place = moment.place {
+                    Text(place).font(.nahCaption).foregroundStyle(.text2)
+                        .opacity(reacting.open == moment.id ? 0 : 1)  // gone as the pill opens, back as it folds
+                        .animation(motion ? .easeOut(duration: 0.1).delay(reacting.open == moment.id ? 0 : 0.25) : nil, value: reacting.open == moment.id)
+                }
+            }
+            .padding(.trailing, 16)
+        }
+    }
+}
+
+/// Who reacted to your own moment: a face, the reaction and a name each.
+struct ReactorList: View {
+    let moment: Moment
+
+    var body: some View {
+        if !moment.reactions.isEmpty {
+            FlowLayout(spacing: 16) {
+                ForEach(moment.reactions.indices, id: \.self) { i in
+                    let (person, reaction) = moment.reactions[i]
+                    HStack(spacing: 6) {
+                        Avatar(person: person, size: 24)
+                        ReactionFace(reaction: reaction)
+                        Text(person.name).font(.nahCaption).foregroundStyle(.text2)
+                    }
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(person.name), \(reaction.label)")
+                }
+            }
+        }
+    }
+}

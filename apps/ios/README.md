@@ -1,0 +1,42 @@
+# Nah? for iPhone
+
+The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing and keeps nothing. It looks up two things, both with Apple: the name of the place you are in, and the preview of a song chosen from Apple Music (see Composer). iOS 27, iPhone, portrait; only a landscape photo in focus turns with the phone (`Orientation.swift`).
+
+## Run it
+
+On the Mac that has Xcode (cMBP), from this folder:
+
+```sh
+./run.sh            # standard: iPhone 18 Pro
+./run.sh small      # iPhone 17e
+./run.sh large      # iPhone 18 Pro Max
+./run.sh standard -leftHand YES   # words after the size go to the app as launch arguments
+./run.sh test       # unit tests
+./run.sh uitest     # UI tests
+```
+
+It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
+
+A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too).
+
+## TestFlight
+
+On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsigned, then `xcodebuild -exportArchive` signs it and uploads it, with the App Store Connect API key read from 1Password. The build number is the time. It needs an app record for `berlin.casey.nah` in App Store Connect, which only the web interface can create.
+
+## Stand-ins
+
+- Faces, photos and album covers are Unsplash images (`MOCK-PHOTOS.md`); Ana and Bram keep initials on Pomegranate Light, DESIGN.md's fallback.
+- The five reactions are simple drawn faces and a heart, not the real illustrations.
+- Time is a fixed 24-hour `HH:mm`.
+
+## Composer
+
+The + opens a sheet for photo, music or voice and the full screen for text (`Composer.swift`); a picked photo can be cropped before posting (`Crop.swift`); posting is mocked and lands the moment at the top of the feed. Songs come from `Songs.json` (eight, made by `fetch-songs.sh`); the chosen song's cover plays its preview. Above them the song composer offers what Apple Music is playing, or played last (`AppleMusic.swift`): permission is asked only on that row's tap, only that one song is kept (finding the last played one compares every song's play date), and its store id is sent to Apple for the preview only once chosen. `-demoMusic playing|changes|played|ask|refused|none` (DEBUG) stands in for the system player, `-demoStoreID` gives the mocked song a real id to look up; the simulator has no Apple Music, so the real player, artwork and permission alert need a phone. The photo comes from the library. DEBUG launch arguments for tests and stills: `-demoPhoto YES` (photo preselected; `portrait` cuts it upright), `-demoComposer text|photo|music`, `-demoText "..."`, `-demoSong cover-dreams`, `-demoPosted YES`, `-demoPick broken` (a photo that will not load). `-demoStoreID slow` answers the Apple Music look-up late.
+
+The place (`Place.swift`) fills itself in when a composer opens: the phone is asked once where it is, Apple's MapKit lookup names the neighbourhood, or else the district or the city, and the coordinate is dropped. The person can change or remove it. Location permission is asked the first time a composer opens; refused, the place is typed. `-demoPlace "Prenzlauer Berg"` (DEBUG) stands in for the location, and `-demoPlace ""` finds none, which is how the UI tests avoid the permission alert. To try the real lookup in the simulator: `xcrun simctl location "Nah standard" set 52.5400,13.4240`.
+
+Voice (`Voice.swift`) records up to 60 seconds with a live waveform and the time, to an m4a in the temporary directory. The words are made while recording by Apple's on-device `SpeechTranscriber` and sealed with the moment; they show live and before posting and are not editable. Audio never leaves the phone: with no on-device recognition (speech permission denied, unsupported language, assets not installable) the moment posts with no transcript, quietly, and focus has no "Read it". Microphone permission is asked on the first tap of record. `-demoVoice YES` (DEBUG) plays "recording" out from `voice-sam.m4a` with its transcript word by word, no microphone and no Speech, for the UI tests. The real microphone and on-device Speech cannot be tried in the simulator; check them on a phone.
+
+## Not built yet
+
+A person's page, your circle and the first run.

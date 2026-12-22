@@ -1,0 +1,57 @@
+name: Nah
+options:
+  bundleIdPrefix: berlin.casey
+  deploymentTarget: { iOS: "27.0" }
+settings:
+  base:
+    DEVELOPMENT_TEAM: NNG4K76GR2
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.2.0" # Xcode Cloud counts its builds from 1, so it needs a version of its own
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  Nah:
+    type: application
+    platform: iOS
+    sources:
+      - Nah
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: berlin.casey.nah
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: "Nah?"
+        INFOPLIST_FILE: Info.plist  # what has no INFOPLIST_KEY_ of its own; merged into the generated one
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Nah? fills in the place when you share a moment. You can change or remove it, and only its name is kept."
+        INFOPLIST_KEY_NSAppleMusicUsageDescription: "Nah? offers the song you are playing or played last when you share one. Nothing else in your library is kept."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Nah? records your voice moment."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Nah? writes down what you said, on this phone, so your circle can read it too."
+  NahTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [NahTests]
+    dependencies:
+      - target: Nah
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: berlin.casey.nah.tests
+  NahUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [NahUITests]
+    dependencies:
+      - target: Nah
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: berlin.casey.nah.uitests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated # XCTestCase's initialisers are nonisolated
+        TEST_TARGET_NAME: Nah
+schemes:
+  Nah:
+    build:
+      targets: { Nah: all }
+    test:
+      targets: [NahTests, NahUITests]

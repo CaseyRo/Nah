@@ -27,7 +27,7 @@ Specification only this round. Nothing below is started.
 
 ## 4. Brand assets
 
-- [ ] 4.1 Logo, as an SVG master (Casey)
+- [x] 4.1 Logo, as an SVG master (Casey)
 - [ ] 4.2 iOS icon set and Android adaptive icon from the master
 - [ ] 4.3 Site favicon and one default link-preview image
 - [ ] 4.4 Check that an invite link's preview shows no person

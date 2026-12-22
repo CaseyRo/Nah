@@ -42,6 +42,20 @@ The text composer SHALL offer an optional title of at most 100 characters, with 
 - **WHEN** a long text with a title reaches an app that predates titles
 - **THEN** that app shows the text, or the fallback sentence its author's app wrote, and keeps running
 
+### Requirement: A voice moment can be read
+
+A voice moment SHALL carry a transcript of what was said, made while recording by the operating system's on-device speech recognition on the poster's phone, never by a server or another model, and sealed inside the moment with the recording (ruled 2026-12-21, CDI-2447; the dated exception in the no-AI requirement). The transcript SHALL NOT be edited by anyone. When on-device recognition is not available on the phone, the voice moment SHALL post without a transcript.
+
+#### Scenario: Posting a voice moment
+
+- **WHEN** a person records a voice moment and posts it
+- **THEN** the moment carries what they said as text, made on their phone, and it can be read in their circle
+
+#### Scenario: No on-device recognition
+
+- **WHEN** the phone cannot transcribe on the device
+- **THEN** the voice moment posts without a transcript, and nothing is sent elsewhere to make one
+
 ### Requirement: A song comes from the music apps people already use
 
 A person SHALL be able to start a music moment from any music app's own share action, or by pasting a link to a song. The phone SHALL look the song up through a song-link lookup service, which returns its title, artist, artwork and its links on other music services. The lookup SHALL run from the phone and never through a Nah? server, and SHALL send the service nothing but the song's link. The artwork SHALL be fetched once on the posting phone and sealed with the moment, and the title, artist and links SHALL travel sealed inside it (ADR-0012, ADR-0016). When the lookup cannot be reached, the person SHALL be able to type the title and artist and post with the link they shared (ruled 2026-09-15).
@@ -87,12 +101,17 @@ The composer for a photo, voice or music moment SHALL offer one optional short l
 
 ### Requirement: An optional place, and no location kept
 
-Every composer SHALL offer an optional place. When the person chooses to use their location, the app SHALL ask for location permission only then, after saying in one sentence what it is for. It SHALL ask the phone for its location once, and turn it into a place name through the operating system's place lookup, which the person can edit before posting. The person SHALL always be able to type a place instead, and SHALL be offered typing when location access is refused or the lookup fails. The moment SHALL carry the place as words only, sealed inside it, and neither the app nor any Nah? server SHALL keep coordinates (ruled 2026-09-15).
+Every composer SHALL offer an optional place. When a composer opens, the place SHALL be filled in with where the person is, and the person SHALL be able to change or remove it before posting (ruled by Casey 2026-12-22, COS-829; replaces the 2026-09-15 ruling that the person first asks for it). The app SHALL ask for location permission the first time a composer opens and never before, with one sentence saying what it is for. It SHALL ask the phone for its location once per composer, and turn it into a place name through the operating system's place lookup: the neighbourhood, or else the district or the city, and never a street or a house number. A place the person has typed, changed or removed SHALL NOT be filled in again. The person SHALL always be able to type a place instead, and SHALL be offered typing when location access is refused or the lookup fails. The moment SHALL carry the place as words only, sealed inside it, and neither the app nor any Nah? server SHALL keep coordinates (ruled 2026-09-15).
 
 #### Scenario: Using the phone's location
 
-- **WHEN** a person chooses to add their location to a moment
-- **THEN** a place name appears that they can edit, and the posted moment carries only that name
+- **WHEN** a person opens a composer and location access is allowed
+- **THEN** the name of the neighbourhood they are in appears as the place, they can change or remove it, and the posted moment carries only that name
+
+#### Scenario: Removing the filled-in place
+
+- **WHEN** a person removes the place the phone filled in
+- **THEN** it stays empty, and the moment posts without a place
 
 #### Scenario: Location refused or unavailable
 

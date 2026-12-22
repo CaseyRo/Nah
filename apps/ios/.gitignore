@@ -1,0 +1,4 @@
+*.xcodeproj
+build/
+Nah/Songs.xcassets/
+Nah/Songs.json
