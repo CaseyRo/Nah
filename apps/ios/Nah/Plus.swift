@@ -129,24 +129,26 @@ struct PlusMenu: View {
         .accessibilityFocused($focus, equals: kind)
     }
 
-    /// The label turns around its disc with the disc's place on the arc, 12pt off the disc's edge (36pt from its centre).
+    /// The label turns around its disc with the disc's place on the arc, its near edge or corner 36pt from the disc's centre (12pt off the disc).
     @ViewBuilder private func label(_ kind: MomentKind, out: Bool) -> some View {
-        // Only there while the item is out: a closed menu has no invisible white text for anything to read.
-        if out {
-            let reach: CGFloat = 36, angle = Double(kind.slot) * 30 * .pi / 180, lift = reach * sin(angle)
-            let left = leftHand, music = kind == .music  // read here: the guides run off the main actor
-            Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
-                .contentShape(Rectangle().inset(by: -6))
-                .alignmentGuide(HorizontalAlignment.center) { d in
-                    if music { return d.width / 2 }
-                    let low = max(0, lift - d.height / 2)  // how far the label's lower edge is above the disc's centre
-                    let x = (reach * reach - low * low).squareRoot()
-                    return left ? -x : d.width + x
+        let reach: CGFloat = 36
+        // How far the label's lower edge sits above the disc's centre: Voice a little, Photo more. Anchored there, it clears the disc at any text size.
+        let low: CGFloat = kind == .voice ? 9 : kind == .photo ? 22 : 0
+        let across = (reach * reach - low * low).squareRoot()
+        let anchor: Alignment = kind == .music ? .bottom : kind == .text ? (leftHand ? .leading : .trailing) : (leftHand ? .bottomLeading : .bottomTrailing)
+        // A zero-size frame at the anchor point, the label hanging out of it away from the disc.
+        Color.clear.frame(width: 0, height: 0)
+            .overlay(alignment: anchor) {
+                // Only there while the item is out: a closed menu has no invisible white text for anything to read.
+                if out {
+                    Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
+                        .contentShape(Rectangle().inset(by: -6))
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // larger, and "Music" leaves the screen
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
                 }
-                .alignmentGuide(VerticalAlignment.center) { d in music ? d.height + reach : d.height / 2 + lift }
-                .transition(.opacity)
-                .accessibilityHidden(true)
-        }
+            }
+            .offset(x: kind == .music ? 0 : leftHand ? across : -across, y: kind == .music ? -reach : -low)
     }
 
     private func choose(_ kind: MomentKind) {
