@@ -46,7 +46,7 @@ nonisolated final class TakeWriter: @unchecked Sendable {
     }
 
     /// Built here, not in the recorder, so the closure is not bound to the main actor the audio thread is not on.
-    var tap: AVAudioNodeTapBlock { { [self] buffer, _ in write(buffer) } }
+    var tap: @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void { { [self] buffer, _ in write(AVAudioPCMBuffer(copying: buffer)) } }
 
     private func write(_ buffer: AVAudioPCMBuffer) {
         guard let file, frames < Int64(rate) * Int64(Limit.voice) else { return }  // shortcut: the file may run one buffer past 60 s
@@ -69,7 +69,7 @@ nonisolated final class TakeWriter: @unchecked Sendable {
 /// Records one voice moment, up to the cap. The words are made while recording by Apple's on-device recogniser; audio never leaves the phone.
 /// Without it (no speech permission, no on-device language, no assets) the take simply has no transcript.
 @Observable final class VoiceRecorder {
-    enum Phase { case idle, recording, finishing, taken }
+    enum Phase { case idle, starting, recording, finishing, taken }
     enum Trouble { case denied, failed }
 
     private(set) var phase = Phase.idle
@@ -88,6 +88,22 @@ nonisolated final class TakeWriter: @unchecked Sendable {
     @ObservationIgnored private var results: Task<Void, Never>?
     @ObservationIgnored private var url: URL?
     @ObservationIgnored private var demo: Task<Void, Never>?
+    /// The recorder has the audio session, so other apps' audio is held back.
+    @ObservationIgnored private(set) var holdsAudio = false
+    /// Counts the drops: a start that waited through one is no longer wanted.
+    @ObservationIgnored private var drops = 0
+    // The start's steps, replaced by unit tests: the simulator has no microphone.
+    @ObservationIgnored var askMicrophone: () async -> Bool = { await AVAudioApplication.requestRecordPermission() }
+    @ObservationIgnored var makeWords: () async throws -> Words? = VoiceRecorder.words
+    @ObservationIgnored var openMicrophone: ((Words?, URL) throws -> Void)?
+
+    /// The on-device recogniser, running and waiting for audio.
+    struct Words {
+        let transcriber: SpeechTranscriber
+        let analyzer: SpeechAnalyzer
+        let converter: AnalyzerInputConverter
+        let input: AsyncStream<AnalyzerInput>.Continuation
+    }
 
     #if DEBUG
     /// `-demoVoice YES`: "recording" plays out from a bundled clip with its transcript word by word. The simulator's microphone does not work in tests.
@@ -99,57 +115,87 @@ nonisolated final class TakeWriter: @unchecked Sendable {
     private let demoOn = false
     #endif
 
+    /// Everything that waits comes first; the session and microphone open in one step at the end, only if the start is still wanted.
     func start() async {
         guard phase == .idle else { return }
         trouble = nil
         if demoOn { return runDemo() }
-        guard await AVAudioApplication.requestRecordPermission() else { trouble = .denied; return }
-        let speech = await Self.speechAllowed()
-        let transcriber = speech ? await Self.transcriber() : nil
-        transcribes = transcriber != nil
+        phase = .starting
+        let mine = drops
+        let allowed = await askMicrophone()
+        guard mine == drops else { return }
+        guard allowed else { (phase, trouble) = (.idle, .denied); return }
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: [.defaultToSpeaker])
-            try AVAudioSession.sharedInstance().setActive(true)
-            let engine = AVAudioEngine()
-            let format = engine.inputNode.outputFormat(forBus: 0)
-            var converter: AnalyzerInputConverter?, input: AsyncStream<AnalyzerInput>.Continuation?
-            if let transcriber, let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) {
-                let (sequence, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
-                let analyzer = SpeechAnalyzer(modules: [transcriber])
-                converter = AnalyzerInputConverter(analyzerFormat: analyzerFormat)
-                try await analyzer.start(inputSequence: sequence)
-                (self.analyzer, input) = (analyzer, continuation)
-                results = Task { [weak self] in
-                    do { for try await r in transcriber.results { self?.heard.hear(String(r.text.characters), isFinal: r.isFinal) } } catch {}
-                }
-            }
+            let words = try await makeWords()
+            guard mine == drops else { await words?.analyzer.cancelAndFinishNow(); return }
+            (analyzer, transcribes) = (words?.analyzer, words != nil)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("take-\(UUID().uuidString).m4a")
-            let writer = try TakeWriter(url: url, format: format, converter: converter, input: input) { [weak self] level, t in
-                Task { @MainActor in self?.ingest(level: level, at: t) }
-            }
-            engine.inputNode.installTap(onBus: 0, bufferSize: 2400, format: format, block: writer.tap)
-            try engine.start()
-            (self.engine, self.writer, self.url) = (engine, writer, url)
+            self.url = url
+            try (openMicrophone ?? record)(words, url)
             phase = .recording
         } catch {
+            guard mine == drops else { return }
             await tearDown()
             trouble = .failed
         }
     }
 
+    private static func words() async throws -> Words? {
+        guard await speechAllowed(), let transcriber = await transcriber(),
+              let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else { return nil }
+        let (sequence, input) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        try await analyzer.start(inputSequence: sequence)
+        return Words(transcriber: transcriber, analyzer: analyzer, converter: AnalyzerInputConverter(analyzerFormat: format), input: input)
+    }
+
+    private func record(_ words: Words?, to url: URL) throws {
+        try takeAudio()
+        let engine = AVAudioEngine()
+        self.engine = engine
+        let format = engine.inputNode.outputFormat(forBus: 0)
+        let writer = try TakeWriter(url: url, format: format, converter: words?.converter, input: words?.input) { [weak self] level, t in
+            Task { @MainActor in self?.ingest(level: level, at: t) }
+        }
+        self.writer = writer
+        try engine.inputNode.installAudioTap(onBus: 0, bufferSize: 2400, format: format, tapProvider: writer.tap)
+        try engine.start()
+        guard let transcriber = words?.transcriber else { return }
+        results = Task { [weak self] in
+            do { for try await r in transcriber.results { self?.heard.hear(String(r.text.characters), isFinal: r.isFinal) } } catch {}
+        }
+    }
+
+    func takeAudio() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: [.defaultToSpeaker])
+        try AVAudioSession.sharedInstance().setActive(true)
+        holdsAudio = true
+    }
+
+    /// HIG playing-audio: other apps are told they can resume. Only by a recorder that took the session.
+    private func giveBackAudio() {
+        if holdsAudio {
+            holdsAudio = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
+    }
+
     func stop() async {
         guard phase == .recording else { return }
         phase = .finishing
+        // Stopped before any sound arrived: the file would not play, so there is no take.
+        guard elapsed > 0 else { await tearDown(); trouble = .failed; return }
         demo?.cancel()
         if demoOn { heard.hear(heard.tail, isFinal: true) }  // the recogniser's finish does this for the real one
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0)
         writer?.close()
+        giveBackAudio()
         if let analyzer {
             try? await analyzer.finalizeAndFinishThroughEndOfInput()  // the tail becomes final words
             await results?.value
         }
         (engine, writer, analyzer, results) = (nil, nil, nil, nil)
-        try? AVAudioSession.sharedInstance().setCategory(.playback)
         guard let url else { return }
         take = Take(url: url, seconds: voiceSeconds(elapsed), transcript: heard.sealed)
         phase = .taken
@@ -163,6 +209,7 @@ nonisolated final class TakeWriter: @unchecked Sendable {
     }
 
     private func tearDown() async {
+        drops += 1
         demo?.cancel(); results?.cancel()
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0)
         writer?.close()
@@ -170,10 +217,10 @@ nonisolated final class TakeWriter: @unchecked Sendable {
         (engine, writer, analyzer, results, demo) = (nil, nil, nil, nil, nil)
         if let url, url.path.hasPrefix(FileManager.default.temporaryDirectory.path) { try? FileManager.default.removeItem(at: url) }
         (url, phase, elapsed, levels, heard, transcribes) = (nil, .idle, 0, [], Heard(), true)
-        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        giveBackAudio()
     }
 
-    private func ingest(level: Float, at t: Double) {
+    func ingest(level: Float, at t: Double) {
         guard phase == .recording else { return }
         elapsed = t
         let slot = min(Int(t * 4), Limit.voice * 4 - 1)

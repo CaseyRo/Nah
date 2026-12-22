@@ -23,14 +23,17 @@ struct PrimaryStyle: ButtonStyle {
     var glyph = "arrow.up.right"
     var fill = Color.pomegranate
     var pressed = Color.pomegranateHover
+    /// The composer's Post: word first, so the circle sits in the trailing corner under the thumb.
+    var labelFirst = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
+            if labelFirst { configuration.label }
             Image(systemName: glyph).font(.system(size: 20, weight: .semibold)).foregroundStyle(enabled ? Color.onPomegranate : .text3)
                 .frame(width: 48, height: 48)
                 .background(enabled ? (configuration.isPressed ? pressed : fill) : .surface5, in: .circle)
-            configuration.label
+            if !labelFirst { configuration.label }
         }
         .contentShape(.rect)  // the gap between circle and label is part of the button
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
@@ -77,42 +80,50 @@ struct SongFocus: View {
 
     init(moment: Moment, title: String, artist: String, art: String) {
         (self.moment, self.title, self.artist, self.art) = (moment, title, artist, art)
-        _links = State(initialValue: SongLinks.find(cover: art))
+        _links = State(initialValue: moment.song ?? SongLinks.find(cover: art))
     }
 
     private var service: MusicService { MusicService(rawValue: chosen) ?? .apple }
     private var hasPreview: Bool { links?.previewUrl != nil && !player.failed }
 
     var body: some View {
-        FocusColumn {
-            Color.clear.aspectRatio(1, contentMode: .fit).overlay { Image(art).resizable().scaledToFill() }
-                .containerRelativeFrame(.horizontal) { w, _ in w - 48 }  // a square to the column's 24pt margins
-                .clipShape(.rect(cornerRadius: 6))
-                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
-                .accessibilityElement().accessibilityLabel("Cover of \(title)").accessibilityAddTraits(.isImage)  // the audit reads the lettering on a big cover
-            Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 24)
-            Text(artist).font(.subheadline).foregroundStyle(.text2).padding(.top, 4)
-            if hasPreview {
-                Waveform(seed: moment.id, bar: 3, height: 56, played: player.played(whole: reduced), playing: player.playing)
-                    .frame(width: 292).padding(.top, 28).accessibilityHidden(true)
-                HStack {
-                    Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
-                    Spacer()
-                    Text("a 30 second sample").foregroundStyle(.text2)
+        ScrollView {
+            VStack(spacing: 0) {
+                // The whole screen width from the very top edge, behind the status bar and Dynamic Island.
+                Color.clear.aspectRatio(1, contentMode: .fit).overlay { SongCover(art: art, picture: moment.picture).font(.system(size: 64)) }.clipped()
+                    .accessibilityElement().accessibilityLabel("Cover of \(title)").accessibilityAddTraits(.isImage)  // the audit reads the lettering on a big cover
+                VStack(spacing: 0) {
+                Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 24)
+                Text(artist).font(.subheadline).foregroundStyle(.text2).padding(.top, 4)
+                if hasPreview {
+                    Waveform(seed: moment.id, bar: 3, height: 56, played: player.played(whole: reduced), playing: player.playing)
+                        .frame(width: 292).padding(.top, 28).accessibilityHidden(true)
+                    HStack {
+                        Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
+                        Spacer()
+                        Text("a 30 second sample").foregroundStyle(.text2)
+                    }
+                    .font(.nahCaption).frame(width: 292).padding(.top, 8)
+                    PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 16)
                 }
-                .font(.nahCaption).frame(width: 292).padding(.top, 8)
-                PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 16)
-            }
-            Button { listen() } label: { Text("Listen in \(service.rawValue)").font(.label).foregroundStyle(.text1) }
-                .buttonStyle(PrimaryStyle()).padding(.top, 28).accessibilityIdentifier("focus.listen")
-            if !chosen.isEmpty {
-                Button { openAfter = false; asking = true } label: {
-                    Text("Change").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
+                Button { listen() } label: { Text("Listen in \(service.rawValue)").font(.label).foregroundStyle(.text1) }
+                    .buttonStyle(PrimaryStyle()).padding(.top, 28).accessibilityIdentifier("focus.listen")
+                if !chosen.isEmpty {
+                    Button { openAfter = false; asking = true } label: {
+                        Text("Change").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
+                    }
+                    .buttonStyle(PressStyle()).padding(.vertical, -4)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -4)
+                    FocusReactions(moment: moment).padding(.top, 20)
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24)
             }
-            FocusReactions(moment: moment).padding(.top, 20).padding(.horizontal, 24)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .modifier(LeaveFromTop())
+        .ignoresSafeArea(.container, edges: .top)
+        .scrollEdgeEffectHidden(true, for: .top)  // the system's edge snaps; the status bar's own backing fades
+        .mediaStatusBar(backing: .surface2)
         .accessibilityElement(children: .contain).accessibilityLabel("Song, \(title) by \(artist)").accessibilityIdentifier("focus")
         .confirmationDialog("Where do you listen?", isPresented: $asking, titleVisibility: .visible) {
             ForEach(MusicService.allCases) { s in Button(s.rawValue) { choose(s) } }

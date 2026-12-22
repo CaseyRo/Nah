@@ -26,9 +26,9 @@ private struct MomentText: View {
                 }
             if full > shown + 1 {
                 Button { focus?.open(Focus(moment: moment)) } label: {
-                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
+                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readon.\(moment.id)")
+                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readon.\(moment.id)")
             }
         }
         .focusSource(full > shown + 1 ? focus : nil, Focus(moment: moment))  // title, excerpt and "Read on" together: like the focus it grows into
@@ -50,6 +50,7 @@ struct MomentRow: View {
     var clockAmount: CGFloat = 0
     @Binding var labelY: CGFloat
     @Environment(Reacting.self) private var reacting
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var faceDone = false
     @State private var wordsDone = false
     @State private var born = CACurrentMediaTime()  // the insert's own clock: .task starts some ms after it
@@ -132,7 +133,7 @@ struct MomentRow: View {
         case .text(let title, let text):
             MomentText(title: title, text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
         case .photo(let image, let line):
-            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment)) }
+            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), radius: 0) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
             caption(line)
         case .voice(let seconds, let line):
@@ -152,14 +153,14 @@ struct MomentRow: View {
             if moment.transcript != nil {
                 Button { focus?.open(Focus(moment: moment, reading: true)) } label: {
                     Text("Read it").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment, reading: true))
-                        .padding(.vertical, 12).contentShape(.rect)
+                        .padding(.vertical, 14).contentShape(.rect)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -4).accessibilityIdentifier("readit.\(moment.id)")
+                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readit.\(moment.id)")
             }
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
                 HStack(spacing: 12) {
-                    RecordSleeve(art: art, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
+                    RecordSleeve(art: art, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.name).foregroundStyle(.text1)
                         Text(artist).font(.label).foregroundStyle(.text2)
@@ -188,7 +189,8 @@ struct MomentRow: View {
                     if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
                     ReactorList(moment: moment)
                 }
-                .padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
+                // Ends before the + column (56pt disc and 24pt margin, with room); at accessibility sizes a name needs that room.
+                .padding(.trailing, typeSize.isAccessibilitySize ? 16 : 88)
             }
         } else {
             HStack(spacing: 12) {
@@ -218,6 +220,7 @@ struct ReactorList: View {
                         ReactionFace(reaction: reaction)
                         Text(person.name).font(.nahCaption).foregroundStyle(.text2)
                     }
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(person.name), \(reaction.label)")
                 }
             }
         }

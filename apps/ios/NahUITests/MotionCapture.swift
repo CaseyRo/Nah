@@ -5,7 +5,7 @@ final class MotionCapture: XCTestCase {
     private func launch(_ extra: [String] = []) throws -> XCUIApplication {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NAH_CAPTURE"] != nil)
         let app = XCUIApplication()
-        app.launchArguments = ["-debugStrip", "YES", "-demoPlace", ""] + extra
+        app.launchArguments = ["-noSplash", "YES", "-debugStrip", "YES", "-demoPlace", ""] + extra
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)
@@ -118,6 +118,32 @@ final class MotionCapture: XCTestCase {
         Thread.sleep(forTimeInterval: hold)
     }
 
+    /// Sam's photo turned to landscape and back: the way back closes it onto the feed.
+    private func turnBack(_ extra: [String]) throws {
+        let app = try launch(extra)
+        XCUIDevice.shared.orientation = .portrait
+        app.buttons["photo.3"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2.5)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+    func testTurnBack() throws { try turnBack([]) }
+    func testTurnBackReduced() throws { try turnBack(["-reduceMotionDemo", "YES"]) }
+
+    /// Turned with the button, closed by the mark: the same way back.
+    func testTurnBackMark() throws {
+        let app = try launch()
+        XCUIDevice.shared.orientation = .portrait
+        app.buttons["photo.3"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["focus.turn"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+
     /// Sam's photo: grow, pinch closer, double tap to fit, drag down to leave.
     func testFocusPhoto() throws { try focusPhoto([]) }
     func testFocusPhotoReduced() throws { try focusPhoto(["-reduceMotionDemo", "YES"]) }
@@ -133,6 +159,21 @@ final class MotionCapture: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
         }
         if extra.isEmpty { leave(app) } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 2) }
+    }
+
+    /// The photo's right corners: at rest, held down, into focus and back. Then the same for one posted from the composer.
+    @MainActor
+    func testPhotoCorners() throws {
+        let app = try focus(3)
+        app.buttons["photo.3"].press(forDuration: 2)
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["focus.close"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        let posting = try launch(["-demoComposer", "photo", "-demoPhoto", "YES"])
+        XCTAssertTrue(posting.buttons["composer.post"].waitForExistence(timeout: 8))
+        posting.buttons["composer.post"].tap()
+        Thread.sleep(forTimeInterval: 3)
     }
 
     /// Ana's voice moment: opens playing, pauses, plays on, leaves.
@@ -181,7 +222,12 @@ final class MotionCapture: XCTestCase {
     private func focusSong() throws {
         let app = try focus(8)
         app.buttons["song.8"].tap()
-        Thread.sleep(forTimeInterval: 7)
+        Thread.sleep(forTimeInterval: 5)
+        let cover = app.images["Cover of Harvest Moon"]
+        cover.tap()  // the status bar comes back
+        Thread.sleep(forTimeInterval: 2)
+        cover.tap()
+        Thread.sleep(forTimeInterval: 1)
         app.buttons["focus.listen"].tap()
         Thread.sleep(forTimeInterval: 1.5)
         app.buttons["Spotify"].tap()
@@ -195,7 +241,7 @@ final class MotionCapture: XCTestCase {
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1.2)
         app.buttons["plus.\(kind)"].tap()
-        XCTAssertTrue(app.staticTexts["composer.kind"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
     }
 

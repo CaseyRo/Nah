@@ -20,7 +20,7 @@ struct Moment: Identifiable {
 
     let id: Int
     let by: Person
-    let at: Date
+    var at: Date
     let body: Body
     var place: String?
     /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.
@@ -31,6 +31,8 @@ struct Moment: Identifiable {
     /// A posted photo's picture (`Body.photo` then names no asset), and a posted song's optional short line.
     var picture: UIImage? = nil
     var line: String? = nil
+    /// A posted song's links, for focus; `picture` is then its artwork when Apple Music gave it.
+    var song: SongLinks? = nil
     var reactions: [(Person, Reaction)] = []
 }
 

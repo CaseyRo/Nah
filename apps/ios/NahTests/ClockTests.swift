@@ -1,8 +1,21 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Nah
 
 struct ClockTests {
+    @Test func thePullDateKeepsClearOfTheScreenEdge() {
+        #expect(Lane.clockX - Lane.pullDateWidth / 2 >= 4)
+    }
+
+    @Test func everyPullDateFitsAtItsLargestSize() {
+        let size = UIFont.preferredFont(forTextStyle: .caption1,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .extraLarge)).pointSize
+        let font = UIFont.systemFont(ofSize: size, weight: .medium)
+        let widest = (0..<366).map { (clockDate(at(1, 12).addingTimeInterval(86_400 * Double($0))) as NSString).size(withAttributes: [.font: font]).width }.max()!
+        #expect(widest * Lane.pullDateScale <= Lane.pullDateWidth)
+    }
+
     let cal = Calendar.current
     func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date {
         cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))!
@@ -51,5 +64,14 @@ struct ClockTests {
         let one = [ClockLabel(id: 1, y: 100, time: at(13, 12))]
         #expect(clockReading(labels: one, middleY: 500)?.time == one[0].time)
         #expect(clockReading(labels: [], middleY: 500) == nil)
+    }
+
+    @Test func theThirdPullWithinAMinuteIsOneTooMany() {
+        let now = at(13, 12)
+        func pulls(_ ago: [Double]) -> [Date] { ago.map { now.addingTimeInterval(-$0) } }
+        #expect(!refreshIsNagging(pulls: pulls([10, 0]), now: now))
+        #expect(refreshIsNagging(pulls: pulls([59, 10, 0]), now: now))
+        #expect(!refreshIsNagging(pulls: pulls([61, 10, 0]), now: now))
+        #expect(refreshIsNagging(pulls: pulls([30, 20, 10, 0]), now: now))
     }
 }

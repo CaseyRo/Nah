@@ -1,14 +1,15 @@
 #!/bin/sh
-# Looks the mock songs up in the iTunes Search API and fetches their covers (600x600) into Nah/Songs.xcassets plus
+# Looks the mock songs up in the iTunes Search API and fetches their covers (1200x1200, sharp at the full width in focus) into Nah/Songs.xcassets plus
 # Nah/Songs.json (title, artist, album, preview and Apple Music links, cover name). Neither is committed: the repo is public
-# and the covers and previews are not ours. Runs on cmbp from apps/ios; skips what is already there. NAH_REFETCH=1 forces it.
+# and the covers and previews are not ours. Runs on cmbp from apps/ios; skips what is already there, and
+# fetches again what is there at a smaller size. NAH_REFETCH=1 forces it.
 set -eu
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:$PATH"
 out=Nah/Songs.xcassets; json=Nah/Songs.json
-# A Songs.json from before a song was added to LIST has fewer rows and is fetched again.
+# A Songs.json from before a song was added to LIST, or with smaller covers, lacks rows at this size and is fetched again.
 want=$(grep -c '^cover-' "$0")
-if [ -f "$json" ] && [ -z "${NAH_REFETCH:-}" ] && [ "$(jq length "$json")" = "$want" ]; then exit 0; fi
+if [ -f "$json" ] && [ -z "${NAH_REFETCH:-}" ] && [ "$(jq '[.[] | select(.art == 1200)] | length' "$json")" = "$want" ]; then exit 0; fi
 
 mkdir -p "$out"
 printf '{ "info" : { "author" : "xcode", "version" : 1 } }\n' > "$out/Contents.json"
@@ -21,9 +22,9 @@ while IFS='|' read -r cover term title artist album; do
     | ([$m[] | select(.collectionName | startswith($al))] + $m)[0] // empty')
   [ -n "$song" ] || { echo "fetch-songs: no iTunes match for $title" >&2; exit 1; }
   dir="$out/$cover.imageset"; mkdir -p "$dir"
-  curl -fsS -o "$dir/$cover.jpg" "$(printf '%s' "$song" | jq -r '.artworkUrl100 | sub("100x100bb"; "600x600bb")')"
+  curl -fsS -o "$dir/$cover.jpg" "$(printf '%s' "$song" | jq -r '.artworkUrl100 | sub("100x100bb"; "1200x1200bb")')"
   printf '{ "images" : [ { "filename" : "%s.jpg", "idiom" : "universal" } ], "info" : { "author" : "xcode", "version" : 1 } }\n' "$cover" > "$dir/Contents.json"
-  rows="$rows$(printf '%s' "$song" | jq -c --arg c "$cover" '{title: .trackName, artist: .artistName, album: .collectionName, previewUrl, trackViewUrl, cover: $c}')
+  rows="$rows$(printf '%s' "$song" | jq -c --arg c "$cover" '{title: .trackName, artist: .artistName, album: .collectionName, previewUrl, trackViewUrl, cover: $c, art: 1200}')
 "
 done <<'LIST'
 cover-nightswimming|Nightswimming Automatic for the People R.E.M.|Nightswimming|R.E.M.|Automatic for the People

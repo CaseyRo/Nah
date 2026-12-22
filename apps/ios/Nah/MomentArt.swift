@@ -11,6 +11,7 @@ private struct Pic: View {
     var body: some View {
         Color.surface3.overlay {
             Color.clear.overlay { (picture.map { Image(uiImage: $0) } ?? Image(name)).resizable().scaledToFill().scaleEffect(drift ? 1.12 : 1) }
+                .allowsHitTesting(false).accessibilityHidden(true)  // a tall picture runs past its frame: what is clipped away must not take taps or VoiceOver
                 .visualEffect { c, p in
                     guard drift, let seen = p.bounds(of: .scrollView) else { return c.offset(y: 0) }
                     let u = min(max((seen.maxY - p.size.height / 2) / seen.height, 0), 1)  // 0 at the bottom of the feed, 1 at the top
@@ -29,15 +30,17 @@ struct MomentPhoto: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8)
         Pic(name: image, picture: picture, drift: motion)
             .aspectRatio(310.0 / 206.0, contentMode: .fit)
-            .clipShape(shape)
-            // Wider than the photo so the hairline of the bleeding right edge falls off screen.
+            // 2pt wider than the photo, then clipped with it: no hairline on the bleeding right edge, at rest or pressed.
             .overlay { shape.strokeBorder(Color.photoEdge, lineWidth: 0.5).padding(.trailing, -2) }
+            .clipShape(shape)
+            .contentShape([.interaction, .accessibility], .rect)  // a tall picture is drawn past its frame; only what shows counts
     }
 }
 
 /// A 64pt cover with a record peeking 22pt out of its sleeve; its centre label is cut from the cover.
 struct RecordSleeve: View {
     let art: String
+    var picture: UIImage? = nil
     let motion: Bool
 
     var body: some View {
@@ -46,7 +49,7 @@ struct RecordSleeve: View {
                 SwiftUI.Circle().fill(.recordDisc)
                 SwiftUI.Circle().strokeBorder(.recordRim, lineWidth: 1)
                 ForEach([14.0, 18, 22], id: \.self) { d in SwiftUI.Circle().stroke(.recordGroove, lineWidth: 0.5).frame(width: d * 2, height: d * 2) }
-                Image(art).resizable().scaledToFill().frame(width: 20, height: 20).clipShape(.circle)
+                SongCover(art: art, picture: picture).frame(width: 20, height: 20).clipShape(.circle)
                 SwiftUI.Circle().fill(.surface2).frame(width: 3, height: 3)
             }
             .frame(width: 58, height: 58)
@@ -55,7 +58,7 @@ struct RecordSleeve: View {
                 return c.rotationEffect(.degrees(-140 * (1 - e))).offset(x: -25 * (1 - e))
             }
             .padding(.leading, 28)
-            Pic(name: art).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
+            SongCover(art: art, picture: picture).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
         }
         .frame(width: 86, height: 64)
