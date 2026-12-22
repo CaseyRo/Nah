@@ -29,7 +29,7 @@ xcodegen generate --quiet
 if [ "$size" = test ] || [ "$size" = uitest ]; then
   xcrun simctl bootstatus "$udid" -b >/dev/null
   rc=0
-  xcodebuild test -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build \
+  xcodebuild test -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build -collect-test-diagnostics never \
     -only-testing:$([ "$size" = test ] && echo NahTests || echo NahUITests) > build/test.log 2>&1 || rc=$?
   grep -E "✔|✘|Test run|Test Case .*(passed|failed)|error:|Executed|TEST (SUCCEEDED|FAILED)" build/test.log || true
   exit $rc
