@@ -62,18 +62,19 @@ final class FocusTests: XCTestCase {
             context.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
             return rgba.prefix(3).map(Int.init)
         }
-        let ground = colour(2, photo.frame.midY), width = app.frame.width
+        // Read once: every `frame` is a fresh UI query, far too slow for a per-pixel loop.
+        let screen = app.frame, middle = photo.frame.midY, ground = colour(2, middle)
         /// Walks from the photo's middle towards an edge until three pixels in a row are the bare ground.
         func edge(_ x: CGFloat, _ step: CGFloat) -> CGFloat {
-            var y = photo.frame.midY, run = 0
-            while run < 3, y > 0, y < app.frame.height {
+            var y = middle, run = 0
+            while run < 3, y > 0, y < screen.height {
                 y += step / scale
                 run = zip(colour(x, y), ground).allSatisfy { abs($0 - $1) <= 1 } ? run + 1 : 0
             }
             return y
         }
         for step: CGFloat in [-1, 1] {
-            let corner = edge(width - 0.5, step), along = edge(width - 12, step)
+            let corner = edge(screen.width - 0.5, step), along = edge(screen.width - 12, step)
             XCTAssertEqual(corner, along, accuracy: 1.5, "the photo's right corner is cut")
         }
     }
