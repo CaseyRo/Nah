@@ -15,7 +15,7 @@ final class ComposerTests: XCTestCase {
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled; a tap on an item still travelling misses it
         app.buttons["plus.\(kind)"].tap()
-        XCTAssertTrue(app.staticTexts["composer.kind"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))
     }
 
     /// The new moment is above the first of the mocked feed (Maya's, from the circle).
@@ -38,7 +38,7 @@ final class ComposerTests: XCTestCase {
             XCTAssertEqual(post.label, "Post")
             XCTAssertGreaterThanOrEqual(post.frame.height, 44)
             Thread.sleep(forTimeInterval: 1)  // the sheet has settled
-            // 20pt in from the sheet's edge; a part-height sheet floats inset, so the edge is found from the close mark, 12pt in.
+            // 20pt in from the composer's edge; a part-height sheet floats inset, so the edge is found from the close mark, 12pt in.
             XCTAssertEqual(app.frame.maxX - post.frame.maxX, app.buttons["composer.close"].frame.minX + 8, accuracy: 1, kind)
             let image = post.screenshot().image
             let size = image.size
@@ -46,7 +46,7 @@ final class ComposerTests: XCTestCase {
             XCTAssertNotEqual(pixel(image, x: size.width - 24, y: size.height / 2 - 18), sheet, "\(kind): no circle at the trailing end")
             XCTAssertEqual(pixel(image, x: 24, y: size.height / 2 - 18), sheet, "\(kind): a circle at the leading end")
             app.buttons["composer.close"].tap()
-            XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+            XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 4))
         }
     }
 
@@ -64,7 +64,7 @@ final class ComposerTests: XCTestCase {
             XCTAssertLessThanOrEqual(post.frame.maxY, app.frame.maxY, kind)
             if kind == "voice" {
                 app.buttons["composer.close"].tap()
-                XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+                XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 4))
             }
         }
         assertReturnEndsThePlace(app, "Friedrichshain-Kreuzberg am Landwehrkanal")
@@ -130,7 +130,7 @@ final class ComposerTests: XCTestCase {
         text.typeText("Coffee on the balcony again")
         XCTAssertTrue(post.isEnabled)
         post.tap()
-        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 4))
         assertOnTop(app.staticTexts["Coffee on the balcony again"], in: app)
     }
 
@@ -332,10 +332,8 @@ final class ComposerTests: XCTestCase {
 
     @MainActor
     private func typeAndSwipeDown(_ app: XCUIApplication) {
-        openComposer(app, "text")
-        let text = app.textViews["composer.text"]
-        text.tap()
-        text.typeText("Never mind")
+        openComposer(app, "music")
+        app.buttons["composer.song.cover-dreams"].tap()
         let from = app.staticTexts["composer.kind"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
         XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
@@ -343,25 +341,131 @@ final class ComposerTests: XCTestCase {
     }
 
     @MainActor
-    func testSwipeDownWithTextAsksToDiscardAndDiscards() {
+    func testSwipeDownWithSomethingEnteredAsksToDiscardAndDiscards() {
         let app = launch()
         typeAndSwipeDown(app)
         app.buttons["composer.discard"].tap()
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
-        XCTAssertFalse(app.staticTexts["Never mind"].exists)  // nothing was posted
+        XCTAssertFalse(app.staticTexts["Dreams"].exists)  // nothing was posted
     }
 
     @MainActor
-    func testKeepWritingKeepsTheSheetAndTheCloseMarkAsksToo() {
+    func testKeepItKeepsTheSheetAndTheCloseMarkAsksToo() {
         let app = launch()
         typeAndSwipeDown(app)
         app.buttons["composer.keep"].tap()
-        XCTAssertTrue(app.textViews["composer.text"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["composer.song.cover-dreams"].waitForExistence(timeout: 2))
         XCTAssertFalse(app.buttons["composer.discard"].exists)
         app.buttons["composer.close"].tap()
         XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
         app.buttons["composer.discard"].tap()
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+    }
+
+    /// Full screen: no kind label, no handle, and no drag closes it; only the close mark, through the question.
+    @MainActor
+    func testWritingFillsTheScreenAndOnlyTheCloseMarkCloses() {
+        let app = launch()
+        openComposer(app, "text")
+        let close = app.buttons["composer.close"], text = app.textViews["composer.text"]
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the keyboard is up on arrival")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(app.staticTexts["composer.kind"].exists)
+        XCTAssertLessThan(close.frame.minY, 100, "not a sheet: the close mark is at the top of the screen")
+        XCTAssertGreaterThan(close.frame.minY, 20, "below the status bar, which stays")
+        text.typeText("Never mind")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 500)))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(text.exists)
+        XCTAssertFalse(app.buttons["composer.discard"].exists)
+        close.tap()
+        XCTAssertTrue(app.buttons["composer.keep"].waitForExistence(timeout: 3))
+        app.buttons["composer.keep"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        close.tap()
+        app.buttons["composer.discard"].tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts["Never mind"].exists)
+    }
+
+    @MainActor
+    func testALongTextKeepsItsCaretAboveTheKeyboardAndPosts() {
+        let long = String(repeating: "The long walk home, past the canal. ", count: 120)  // over four thousand characters
+        let app = launch(["-demoText", long])
+        openComposer(app, "text")
+        let text = app.textViews["composer.text"], post = app.buttons["composer.post"], keys = app.keyboards.firstMatch
+        XCTAssertTrue(keys.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        assertWritingRoom(text, post: post, keys: keys)
+        text.typeText(" Home at last.")
+        assertCaretLineShows(text, post: post)
+        // Writing in the middle.
+        text.swipeDown(velocity: .slow)
+        if !keys.exists { text.tap() }
+        text.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        XCTAssertTrue(keys.waitForExistence(timeout: 3))
+        text.typeText(" Middle.\n\nSnow.\n")
+        assertCaretLineShows(text, post: post)
+        XCTContext.runActivity(named: "long text") { $0.add(XCTAttachment(screenshot: app.screenshot())) }
+        post.tap()
+        XCTAssertTrue(post.waitForNonExistence(timeout: 4))
+        assertOnTop(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The long walk home'")).firstMatch, in: app)
+    }
+
+    @MainActor
+    func testDraggingTheTextDownLowersTheKeyboard() {
+        let app = launch(["-demoText", String(repeating: "One line after another.\n", count: 60)])
+        openComposer(app, "text")
+        let keys = app.keyboards.firstMatch
+        XCTAssertTrue(keys.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let from = app.textViews["composer.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(keys.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["composer.post"].isHittable)
+    }
+
+    @MainActor
+    func testAtTheLargestTextSizeThreeLinesStayAboveTheFootAndKeyboard() {
+        let app = launchAtTheLargestTextSize(["-demoText", "One.\nTwo.\nThree.\nFour."], place: "Friedrichshain-Kreuzberg am Landwehrkanal")
+        openComposer(app, "text")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        assertWritingRoom(app.textViews["composer.text"], post: app.buttons["composer.post"], keys: app.keyboards.firstMatch, atLeast: 190)
+        XCTContext.runActivity(named: "largest text") { let a = XCTAttachment(screenshot: app.screenshot()); a.lifetime = .keepAlways; $0.add(a) }
+    }
+
+    /// The writing ends above the place and Post, which end above the keyboard.
+    @MainActor
+    private func assertWritingRoom(_ text: XCUIElement, post: XCUIElement, keys: XCUIElement, atLeast: CGFloat = 100) {
+        XCTAssertLessThanOrEqual(text.frame.maxY, post.frame.minY)
+        XCTAssertLessThanOrEqual(post.frame.maxY, keys.frame.minY)
+        XCTAssertTrue(post.isHittable)
+        XCTAssertGreaterThanOrEqual(text.frame.height, atLeast)
+    }
+
+    /// A tap on the line just typed lands inside the visible editor: the newest character's line is found by reading the pixels
+    /// for the caret's tint (the system blue) within the editor's frame.
+    @MainActor
+    private func assertCaretLineShows(_ text: XCUIElement, post: XCUIElement) {
+        XCTAssertLessThanOrEqual(text.frame.maxY, post.frame.minY)
+        let shows = (0..<8).contains { _ in
+            let image = text.screenshot().image
+            Thread.sleep(forTimeInterval: 0.13)  // the caret blinks
+            return hasCaret(image)
+        }
+        XCTAssertTrue(shows, "no caret in the visible text")
+    }
+
+    private func hasCaret(_ image: UIImage) -> Bool {
+        let cg = image.cgImage!
+        let w = cg.width, h = cg.height
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        let context = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return stride(from: 0, to: rgba.count, by: 4).filter { rgba[$0] < 60 && rgba[$0 + 2] > 200 }.count > 40
     }
 
     @MainActor
@@ -382,7 +486,7 @@ final class ComposerTests: XCTestCase {
         expectation(for: NSPredicate(format: "value == 'Kollwitzkiez'"), evaluatedWith: place)
         waitForExpectations(timeout: 3)
         app.buttons["composer.close"].tap()  // a filled-in place alone is not something entered
-        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts["Kollwitzkiez"].exists)  // nothing was posted
 
         openComposer(app, "text")

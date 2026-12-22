@@ -86,7 +86,7 @@ struct Draft {
     }
 }
 
-/// The sheet a + choice opens. Mocked: posting hands the moment back to the feed and sends nothing.
+/// What a + choice opens: a sheet, and for text the full screen with the status bar kept (HIG hides it only for media). Mocked: posting hands the moment back to the feed and sends nothing.
 struct Composer: View {
     let kind: MomentKind
     let me: Person
@@ -108,6 +108,7 @@ struct Composer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var field: Field?
+    @ScaledMetric private var measure = 580  // about 70 characters of Moment type, as in focus
     @State private var head: CGFloat = 0
     @State private var content: CGFloat = 0
     @State private var foot: CGFloat = 0
@@ -120,9 +121,9 @@ struct Composer: View {
         _draft = State(initialValue: Draft(kind: kind))
     }
 
-    /// Sized to its content up to the sheet's 90% max; the text composer takes the whole 90%.
+    /// A sheet is sized to its content up to its 90% max.
     private var detent: PresentationDetent {
-        kind == .text ? .fraction(0.9) : .height(min(max(head + content + under + foot + inset, 320), UIScreen.main.bounds.height * 0.9))
+        .height(min(max(head + content + under + foot + inset, 320), UIScreen.main.bounds.height * 0.9))
     }
 
     var body: some View {
@@ -142,13 +143,13 @@ struct Composer: View {
             footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { foot = max(foot, $0) })
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }, action: { if inset == 0 { inset = $0 } })  // the home indicator, not the keyboard
-        .background(DismissGuard(armed: !untouched && !asking && !cropping) { close() })
+        .background(DismissGuard(armed: kind != .text && !untouched && !asking && !cropping) { close() })
         .interactiveDismissDisabled(!untouched)
         .accessibilityAction(.escape) { close() }
         .presentationDetents([detent])
         .presentationCornerRadius(12)
         .presentationDragIndicator(.visible)
-        .presentationBackground(.surface1)
+        .presentationBackground(kind == .text ? .surface2 : .surface1)
         .task {
             #if DEBUG
             // `-demoPhoto YES`: the photo composer opens with a bundled photo chosen, for UI tests (the system picker cannot be driven).
@@ -194,7 +195,7 @@ struct Composer: View {
 
     private var header: some View {
         ZStack {
-            Text(kind.name).font(.label).foregroundStyle(.text2).accessibilityIdentifier("composer.kind")
+            if kind != .text { Text(kind.name).font(.label).foregroundStyle(.text2).accessibilityIdentifier("composer.kind") }
             HStack {
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
@@ -205,7 +206,7 @@ struct Composer: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 4)
+        .padding(.horizontal, 12).padding(.top, kind == .text ? 0 : 16).padding(.bottom, 4)
     }
 
     private var footer: some View {
@@ -232,7 +233,10 @@ struct Composer: View {
                 row {
                     placeChip.dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, a long name fills the sheet
                     if !stacked { Spacer(minLength: 0) }
-                    Button(action: post) { Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3) }
+                    Button(action: post) {
+                        Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // the foot must leave the writing room
+                    }
                         .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!draft.canPost)
                         .accessibilityIdentifier("composer.post")
                 }
@@ -295,9 +299,11 @@ struct Composer: View {
                     if draft.text.isEmpty { Text("Write something").font(.moment).foregroundStyle(.text3).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .accessibilityLabel("Text").accessibilityIdentifier("composer.text")
+                .scrollDismissesKeyboard(.interactively)  // dragging the text down lowers the keyboard, as in Notes
         }
         .padding(.horizontal, 20).padding(.top, 8)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: measure, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity)
     }
 
     private var photoBody: some View {
@@ -527,7 +533,7 @@ struct Composer: View {
     }
 }
 
-/// Swiping the sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
+/// Swiping a sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
 /// attempt for this sheet, so a pan watcher on the window, running alongside the system's, asks instead. Only a swipe that
 /// starts in the top of the sheet (its handle and header) counts, so scrolling the text never asks.
 private struct DismissGuard: UIViewControllerRepresentable {

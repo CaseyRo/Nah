@@ -195,7 +195,7 @@ final class MotionCapture: XCTestCase {
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1.2)
         app.buttons["plus.\(kind)"].tap()
-        XCTAssertTrue(app.staticTexts["composer.kind"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
     }
 
