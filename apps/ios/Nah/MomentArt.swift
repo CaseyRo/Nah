@@ -25,11 +25,8 @@ struct MomentPhoto: View {
     var picture: UIImage? = nil
     let motion: Bool
 
-    /// Square at the screen edge it bleeds into.
-    static let shape = UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8)
-
     var body: some View {
-        let shape = Self.shape
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8)
         Pic(name: image, picture: picture, drift: motion)
             .aspectRatio(310.0 / 206.0, contentMode: .fit)
             .clipShape(shape)
