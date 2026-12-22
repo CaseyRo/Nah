@@ -11,6 +11,7 @@ final class PhotoFocusTests: XCTestCase {
     @MainActor
     override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
 
+    @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demoPlace", ""] + extra
@@ -19,6 +20,7 @@ final class PhotoFocusTests: XCTestCase {
         return app
     }
 
+    @MainActor
     private func open(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let row = app.buttons[id]
         for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) }
@@ -30,11 +32,13 @@ final class PhotoFocusTests: XCTestCase {
         return photo
     }
 
+    @MainActor
     private func isLandscape(_ app: XCUIApplication) -> Bool {
         let f = app.windows.firstMatch.frame
         return f.width > f.height
     }
 
+    @MainActor
     private func turn(_ app: XCUIApplication, _ orientation: UIDeviceOrientation) {
         XCUIDevice.shared.orientation = orientation
         Thread.sleep(forTimeInterval: 2)
