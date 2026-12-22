@@ -290,6 +290,7 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("", text: $draft.title, prompt: Text("Title (optional)").foregroundStyle(.text3))
                 .font(.momentTitle).foregroundStyle(.text1).focused($field, equals: .title).submitLabel(.next)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, the small phone shows under three lines of writing
                 .onSubmit { field = .text }
                 .accessibilityLabel("Title").accessibilityIdentifier("composer.titleField")
             TextEditor(text: $draft.text)
