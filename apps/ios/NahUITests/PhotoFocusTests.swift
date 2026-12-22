@@ -40,6 +40,7 @@ final class PhotoFocusTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
     }
 
+    @MainActor
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
