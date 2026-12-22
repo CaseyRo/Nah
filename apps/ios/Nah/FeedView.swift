@@ -126,6 +126,9 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        #if DEBUG
+        .task { await AXDump.run() }
+        #endif
         .fullScreenCover(item: Binding(get: { reduced ? nil : focus }, set: { focus = $0 })) { f in
             FocusView(focus: f, isMine: f.moment.by == circle.me).navigationTransition(.zoom(sourceID: f, in: zoom))
                 .environment(reacting).environment(\.reducedMotion, reduced)  // a cover does not inherit the feed's environment

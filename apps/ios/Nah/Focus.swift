@@ -366,7 +366,6 @@ private struct VoiceFocus: View {
                         Text(" / \(clipTime(length))").foregroundStyle(.text2)
                     }
                     .font(.nahCaption).lineLimit(1).fixedSize()  // the waveform gives way, never the digits
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 }
                 .padding(.top, 16)
                 if let transcript = moment.transcript {

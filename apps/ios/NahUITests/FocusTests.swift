@@ -20,9 +20,14 @@ final class FocusTests: XCTestCase {
         e.tap()
     }
 
-    private func audit(_ app: XCUIApplication) throws {
-        // A face's initial has no Dynamic Type size of its own; under Reduce Motion the feed's header stays behind focus.
-        try app.performAccessibilityAudit { $0.auditType == .dynamicType && ($0.element?.label.count ?? 0) == 1 }
+    /// `hosted`: under Reduce Motion the feed stays behind focus, which is modal. The audit ignores that trait, so what
+    /// cannot be hit there is left out, as the feed behind the open menu is.
+    private func audit(_ app: XCUIApplication, hosted: Bool = false) throws {
+        // A face's initial has no Dynamic Type size of its own.
+        try app.performAccessibilityAudit { issue in
+            if hosted, let e = issue.element, !e.isHittable { return true }
+            return issue.auditType == .dynamicType && (issue.element?.label.count ?? 0) == 1
+        }
     }
 
     @MainActor
@@ -133,13 +138,13 @@ final class FocusTests: XCTestCase {
         let photo = element(app, "focus.photo")
         XCTAssertTrue(photo.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
-        try audit(app)
+        try audit(app, hosted: true)
         photo.tap()
         XCTAssertTrue(photo.waitForNonExistence(timeout: 3))
         tap(app, "readit.11")
         XCTAssertTrue(app.staticTexts["focus.transcript"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.6)
-        try audit(app)
+        try audit(app, hosted: true)
         let disc = app.buttons["focus.disc"]
         disc.tap()
         Thread.sleep(forTimeInterval: 1.2)
@@ -325,6 +330,6 @@ final class VoiceAtLargestSizeTests: XCTestCase {
         let app = open("readit.5")
         let elapsed = app.staticTexts["focus.elapsed"]
         XCTAssertGreaterThan(elapsed.frame.width, elapsed.frame.height)
-        XCTAssertLessThan(elapsed.frame.height, 50)
+        XCTAssertLessThan(elapsed.frame.height, 80)  // one line at this size is about 55pt, two over 100
     }
 }

@@ -91,7 +91,7 @@ final class NahUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = ["-splashSeconds", "60", "-demoOffline", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] + args
             app.launch()
-            let word = app.images["Nah?"]
+            let word = app.images["Nah?"].firstMatch  // the hidden header's lies on it, and XCUITest lists both
             XCTAssertTrue(word.waitForExistence(timeout: 3))
             let line = app.staticTexts["No connection. You can still read."]
             XCTAssertTrue(line.waitForExistence(timeout: 3))
@@ -274,52 +274,80 @@ final class NahUITests: XCTestCase {
         XCTAssertEqual(disc.label, "React")
     }
 
-    /// The faces are beside their names and the resting clock's date is invisible: neither is ever an element, and nor is anything behind what lies on top.
+    /// The faces are beside their names and the resting clock's date is invisible: neither is ever read, and nor is anything behind
+    /// what lies on top.
     @MainActor
     func testHiddenThingsStayOutOfReach() {
         let app = XCUIApplication()
-        app.launchArguments = ["-noSplash", "YES"]
-        app.launch()
-        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
-        assertNoStrays(app)
+        launchDumped(app, ["-noSplash", "YES"])
+        assertNoStrays(reachable())
         app.buttons["plus"].tap()
-        Thread.sleep(forTimeInterval: 1)
-        assertNoStrays(app)
+        XCTAssertEqual(Set(reachable()), ["Text", "Voice", "Photo", "Music", "New moment"])
         app.buttons["plus"].tap()
-        Thread.sleep(forTimeInterval: 1)
-        assertNoStrays(app)
-        app.terminate()
-        // Under Reduce Motion the feed hosts focus itself. (Its emphasised time shows a date, rightly read.)
-        app.launchArguments = ["-noSplash", "YES", "-reduceMotionDemo", "YES"]
-        app.launch()
-        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        assertNoStrays(reachable())
+
+        launchDumped(app, ["-noSplash", "YES", "-demoPosted", "YES"])
+        XCTAssertTrue(app.staticTexts["Coffee on the balcony again."].waitForExistence(timeout: 6))
+        let posted = reachable()
+        XCTAssertTrue(posted.contains("Coffee on the balcony again."))
+        assertNoStrays(posted)
+
+        launchDumped(app, ["-noSplash", "YES", "-reduceMotionDemo", "YES"])
         app.buttons["photo.3"].tap()
-        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertFalse(app.buttons["photo.3"].exists, "the feed behind focus")
-        XCTAssertFalse(app.buttons["plus"].exists)
+        XCTAssertTrue(app.buttons["focus.turn"].waitForExistence(timeout: 3))
+        XCTAssertEqual(Set(reachable()), ["Close", "Photo by Sam", "Turn your phone", "React"])
     }
 
     @MainActor
     func testNothingBehindTheOpeningScreenIsReachable() {
+        let app = XCUIApplication()
         for args in [[], ["-reduceMotionDemo", "YES"]] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-splashSeconds", "60"] + args
-            app.launch()
-            XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
-            XCTAssertEqual(app.images.matching(identifier: "Nah?").count, 1)
-            assertNoStrays(app)
-            XCTAssertFalse(app.buttons["photo.3"].exists)
-            XCTAssertFalse(app.buttons["plus"].exists)
-            XCTAssertFalse(app.staticTexts["Made it home. Snow on the Ku'damm, soup on the stove."].exists)
+            launchDumped(app, ["-splashSeconds", "60"] + args)
+            XCTAssertEqual(reachable(), ["Nah?"])
         }
     }
 
-    /// No face is read by its file name, and no date is read while the clock rests.
+    /// Your own photo with no reactions has nothing under it, not even a nameless element.
     @MainActor
-    private func assertNoStrays(_ app: XCUIApplication) {
-        XCTAssertEqual(app.images.matching(NSPredicate(format: "label BEGINSWITH 'face-' OR identifier BEGINSWITH 'face-'")).count, 0)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[A-Z][a-z]{2} [0-9]+ [A-Z][a-z]{2}")).count, 0)
+    func testYourOwnPhotoInFocusHasNoEmptyElement() {
+        let app = XCUIApplication()
+        launchDumped(app, ["-noSplash", "YES", "-demoPlace", "", "-demoPhoto", "YES"])
+        app.buttons["plus"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["plus.photo"].tap()
+        XCTAssertTrue(app.buttons["composer.post"].waitForExistence(timeout: 3))
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.buttons["Photo by You"].waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["Photo by You"].tap()
+        XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
+        let seen = reachable()
+        XCTAssertTrue(seen.contains("Photo by You"), "\(seen)")
+        XCTAssertFalse(seen.contains(""), "\(seen)")
+    }
+
+    private var dump: String { NSTemporaryDirectory() + "nah-ax.txt" }
+
+    @MainActor
+    private func launchDumped(_ app: XCUIApplication, _ args: [String]) {
+        app.terminate()
+        app.launchArguments = args + ["-axDump", dump]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// What VoiceOver can reach once the screen has settled.
+    @MainActor
+    private func reachable() -> [String] {
+        Thread.sleep(forTimeInterval: 1.5)
+        return ((try? String(contentsOfFile: dump, encoding: .utf8)) ?? "").components(separatedBy: "\n")
+    }
+
+    /// No face by its file name or initial, and no date while the clock rests.
+    private func assertNoStrays(_ seen: [String]) {
+        XCTAssertTrue(seen.contains("New moment"), "\(seen)")
+        let strays = seen.filter { $0.hasPrefix("face-") || $0.count < 2 || $0.wholeMatch(of: /\w{3} \d+ \w{3}/) != nil }
+        XCTAssertEqual(strays, [])
     }
 
     /// A first pull after posting shows what it brought above what was posted.
