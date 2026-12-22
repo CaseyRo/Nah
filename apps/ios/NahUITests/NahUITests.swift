@@ -104,7 +104,7 @@ final class NahUITests: XCTestCase {
     func testPullsSayTomorrowThenRelax() { pullsSayTomorrowThenRelax([]) }
 
     @MainActor
-    func testPullsSayTomorrowThenRelaxUnderReduceMotion() { pullsSayTomorrowThenRelax(["-reduceMotionDemo", "YES"]) }
+    func testPullsSayTomorrowThenRelaxUnderReduceMotion() { pullsSayTomorrowThenRelax(["-reduceMotionDemo", "YES", "-lineSeconds", "6"]) }
 
     @MainActor
     private func pullsSayTomorrowThenRelax(_ args: [String]) {
@@ -119,7 +119,7 @@ final class NahUITests: XCTestCase {
         pull(app)
         XCTAssertTrue(line.waitForExistence(timeout: 5))
         XCTAssertEqual(line.label, "Tomorrow isn't here yet.")
-        XCTAssertTrue(line.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(line.waitForNonExistence(timeout: 10))
         pull(app)
         XCTAssertTrue(line.waitForExistence(timeout: 5))
         XCTAssertEqual(line.label, "Hey, relax. There's nothing new here to find.")

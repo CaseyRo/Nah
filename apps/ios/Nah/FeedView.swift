@@ -157,12 +157,13 @@ struct FeedView: View {
             }
             .opacity(splash ? 0 : 1)
             Wordmark()
-                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { wordMid = $0 })
                 .scaleEffect(splash && !reduced ? Splash.scale : 1)
                 .offset(y: splash && !reduced ? screenMid - wordMid : 0)
                 .opacity(splash && reduced ? 0 : 1)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
+        // The header's middle is the wordmark's. Measured here: the wordmark's own frame moves with its offset, which would feed back.
+        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { wordMid = $0 })
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // chrome: the wordmark and faces must not meet
     }
 
@@ -270,6 +271,15 @@ struct FeedView: View {
             .accessibilityIdentifier("refresh.line")
     }
 
+    /// Long enough to read. DEBUG `-lineSeconds 6` holds it for a UI test that only gets to look once the app is idle.
+    private func lineTime(_ text: String) -> Double {
+        #if DEBUG
+        let held = UserDefaults.standard.double(forKey: "lineSeconds")
+        if held > 0 { return held }
+        #endif
+        return text == Self.relax ? 2.2 : 1.6
+    }
+
     private func say(_ text: String) {
         withAnimation(.easeOut(duration: 0.25)) { line = text }
         AccessibilityNotification.Announcement(text).post()
@@ -294,7 +304,7 @@ struct FeedView: View {
 
     private func showReduced(_ text: String) async {
         say(text)
-        try? await Task.sleep(for: .seconds(text == Self.relax ? 2.2 : 1.6))
+        try? await Task.sleep(for: .seconds(lineTime(text)))
         guard !Task.isCancelled else { return }
         withAnimation(.easeOut(duration: 0.25)) { line = nil }
     }
@@ -318,7 +328,7 @@ struct FeedView: View {
             withAnimation(.settle) { arrived = circle.arriving; hold = 0 }
         } else {
             say(nag ? Self.relax : Self.nothingNew)
-            try? await Task.sleep(for: .seconds(nag ? 2.2 : 1.6))
+            try? await Task.sleep(for: .seconds(lineTime(nag ? Self.relax : Self.nothingNew)))
             guard !Task.isCancelled else { return }
             jumpStart = nil  // the date comes back to today, then gap, clock and line leave together
             try? await Task.sleep(for: .milliseconds(200))
