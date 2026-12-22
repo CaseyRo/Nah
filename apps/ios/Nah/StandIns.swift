@@ -21,6 +21,7 @@ struct Avatar: View {
                 .foregroundStyle(.ink)
                 .frame(width: side, height: side)
                 .background(.pomegranateLight, in: .circle)
+                .accessibilityHidden(true)  // as the pictures: the name is beside it
         }
     }
 }
