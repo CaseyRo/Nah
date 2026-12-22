@@ -163,9 +163,9 @@ struct FeedView: View {
             .opacity(splash ? 0 : 1)
             .accessibilityHidden(splash)
             Wordmark().hidden()  // the header keeps the small one's size
-                .overlay { Wordmark(zoom: splash && !reduced ? Splash.scale : 1).frame(width: 400) }
+                // Under Reduce Motion the opening screen draws its own: there is only ever one for VoiceOver.
+                .overlay { if !(splash && reduced) { Wordmark(zoom: splash ? Splash.scale : 1).frame(width: 400) } }
                 .offset(y: splash && !reduced ? screenMid - wordMid : 0)
-                .opacity(splash && reduced ? 0 : 1)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         // The header's middle is the wordmark's. Measured here: the wordmark's own frame moves with its offset, which would feed back.

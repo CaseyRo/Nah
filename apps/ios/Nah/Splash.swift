@@ -24,10 +24,12 @@ struct Splash: View {
     var body: some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).onTapGesture(perform: done)
-            // Drawn only under Reduce Motion; otherwise it just gives the line the wordmark's height to hang from.
-            Wordmark(zoom: Self.scale).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .opacity(reduced ? 1 : 0).accessibilityHidden(true)  // the header's, though unseen, is the one VoiceOver reads
-                .frame(maxWidth: .infinity)
+            // Drawn only under Reduce Motion; otherwise it just gives the line the wordmark's height to hang from, unseen and unread.
+            ZStack {
+                if reduced { Wordmark(zoom: Self.scale) } else { Wordmark(zoom: Self.scale).hidden() }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
                     if offline || demoOffline {
                         // Its top 16pt under the wordmark, so a wrapped line only grows downwards.
