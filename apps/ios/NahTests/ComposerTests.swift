@@ -182,6 +182,21 @@ struct ComposerTests {
         #expect(Draft(kind: .text).moment(id: 3, by: me, at: .now) == nil)
     }
 
+    @Test func aLateLookUpReplacesOnlyTheSongItWasAskedFor() throws {
+        let asked = try #require(NowSong(title: "Heroes", artist: "David Bowie", art: nil, storeID: "1", playing: true)).song
+        let next = try #require(NowSong(title: "Changes", artist: "David Bowie", art: nil, storeID: "2", playing: true)).song
+        var found = asked
+        found.previewUrl = URL(string: "https://a.test/p.m4a")
+
+        var d = Draft(kind: .music)
+        d.song = next
+        d.found(found, for: asked)
+        #expect(d.song?.title == "Changes" && d.song?.previewUrl == nil)
+        d.song = asked
+        d.found(found, for: asked)
+        #expect(d.song?.previewUrl != nil)
+    }
+
     @Test func aPlaceHasNoLineBreaks() {
         #expect(placeEdit("Kreuz\nberg", from: "Kreuzberg") == ("Kreuzberg", true))  // Return, wherever the caret stood
         #expect(placeEdit("Kreuzberg\n", from: "Kreuzbreg") == ("Kreuzberg", true))  // Return, autocorrect in the same edit

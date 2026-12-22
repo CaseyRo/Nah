@@ -51,6 +51,11 @@ struct Draft {
         }
     }
 
+    /// A late look-up may only replace the song it was asked for.
+    mutating func found(_ links: SongLinks, for asked: SongLinks) {
+        if song?.cover == asked.cover, song?.title == asked.title, song?.artist == asked.artist { song = links }
+    }
+
     /// Nothing entered: closing needs no question. A place the phone filled in is not something entered.
     var isEmpty: Bool { [title, text, line, placeIsTheirs ? place : ""].allSatisfy(\.isEmpty) && photo == nil && song == nil && take == nil }
 
@@ -393,7 +398,7 @@ struct Composer: View {
             defer { lookingUp = false }
             guard let found = await AppleMusic.lookUp(id, for: song) else { return }
             if now?.storeID == id { now?.song = found }
-            if draft.song?.cover == song.cover { draft.song = found }
+            draft.found(found, for: song)
         }
     }
 
