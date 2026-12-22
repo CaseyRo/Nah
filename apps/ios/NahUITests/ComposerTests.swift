@@ -192,6 +192,22 @@ final class ComposerTests: XCTestCase {
         assertOnTop(app.staticTexts["Heroes"], in: app)
     }
 
+    /// The store id is looked up with Apple once the song is chosen, so this needs a network.
+    @MainActor
+    func testAChosenAppleMusicSongWithAStoreIdCanBeHeard() {
+        let app = launch(["-demoMusic", "played", "-demoStoreID", "594061856"])
+        openComposer(app, "music")
+        let row = app.buttons["composer.song.apple-music"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertEqual(row.label, "Last played in Apple Music, Heroes, David Bowie")
+        row.tap()
+        let cover = app.buttons["composer.preview"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 3))
+        assertLabel(cover, "Play preview of Heroes")
+        cover.tap()
+        assertLabel(cover, "Pause preview")
+    }
+
     @MainActor
     func testAppleMusicIsAskedOnlyOnItsRow() {
         let app = launch(["-demoMusic", "ask"])
