@@ -107,7 +107,7 @@ Casey, 2026-12-22, from his [App Prototype Feedback](https://supercut.ai/share/4
 - [x] 14.10 A photo can be cropped before posting (CDI-2457); verify a UI test and a unit test of the crop
 - [x] 14.11 Post comes before its button (CDI-2458); verify a screenshot of each composer
 - [x] 14.12 Text is written on the full screen (CDI-2459); verify a UI test and screenshots with the keyboard
-- [ ] 14.13 The merged app checked as a whole, three independent views (a person; every phone, text size and VoiceOver; the code and Apple's guidelines), their 21 findings fixed and checked again; verify the full unit and UI suites on the merged branch
+- [x] 14.13 The merged app checked as a whole, three independent views (a person; every phone, text size and VoiceOver; the code and Apple's guidelines), their 21 findings fixed and checked again; verify the full unit and UI suites on the merged branch
 - [ ] 14.14 A new TestFlight build with all of it; verify the build number
 
 ## Later slices
