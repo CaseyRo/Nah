@@ -172,24 +172,25 @@ struct Composer: View {
         .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 4)
     }
 
-    @ViewBuilder private var footer: some View {
-        Group {
+    private var footer: some View {
+        // At accessibility sizes each thing in a row takes its own line, so none is squeezed.
+        let stacked = typeSize.isAccessibilitySize
+        return Group {
             if asking {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Discard this moment?").font(.marker).foregroundStyle(.text2)
-                    HStack(spacing: 12) {
+                    let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                    row {
                         Button { onClose() } label: { Text("Discard").font(.label).foregroundStyle(.text1) }
                             .buttonStyle(PrimaryStyle(glyph: "xmark", fill: .destructive, pressed: .destructive.opacity(0.85)))
                             .accessibilityIdentifier("composer.discard")
-                        Spacer(minLength: 8)
+                        if !stacked { Spacer(minLength: 8) }
                         Button { asking = false; if kind == .text { field = .text } } label: { Text(kind == .voice ? "Keep it" : "Keep writing").font(.label).foregroundStyle(.text1) }
                             .buttonStyle(GhostStyle()).accessibilityIdentifier("composer.keep")
                     }
                 }
                 .accessibilityElement(children: .contain)
             } else {
-                // At accessibility sizes the place takes its own line, so neither is squeezed.
-                let stacked = typeSize.isAccessibilitySize
                 let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                 row {
                     placeChip.dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, a long name fills the sheet
@@ -204,6 +205,14 @@ struct Composer: View {
         .fixedSize(horizontal: false, vertical: true)  // never squeezed by the body, or the sheet never learns its height
     }
 
+    /// A wrapping field takes Return as a new line; a place has none. Caught here, before the length limit can cut it off unseen.
+    private var placeText: Binding<String> {
+        Binding { draft.place } set: {
+            if $0.contains("\n") { field = nil }
+            draft.place = $0.filter { $0 != "\n" }
+        }
+    }
+
     /// The composer's place chip (DESIGN.md Chips): filled in with where the person is, theirs to change or clear. Pomegranate Tint once it holds a place.
     private var placeChip: some View {
         let set = !draft.place.isEmpty
@@ -211,13 +220,10 @@ struct Composer: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .circular)  // a capsule at 36pt, still tidy around two or three lines
         return HStack(spacing: 6) {
             Image(systemName: "mappin").font(.system(size: 14)).foregroundStyle(set ? Color.ink : .text2)
-            TextField("", text: $draft.place, prompt: Text("Add a place").foregroundStyle(.text3), axis: stacked ? .vertical : .horizontal)
+            TextField("", text: placeText, prompt: Text("Add a place").foregroundStyle(.text3), axis: stacked ? .vertical : .horizontal)
                 .font(.label).foregroundStyle(set ? Color.ink : .text1)
                 .focused($field, equals: .place).submitLabel(.done)
                 .accessibilityLabel("Place").accessibilityIdentifier("composer.place")
-                .onChange(of: draft.place) {  // a wrapping field takes Return as a new line; a place has none
-                    if draft.place.contains("\n") { draft.place.removeAll { $0 == "\n" }; field = nil }
-                }
             if set {
                 Button { draft.place = "" } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink)

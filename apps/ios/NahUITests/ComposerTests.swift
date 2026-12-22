@@ -52,8 +52,7 @@ final class ComposerTests: XCTestCase {
 
     @MainActor
     func testAtTheLargestTextSizeTheWholePlaceSitsAbovePost() {
-        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
-                         place: "Friedrichshain-Kreuzberg am Landwehrkanal")
+        let app = launchAtTheLargestTextSize(place: "Friedrichshain-Kreuzberg am Landwehrkanal")
         let place = element(app, "composer.place")
         let post = app.buttons["composer.post"]
         for kind in ["voice", "text"] {
@@ -68,9 +67,43 @@ final class ComposerTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
             }
         }
-        place.tap()
+        assertReturnEndsThePlace(app, "Friedrichshain-Kreuzberg am Landwehrkanal")
+    }
+
+    /// At the 60-character limit the Return's line break is the 61st character.
+    @MainActor
+    func testReturnEndsAFullLengthPlace() {
+        let full = "Friedrichshain-Kreuzberg am Landwehrkanal hinter der Bruecke"
+        let app = launchAtTheLargestTextSize(place: full)
+        openComposer(app, "voice")
+        assertReturnEndsThePlace(app, full)
+    }
+
+    @MainActor
+    func testAtTheLargestTextSizeTheDiscardButtonsTakeALineEach() {
+        let app = launchAtTheLargestTextSize(["-demoText", "Coffee."])
+        openComposer(app, "text")
+        app.buttons["composer.close"].tap()
+        let keep = app.buttons["composer.keep"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 3))
+        XCTAssertLessThanOrEqual(app.buttons["composer.discard"].frame.maxY, keep.frame.minY)
+    }
+
+    @MainActor
+    private func launchAtTheLargestTextSize(_ args: [String] = [], place: String = "") -> XCUIApplication {
+        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] + args, place: place)
+    }
+
+    @MainActor
+    private func assertReturnEndsThePlace(_ app: XCUIApplication, _ name: String) {
+        let place = element(app, "composer.place")
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)  // the sheet has settled
+        place.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()  // the caret at the end
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         place.typeText("\n")
-        XCTAssertEqual(place.value as? String, "Friedrichshain-Kreuzberg am Landwehrkanal")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "Return closes the keyboard")
+        XCTAssertEqual(place.value as? String, name)
     }
 
     /// The RGB of the pixel at a point of the image.
