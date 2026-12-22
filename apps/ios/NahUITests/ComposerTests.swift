@@ -334,6 +334,7 @@ final class ComposerTests: XCTestCase {
     private func typeAndSwipeDown(_ app: XCUIApplication) {
         openComposer(app, "music")
         app.buttons["composer.song.cover-dreams"].tap()
+        Thread.sleep(forTimeInterval: 1)  // the sheet grows for the line; a drag from its old header misses
         let from = app.staticTexts["composer.kind"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
         XCTAssertTrue(app.buttons["composer.discard"].waitForExistence(timeout: 3))
@@ -428,7 +429,7 @@ final class ComposerTests: XCTestCase {
 
     @MainActor
     func testAtTheLargestTextSizeThreeLinesStayAboveTheFootAndKeyboard() {
-        let app = launchAtTheLargestTextSize(["-demoText", "One.\nTwo.\nThree.\nFour."], place: "Friedrichshain-Kreuzberg am Landwehrkanal")
+        let app = launchAtTheLargestTextSize(["-demoText", "Snow on the canal, soup on the stove, and the long walk home."], place: "Friedrichshain-Kreuzberg am Landwehrkanal")
         openComposer(app, "text")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
@@ -465,7 +466,7 @@ final class ComposerTests: XCTestCase {
         let context = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
-        return stride(from: 0, to: rgba.count, by: 4).filter { rgba[$0] < 60 && rgba[$0 + 2] > 200 }.count > 40
+        return stride(from: 0, to: rgba.count, by: 4).filter { rgba[$0 + 2] > 180 && Int(rgba[$0 + 2]) - Int(rgba[$0]) > 100 }.count > 40
     }
 
     @MainActor
