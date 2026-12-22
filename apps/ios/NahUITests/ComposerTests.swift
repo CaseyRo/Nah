@@ -83,6 +83,7 @@ final class ComposerTests: XCTestCase {
     func testAtTheLargestTextSizeTheDiscardButtonsTakeALineEach() {
         let app = launchAtTheLargestTextSize(["-demoText", "Coffee."])
         openComposer(app, "text")
+        Thread.sleep(forTimeInterval: 1)  // the sheet and keyboard have settled; an earlier tap misses the close mark
         app.buttons["composer.close"].tap()
         let keep = app.buttons["composer.keep"]
         XCTAssertTrue(keep.waitForExistence(timeout: 3))
