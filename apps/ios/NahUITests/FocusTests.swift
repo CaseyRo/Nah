@@ -167,6 +167,26 @@ final class FocusTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 4))  // always back on the feed
     }
 
+    /// With the reaction row open, a tap on the cover only folds it; the next one shows the status bar.
+    @MainActor
+    func testTapThatFoldsTheRowLeavesTheStatusBarAway() throws {
+        let app = launch()
+        let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        tap(app, "song.8")
+        let cover = app.images["Cover of Harvest Moon"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'React'")).firstMatch.tap()
+        let wow = app.buttons["Wow"]
+        XCTAssertTrue(wow.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        cover.tap()
+        XCTAssertTrue(wow.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(bar.waitForExistence(timeout: 1))
+        cover.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testListeningHidesTheStatusBarAndReadingShowsIt() throws {
         let app = launch()

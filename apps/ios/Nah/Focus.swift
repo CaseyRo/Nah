@@ -93,17 +93,26 @@ struct FocusColumn<Content: View>: View {
 /// Media in focus hides the status bar (HIG, status bars); a tap on the media or the bare ground shows it, another hides it.
 private struct MediaStatusBar: ViewModifier {
     var on: Bool
+    var backing: Color
     @State private var shown = false
+    @Environment(Reacting.self) private var reacting
 
     func body(content: Content) -> some View {
+        // Read at render: the tap that folds an open row does nothing else, whichever of the two gestures runs first.
+        let folding = reacting.open != nil
         content.contentShape(.rect)
-            .onTapGesture { if on { shown.toggle() } }
+            .onTapGesture { if on, !folding { shown.toggle() } }
+            // Keeps the shown bar readable over the media, and fades with it; a zero height strip whose background fills the top safe area.
+            .overlay(alignment: .top) {
+                Color.clear.frame(height: 0).background(backing, ignoresSafeAreaEdges: .top)
+                    .opacity(shown ? 1 : 0).allowsHitTesting(false)
+            }
             .statusBarHidden(on && !shown)
             .animation(.easeOut(duration: 0.25), value: shown)
     }
 }
 
-extension View { func mediaStatusBar(_ on: Bool = true) -> some View { modifier(MediaStatusBar(on: on)) } }
+extension View { func mediaStatusBar(_ on: Bool = true, backing: Color = .clear) -> some View { modifier(MediaStatusBar(on: on, backing: backing)) } }
 
 /// The close mark; over a cover it sits on a solid Surface 1 disc, so it reads on any picture.
 private struct CloseMark: View {

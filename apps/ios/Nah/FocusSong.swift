@@ -119,8 +119,8 @@ struct SongFocus: View {
         .scrollBounceBehavior(.basedOnSize)
         .modifier(LeaveFromTop())
         .ignoresSafeArea(.container, edges: .top)
-        .scrollEdgeEffectStyle(.hard, for: .top)  // the shown status bar stays readable over a dark cover in light mode
-        .mediaStatusBar()
+        .scrollEdgeEffectHidden(true, for: .top)  // the system's edge snaps; the status bar's own backing fades
+        .mediaStatusBar(backing: .surface2)
         .accessibilityElement(children: .contain).accessibilityLabel("Song, \(title) by \(artist)").accessibilityIdentifier("focus")
         .confirmationDialog("Where do you listen?", isPresented: $asking, titleVisibility: .visible) {
             ForEach(MusicService.allCases) { s in Button(s.rawValue) { choose(s) } }
