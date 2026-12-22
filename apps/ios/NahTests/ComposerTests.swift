@@ -1,3 +1,4 @@
+import AVFAudio
 import Speech
 import Testing
 import UIKit
@@ -67,6 +68,19 @@ struct ComposerTests {
     /// answered on this simulator: the alert would wait for a tap.
     @Test(.enabled(if: SFSpeechRecognizer.authorizationStatus() != .notDetermined))
     func askingForSpeechSurvivesTheBackgroundAnswer() async { _ = await VoiceRecorder.speechAllowed() }
+
+    /// The real path, not the demo: with or without a working microphone it ends in a state the sheet can show.
+    @Test(.enabled(if: SFSpeechRecognizer.authorizationStatus() != .notDetermined && AVAudioApplication.shared.recordPermission != .undetermined))
+    func startingForRealRecordsOrSaysWhyNot() async {
+        let recorder = VoiceRecorder()
+        await recorder.start()
+        #expect(recorder.phase == .recording || recorder.trouble != nil)
+        try? await Task.sleep(for: .seconds(1))
+        print("REAL PATH: phase \(recorder.phase), trouble \(String(describing: recorder.trouble)), elapsed \(recorder.elapsed), words \(recorder.transcribes)")
+        await recorder.stop()
+        await recorder.reset()
+        #expect(recorder.phase == .idle)
+    }
 
     @Test func theTranscriptIsSealedAsTheFinalWordsAndNeverTheTail() {
         var h = Heard()
