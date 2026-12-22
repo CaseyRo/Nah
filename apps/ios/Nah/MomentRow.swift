@@ -50,6 +50,7 @@ struct MomentRow: View {
     var clockAmount: CGFloat = 0
     @Binding var labelY: CGFloat
     @Environment(Reacting.self) private var reacting
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var faceDone = false
     @State private var wordsDone = false
     @State private var born = CACurrentMediaTime()  // the insert's own clock: .task starts some ms after it
@@ -188,7 +189,8 @@ struct MomentRow: View {
                     if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
                     ReactorList(moment: moment)
                 }
-                .padding(.trailing, 88)  // ends before the + column: 56pt disc and 24pt margin, with room
+                // Ends before the + column (56pt disc and 24pt margin, with room); at accessibility sizes a name needs that room.
+                .padding(.trailing, typeSize.isAccessibilitySize ? 16 : 88)
             }
         } else {
             HStack(spacing: 12) {
