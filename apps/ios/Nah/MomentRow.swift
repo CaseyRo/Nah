@@ -132,7 +132,7 @@ struct MomentRow: View {
         case .text(let title, let text):
             MomentText(title: title, text: text, moment: moment, focus: focus).foregroundStyle(.text1).padding(.trailing, 16)
         case .photo(let image, let line):
-            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment)) }
+            Button { focus?.open(Focus(moment: moment)) } label: { MomentPhoto(image: image, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), clip: MomentPhoto.shape) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Photo by \(moment.by.name)").accessibilityIdentifier("photo.\(moment.id)")
             caption(line)
         case .voice(let seconds, let line):
@@ -140,7 +140,7 @@ struct MomentRow: View {
                 Button { focus?.open(Focus(moment: moment)) } label: {
                     Image(systemName: "play.fill").font(.system(size: 14)).foregroundStyle(.text1)
                         .frame(width: 40, height: 40).background(.surface3, in: .circle)
-                        .focusSource(focus, Focus(moment: moment), radius: 20)
+                        .focusSource(focus, Focus(moment: moment), clip: .circle)
                         .padding(2).contentShape(.circle)  // 44pt tap area
                 }
                 .buttonStyle(PressStyle()).padding(-2).accessibilityLabel("Play").accessibilityIdentifier("play.\(moment.id)")
@@ -159,7 +159,7 @@ struct MomentRow: View {
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
                 HStack(spacing: 12) {
-                    RecordSleeve(art: art, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
+                    RecordSleeve(art: art, motion: motion).focusSource(focus, Focus(moment: moment), clip: .rect(cornerRadius: 6))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.name).foregroundStyle(.text1)
                         Text(artist).font(.label).foregroundStyle(.text2)

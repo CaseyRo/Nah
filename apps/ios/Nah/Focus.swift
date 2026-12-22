@@ -16,9 +16,9 @@ struct FocusLink {
 }
 
 extension View {
-    /// The row element a moment grows from: the element itself, never a container with its caption, clipped to its own corners with no background of the system's.
-    @ViewBuilder func focusSource(_ link: FocusLink?, _ focus: Focus, radius: CGFloat = 8) -> some View {
-        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(.rect(cornerRadius: radius)).background(.clear) } } else { self }
+    /// The row element a moment grows from: the element itself, never a container with its caption, clipped to its own shape (the system applies the clip at rest too) with no background of the system's.
+    @ViewBuilder func focusSource(_ link: FocusLink?, _ focus: Focus, clip: some Shape = .rect(cornerRadius: 8)) -> some View {
+        if let link { matchedTransitionSource(id: focus, in: link.space) { $0.clipShape(clip).background(.clear) } } else { self }
     }
 }
 
