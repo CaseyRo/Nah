@@ -118,13 +118,16 @@ struct PlusMenu: View {
                     // The label fades in over the last 120ms of the bloom. On the label alone: on the disc it would replace the spring.
                     label(kind, out: out).animation(noMotion ? nil : out ? .easeOut(duration: 0.12).delay(delay + 0.36) : .easeOut(duration: 0.1), value: out)
                 }
+                // Only the drawing travels. The button is at its place from the start, so a tap during the bloom reaches it.
+                .offset(x: out ? 0 : -dx, y: out ? 0 : -dy)
+                .opacity(out ? 1 : 0)
+                .animation(move, value: out)
+                .animation(noMotion ? nil : .easeOut(duration: 0.2), value: chosen)
+                .background { Color.clear.contentShape(Rectangle()) }
         }
         .buttonStyle(.plain)
         .contentShape(.accessibility, SwiftUI.Circle())  // VoiceOver's frame and activation point stay on the disc, not the disc and word together
-        .offset(x: out ? dx : 0, y: out ? dy : 0)
-        .opacity(out ? 1 : 0)
-        .animation(move, value: out)
-        .animation(noMotion ? nil : .easeOut(duration: 0.2), value: chosen)
+        .offset(x: dx, y: dy)
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
         .accessibilityLabel(kind.name)

@@ -66,6 +66,26 @@ final class NahUITests: XCTestCase {
         XCTAssertEqual(title.label, "Text")
     }
 
+    /// A tap where an item will be, while it is still on its way there, opens it.
+    @MainActor
+    func testATapDuringTheBloomChooses() {
+        for (kind, dx, dy) in [("Music", 0.0, -120.0), ("Photo", -60, -104)] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]
+            app.launch()
+            let plus = app.buttons["plus"]
+            XCTAssertTrue(plus.waitForExistence(timeout: 5))
+            let middle = CGVector(dx: plus.frame.midX, dy: plus.frame.midY)
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let press = origin.withOffset(middle), item = origin.withOffset(CGVector(dx: middle.dx + dx, dy: middle.dy + dy))
+            press.tap()
+            item.tap()
+            let title = app.staticTexts["composer.kind"]
+            XCTAssertTrue(title.waitForExistence(timeout: 3), kind)
+            XCTAssertEqual(title.label, kind)
+        }
+    }
+
     /// The wordmark stands in the screen's middle, and the no-connection line stays under it at the largest text size.
     @MainActor
     func testOpeningScreenIsCentredAndTheOfflineLineStaysBelow() {
