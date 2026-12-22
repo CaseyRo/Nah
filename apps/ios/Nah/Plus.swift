@@ -113,10 +113,11 @@ struct PlusMenu: View {
                 .frame(width: 48, height: 48)
                 .scaleEffect(chosen == kind ? 1.1 : 1)
                 .frame(width: 56, height: 56)
-                .overlay { label(kind, out: out) }
-                // The label fades in over the last 120ms of the bloom.
-                .animation(noMotion ? nil : out ? .easeOut(duration: 0.12).delay(delay + 0.36) : .easeOut(duration: 0.1), value: out)
-                .contentShape(Rectangle())
+                .contentShape(Rectangle())  // before the overlay, so the label stays tappable
+                .overlay {
+                    // The label fades in over the last 120ms of the bloom. On the label alone: on the disc it would replace the spring.
+                    label(kind, out: out).animation(noMotion ? nil : out ? .easeOut(duration: 0.12).delay(delay + 0.36) : .easeOut(duration: 0.1), value: out)
+                }
         }
         .buttonStyle(.plain)
         .offset(x: out ? dx : 0, y: out ? dy : 0)

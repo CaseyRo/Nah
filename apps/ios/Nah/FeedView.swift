@@ -79,8 +79,9 @@ struct FeedView: View {
 
     var body: some View {
         ZStack {
-            Color.surface2.ignoresSafeArea()
-                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { screenMid = $0 })
+            Color.surface2
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { screenMid = $0 })  // inside ignoresSafeArea: the whole screen's middle
+                .ignoresSafeArea()
             VStack(spacing: 0) {
                 header.zIndex(1)  // the gliding wordmark passes over the feed
                 Rectangle().fill(.surface4).frame(height: 1).opacity(splash ? 0 : 1)
@@ -298,7 +299,7 @@ struct FeedView: View {
     }
 
     private func refreshReduced() async {
-        let nag = countPull()
+        let nag = countPull() && arrived != nil  // a moment still waiting comes first
         refreshing?.cancel()
         withAnimation(.easeOut(duration: 0.25)) { line = nil }
         // SwiftUI cancels a refresh task whenever the view updates, and a cancelled sleep returns at once.
@@ -317,7 +318,7 @@ struct FeedView: View {
     /// Released past the line: the gap is pinned at 72pt and the clock's hands race a day ahead. The first pull of a launch comes back with one moment;
     /// later ones find nothing and say so. The third within a minute does not jump at all.
     private func refresh() async {
-        let nag = countPull()
+        let nag = countPull() && arrived != nil  // a moment still waiting comes first
         (hold, holding, line, fading) = (pullAt, true, nil, false)
         jumpStart = nag ? nil : .now
         debugFlag(0, true)
@@ -326,7 +327,7 @@ struct FeedView: View {
             guard !Task.isCancelled else { return }
         }
         debugFlag(1, true)
-        if !nag && arrived == nil {
+        if arrived == nil {
             debugFlag(2, true)
             jumpStart = nil
             withAnimation(.easeOut(duration: 0.25)) { fading = true }

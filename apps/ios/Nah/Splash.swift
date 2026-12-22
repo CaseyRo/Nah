@@ -24,12 +24,19 @@ struct Splash: View {
     var body: some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).onTapGesture(perform: done)
-            if reduced { Wordmark(zoom: Self.scale).dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
-            if offline || demoOffline {
-                Text("No connection. You can still read.").font(.marker).foregroundStyle(.text2)
-                    .multilineTextAlignment(.center).padding(.horizontal, 32)
-                    .offset(y: 64).allowsHitTesting(false)
-            }
+            // Drawn only under Reduce Motion; otherwise it just gives the line the wordmark's height to hang from.
+            Wordmark(zoom: Self.scale).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .opacity(reduced ? 1 : 0).accessibilityHidden(true)  // the header's, though unseen, is the one VoiceOver reads
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottom) {
+                    if offline || demoOffline {
+                        // Its top 16pt under the wordmark, so a wrapped line only grows downwards.
+                        Text("No connection. You can still read.").font(.marker).foregroundStyle(.text2)
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 32)
+                            .alignmentGuide(.bottom) { $0[.top] - 16 }
+                    }
+                }
+                .allowsHitTesting(false)
         }
         .ignoresSafeArea()
         .task {
