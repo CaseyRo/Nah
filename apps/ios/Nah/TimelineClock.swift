@@ -115,7 +115,6 @@ struct TimelineClockLayer: View {
                 Text(clockDate(reading.day))
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(Lane.pullDateScale)
-                    .dynamicTypeSize(...DynamicTypeSize.xLarge)  // as PullClock: larger, and the date is cut off
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: clockDate(reading.day))
                     .frame(width: Lane.clockWidth)
                     .accessibilityHidden(true)  // before the position, which would stretch it over the whole feed
