@@ -278,7 +278,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     func testHiddenThingsStayOutOfReach() {
         let app = XCUIApplication()
-        app.launchArguments = ["-noSplash", "YES", "-reduceMotionDemo", "YES"]
+        app.launchArguments = ["-noSplash", "YES"]
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         assertNoStrays(app)
@@ -288,6 +288,11 @@ final class NahUITests: XCTestCase {
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1)
         assertNoStrays(app)
+        app.terminate()
+        // Under Reduce Motion the feed hosts focus itself. (Its emphasised time shows a date, rightly read.)
+        app.launchArguments = ["-noSplash", "YES", "-reduceMotionDemo", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         app.buttons["photo.3"].tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)

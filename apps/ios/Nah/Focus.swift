@@ -199,6 +199,7 @@ private struct PhotoFocus: View {
     @Binding var zoomed: Bool
     @Environment(\.leave) private var leave
     @Environment(\.reducedMotion) private var reduced
+    @Environment(\.focusMine) private var mine
     @Environment(Reacting.self) private var reacting
     @State private var hint = false
     @State private var scale: CGFloat = 1
@@ -233,9 +234,12 @@ private struct PhotoFocus: View {
             // In portrait the foot takes its own room under the photo; turned, the photo ignores it and the foot lies over the photo.
             // While zoomed it steps aside, so nothing lies over the photo being looked at.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                FocusReactions(moment: moment, overPhoto: landscape)
-                    .padding(.horizontal, landscape ? 16 : 24).padding(.vertical, landscape ? 4 : 12)
-                    .opacity(scale > 1 ? 0 : 1).allowsHitTesting(scale == 1).accessibilityHidden(scale > 1)
+                // Not built when empty: accessibilityHidden would still make a nameless element of it.
+                if !mine || !moment.reactions.isEmpty {
+                    FocusReactions(moment: moment, overPhoto: landscape)
+                        .padding(.horizontal, landscape ? 16 : 24).padding(.vertical, landscape ? 4 : 12)
+                        .opacity(scale > 1 ? 0 : 1).allowsHitTesting(scale == 1).accessibilityHidden(scale > 1)
+                }
             }
             .mediaStatusBar(landscape, backing: .surface2)
             .onChange(of: scale > 1) { zoomed = $1 }
