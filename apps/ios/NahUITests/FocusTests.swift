@@ -52,21 +52,29 @@ final class FocusTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
         let shot = app.screenshot()
         add(XCTAttachment(screenshot: shot))
-        let image = try XCTUnwrap(shot.image.cgImage), f = photo.frame, scale = CGFloat(image.width) / app.frame.width
-        XCTAssertEqual(f.maxX, app.frame.width, accuracy: 1)
-        func colour(_ x: CGFloat, _ y: CGFloat) throws -> [Int] {
-            let dot = try XCTUnwrap(image.cropping(to: CGRect(x: x * scale, y: y * scale, width: 1, height: 1)))
-            var rgba = [UInt8](repeating: 0, count: 4)
-            let context = CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            try XCTUnwrap(context).draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        // The element's frame includes the image's cropped overflow, so the photo's edges are read off the screen instead.
+        let image = try XCTUnwrap(shot.image.cgImage), scale = CGFloat(image.width) / app.frame.width
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        func colour(_ x: CGFloat, _ y: CGFloat) -> [Int] {
+            guard let dot = image.cropping(to: CGRect(x: floor(x * scale), y: floor(y * scale), width: 1, height: 1)) else { return [] }
+            context.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
             return rgba.prefix(3).map(Int.init)
         }
-        func far(_ a: [Int], _ b: [Int]) -> Int { zip(a, b).map { abs($0 - $1) }.reduce(0, +) }
-        let ground = try colour(f.maxX - 1, f.minY - 4)
-        for y in [f.minY + 1, f.maxY - 1.5] {
-            let corner = try colour(f.maxX - 1, y), along = try colour(f.maxX - 12, y)
-            XCTAssertLessThan(far(corner, along), far(corner, ground), "the right corner at \(y) shows the ground")
+        let ground = colour(2, photo.frame.midY), width = app.frame.width
+        /// Walks from the photo's middle towards an edge until three pixels in a row are the bare ground.
+        func edge(_ x: CGFloat, _ step: CGFloat) -> CGFloat {
+            var y = photo.frame.midY, run = 0
+            while run < 3, y > 0, y < app.frame.height {
+                y += step / scale
+                run = zip(colour(x, y), ground).allSatisfy { abs($0 - $1) <= 1 } ? run + 1 : 0
+            }
+            return y
+        }
+        for step: CGFloat in [-1, 1] {
+            let corner = edge(width - 0.5, step), along = edge(width - 12, step)
+            XCTAssertEqual(corner, along, accuracy: 1.5, "the photo's right corner is cut")
         }
     }
 
