@@ -82,6 +82,7 @@ struct Composer: View {
     @State private var posted = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var field: Field?
     @State private var head: CGFloat = 0
     @State private var content: CGFloat = 0
@@ -187,9 +188,12 @@ struct Composer: View {
                 }
                 .accessibilityElement(children: .contain)
             } else {
-                HStack(spacing: 12) {
+                // At accessibility sizes the place takes its own line, so neither is squeezed.
+                let stacked = typeSize.isAccessibilitySize
+                let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                row {
                     placeChip
-                    Spacer(minLength: 0)
+                    if !stacked { Spacer(minLength: 0) }
                     Button(action: post) { Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3) }
                         .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!draft.canPost)
                         .accessibilityIdentifier("composer.post")
@@ -202,12 +206,17 @@ struct Composer: View {
     /// The composer's place chip (DESIGN.md Chips): filled in with where the person is, theirs to change or clear. Pomegranate Tint once it holds a place.
     private var placeChip: some View {
         let set = !draft.place.isEmpty
+        let stacked = typeSize.isAccessibilitySize
+        let shape = RoundedRectangle(cornerRadius: 18, style: .circular)  // a capsule at 36pt, still tidy around two or three lines
         return HStack(spacing: 6) {
             Image(systemName: "mappin").font(.system(size: 14)).foregroundStyle(set ? Color.ink : .text2)
-            TextField("", text: $draft.place, prompt: Text("Add a place").foregroundStyle(.text3))
+            TextField("", text: $draft.place, prompt: Text("Add a place").foregroundStyle(.text3), axis: stacked ? .vertical : .horizontal)
                 .font(.label).foregroundStyle(set ? Color.ink : .text1)
                 .focused($field, equals: .place).submitLabel(.done)
                 .accessibilityLabel("Place").accessibilityIdentifier("composer.place")
+                .onChange(of: draft.place) {  // a wrapping field takes Return as a new line; a place has none
+                    if draft.place.contains("\n") { draft.place.removeAll { $0 == "\n" }; field = nil }
+                }
             if set {
                 Button { draft.place = "" } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink)
@@ -217,11 +226,12 @@ struct Composer: View {
                 .accessibilityLabel("Remove place").accessibilityIdentifier("composer.place.clear")
             }
         }
-        .padding(.horizontal, 14).frame(height: 36).frame(maxWidth: 220)
-        .background(set ? Color.pomegranateTint : .surface1, in: .capsule)
-        .overlay { Capsule().strokeBorder(Color.surface4, lineWidth: 1) }
+        .padding(.horizontal, 14).frame(minHeight: 36).frame(maxWidth: stacked ? .infinity : 220)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(set ? Color.pomegranateTint : .surface1, in: shape)
+        .overlay { shape.strokeBorder(Color.surface4, lineWidth: 1) }
         .animation(.easeInOut(duration: 0.2), value: set)
-        .contentShape(.capsule).onTapGesture { field = .place }
+        .contentShape(shape).onTapGesture { field = .place }
         .frame(minHeight: 44)
     }
 

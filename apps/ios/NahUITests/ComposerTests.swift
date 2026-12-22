@@ -50,6 +50,22 @@ final class ComposerTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testAtTheLargestTextSizeTheWholePlaceSitsAbovePost() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+                         place: "Friedrichshain-Kreuzberg am Landwehrkanal")
+        openComposer(app, "text")
+        let place = element(app, "composer.place")
+        let post = app.buttons["composer.post"]
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)  // the sheet and keyboard have settled
+        XCTAssertGreaterThan(place.frame.height, 80, "the name wraps")
+        XCTAssertLessThanOrEqual(place.frame.maxY, post.frame.minY)
+        place.tap()
+        place.typeText("\n")
+        XCTAssertEqual(place.value as? String, "Friedrichshain-Kreuzberg am Landwehrkanal")
+    }
+
     /// The RGB of the pixel at a point of the image.
     private func pixel(_ image: UIImage, x: CGFloat, y: CGFloat) -> [UInt8] {
         var rgba = [UInt8](repeating: 0, count: 4)

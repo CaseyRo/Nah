@@ -380,7 +380,7 @@ Every moment is name, body, foot inside the content column. The four types diffe
 - **Style:** pill shape, 36px height, 14px horizontal padding, Label typography, wrapping with an 8px gap so each chip is a 44pt target. *(Changed 2026-09-23 from 32px.)*
 - **Default state:** Surface 1 background, a 1px Surface 4 border and Text 1 text, because a Surface 2 chip vanishes on the Surface 2 ground. *(Changed 2026-09-23.)*
 - **Selected state:** Pomegranate Tint background, Text 1 text, in both modes. Smooth 200ms transition between states. Corrected 2026-09-23: it was Pomegranate with white text, which breaks the rule that no text is set on Pomegranate.
-- **Where:** the answers to the first run's gender, pronoun and orientation questions, one chip per answer with "Rather not tell" the same size and weight as the rest, and the composer's place. The composer's place fills itself in with the neighbourhood the person is in, takes the selected state when it does, and holds a 12px "×" at its trailing end, in a 44px tap area, that removes it; tapping the words edits them *(2026-12-22)*.
+- **Where:** the answers to the first run's gender, pronoun and orientation questions, one chip per answer with "Rather not tell" the same size and weight as the rest, and the composer's place. The composer's place fills itself in with the neighbourhood the person is in, takes the selected state when it does, and holds a 12px "×" at its trailing end, in a 44px tap area, that removes it; tapping the words edits them *(2026-12-22)*. At accessibility text sizes the composer's place takes its own full-width line above Post, grows with the text and wraps (18px radius) *(2026-12-22)*.
 - **Disabled state:** Surface 5 background, Text 3 text.
 
 ### Reaction Button
