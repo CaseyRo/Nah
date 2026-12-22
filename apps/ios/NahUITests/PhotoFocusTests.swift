@@ -86,6 +86,7 @@ final class PhotoFocusTests: XCTestCase {
         XCTAssertFalse(isLandscape(app))
         XCTAssertTrue(app.buttons["focus.turn"].exists)
         XCTAssertGreaterThanOrEqual(app.buttons["focus.turn"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["focus.turn"].frame.minY, photo.frame.maxY)  // under the photo, not on it
         turn(app, .landscapeLeft)
         XCTAssertTrue(isLandscape(app))
         XCTAssertFalse(app.buttons["focus.turn"].exists)
@@ -130,6 +131,20 @@ final class PhotoFocusTests: XCTestCase {
         XCTAssertTrue(isLandscape(app))
         shot("button-landscape")
         app.buttons["focus.close"].tap()
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(isLandscape(app))
+        XCTAssertTrue(app.buttons["photo.3"].isHittable)
+    }
+
+    @MainActor
+    func testADragDownWhileTurnedClosesToAPortraitFeed() {
+        let app = launch()
+        let photo = open(app, "photo.3")
+        turn(app, .landscapeRight)
+        XCTAssertTrue(isLandscape(app))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 250)))
         XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(isLandscape(app))

@@ -218,7 +218,8 @@ private struct PhotoFocus: View {
             .accessibilityAddTraits(.isImage).accessibilityIdentifier("focus.photo")
             .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
             .scaleEffect(scale).offset(offset)
-            .overlay(alignment: .bottom) { turnHint }
+            // A frame of no height on the photo's bottom edge, so the hint hangs below it.
+            .overlay(alignment: .bottom) { turnHint.frame(height: 0, alignment: .top).offset(y: 4) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
             .onTapGesture(count: 2) { fit() }
@@ -255,7 +256,6 @@ private struct PhotoFocus: View {
                     .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(PressStyle()).accessibilityIdentifier("focus.turn")
-            .alignmentGuide(.bottom) { $0[.top] - 4 }
         }
     }
 
