@@ -23,14 +23,17 @@ struct PrimaryStyle: ButtonStyle {
     var glyph = "arrow.up.right"
     var fill = Color.pomegranate
     var pressed = Color.pomegranateHover
+    /// The composer's Post: word first, so the circle sits in the trailing corner under the thumb.
+    var labelFirst = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 12) {
+            if labelFirst { configuration.label }
             Image(systemName: glyph).font(.system(size: 20, weight: .semibold)).foregroundStyle(enabled ? Color.onPomegranate : .text3)
                 .frame(width: 48, height: 48)
                 .background(enabled ? (configuration.isPressed ? pressed : fill) : .surface5, in: .circle)
-            configuration.label
+            if !labelFirst { configuration.label }
         }
         .contentShape(.rect)  // the gap between circle and label is part of the button
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
@@ -77,7 +80,7 @@ struct SongFocus: View {
 
     init(moment: Moment, title: String, artist: String, art: String) {
         (self.moment, self.title, self.artist, self.art) = (moment, title, artist, art)
-        _links = State(initialValue: SongLinks.find(cover: art))
+        _links = State(initialValue: moment.song ?? SongLinks.find(cover: art))
     }
 
     private var service: MusicService { MusicService(rawValue: chosen) ?? .apple }
@@ -87,7 +90,7 @@ struct SongFocus: View {
         ScrollView {
             VStack(spacing: 0) {
                 // The whole screen width from the very top edge, behind the status bar and Dynamic Island.
-                Image(art).resizable().scaledToFit().frame(maxWidth: .infinity)
+                Color.clear.aspectRatio(1, contentMode: .fit).overlay { SongCover(art: art, picture: moment.picture).font(.system(size: 64)) }.clipped()
                     .accessibilityElement().accessibilityLabel("Cover of \(title)").accessibilityAddTraits(.isImage)  // the audit reads the lettering on a big cover
                 VStack(spacing: 0) {
                 Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 24)

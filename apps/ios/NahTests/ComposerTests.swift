@@ -1,4 +1,5 @@
-import AVFAudio
+import AVFoundation
+import MediaPlayer
 import Speech
 import Testing
 import UIKit
@@ -7,6 +8,56 @@ import UIKit
 struct ComposerTests {
     private func song() -> SongLinks {
         SongLinks(title: "Dreams", artist: "Fleetwood Mac", album: "Rumours", previewUrl: nil, trackViewUrl: nil, cover: "cover-dreams")
+    }
+
+    @Test func unpluggingTheHeadphonesPausesTheClip() async throws {
+        let player = FocusPlayer()
+        let url = try #require(Bundle.main.url(forResource: "voice-sam", withExtension: "m4a"))
+        let run = Task { await player.run(url: url, fallback: 5, autoplay: true) }
+        defer { run.cancel() }
+        for _ in 0..<100 where !(player.ready && player.playing) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(player.ready && player.playing)
+        NotificationCenter.default.post(name: AVAudioSession.routeChangeNotification, object: nil,
+                                        userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue])
+        for _ in 0..<10 where player.playing { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!player.playing)
+    }
+
+    @Test func aPausedOrFinishedClipLetsOtherAudioResume() async throws {
+        let player = FocusPlayer()
+        let url = try #require(Bundle.main.url(forResource: "voice-sam", withExtension: "m4a"))
+        let run = Task { await player.run(url: url, fallback: 5, autoplay: true) }
+        defer { run.cancel() }
+        for _ in 0..<100 where !(player.ready && player.playing) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(player.holdsAudio)
+        player.toggle()
+        #expect(!player.holdsAudio)
+        player.toggle()
+        #expect(player.holdsAudio)
+        for _ in 0..<400 where player.holdsAudio { try await Task.sleep(for: .milliseconds(50)) }  // to the clip's end
+        #expect(!player.holdsAudio && !player.playing)
+    }
+
+    /// The same trap as speech: the answer comes on a background queue. Needs the permission already answered
+    /// (`xcrun simctl privacy <sim> grant media-library berlin.casey.nah`), or the alert would wait for a tap.
+    @Test(.enabled(if: MPMediaLibrary.authorizationStatus() != .notDetermined))
+    func askingForAppleMusicSurvivesTheBackgroundAnswer() async { _ = await AppleMusic.request() }
+
+    @Test func anAppleMusicSongIsPostedWithItsArtworkAndTakesLinksFromTheLookUp() throws {
+        let art = UIImage()
+        let now = try #require(NowSong(title: "Heroes", artist: "David Bowie", art: art, storeID: "0", playing: false))
+        #expect(now.storeID == nil && now.label == "Last played in Apple Music")
+        #expect(NowSong(title: nil, artist: "x", art: nil, storeID: "1", playing: true) == nil)
+
+        let data = Data(#"{"resultCount":1,"results":[{"previewUrl":"https://a.test/p.m4a","trackViewUrl":"https://a.test/t"}]}"#.utf8)
+        let found = try #require(AppleMusic.links(data, onto: now.song))
+        #expect(found.title == "Heroes" && found.previewUrl == URL(string: "https://a.test/p.m4a") && found.trackViewUrl == URL(string: "https://a.test/t"))
+        #expect(AppleMusic.links(Data(#"{"resultCount":0,"results":[]}"#.utf8), onto: now.song) == nil)
+
+        var d = Draft(kind: .music)
+        d.song = now.song
+        let m = try #require(d.moment(id: 1, by: Person(id: 0, name: "You"), at: .now))
+        #expect(m.picture === art && m.song?.previewUrl == nil && m.song?.title == "Heroes")
     }
 
     @Test func textStopsGrowingAtTenThousandCharacters() {
@@ -161,5 +212,85 @@ struct ComposerTests {
         #expect(name == "Dreams" && artist == "Fleetwood Mac" && art == "cover-dreams" && mm.line == "Road trip" && mm.place == nil)
 
         #expect(Draft(kind: .text).moment(id: 3, by: me, at: .now) == nil)
+    }
+
+    @Test func aLateLookUpReplacesOnlyTheSongItWasAskedFor() throws {
+        let asked = try #require(NowSong(title: "Heroes", artist: "David Bowie", art: nil, storeID: "1", playing: true)).song
+        let next = try #require(NowSong(title: "Changes", artist: "David Bowie", art: nil, storeID: "2", playing: true)).song
+        var found = asked
+        found.previewUrl = URL(string: "https://a.test/p.m4a")
+
+        var d = Draft(kind: .music)
+        d.song = next
+        d.found(found, for: asked)
+        #expect(d.song?.title == "Changes" && d.song?.previewUrl == nil)
+        d.song = asked
+        d.found(found, for: asked)
+        #expect(d.song?.previewUrl != nil)
+    }
+
+    private let wide = CGSize(width: 4000, height: 3000)
+
+    @Test func theWholePhotoInEachShape() {
+        #expect(Crop().rect(in: wide) == CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        #expect(Crop(shape: .square).rect(in: wide) == CGRect(x: 500, y: 0, width: 3000, height: 3000))
+        #expect(Crop(shape: .threeTwo).rect(in: wide) == CGRect(x: 0, y: 167, width: 4000, height: 2667))
+        #expect(Crop(shape: .threeTwo).rect(in: CGSize(width: 3000, height: 4000)) == CGRect(x: 0, y: 1000, width: 3000, height: 2000))
+    }
+
+    @Test func theCropNeverLeavesThePhotoAtTheExtremes() {
+        let corner = Crop(shape: .square, zoom: 99, center: CGPoint(x: 9, y: -9))
+        #expect(corner.rect(in: wide) == CGRect(x: 3400, y: 0, width: 600, height: 600))
+        #expect(Crop(zoom: 0.1, center: .zero).rect(in: wide) == CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        #expect(Crop(shape: .square, zoom: 5).rect(in: CGSize(width: 1, height: 1)).width <= 1)
+    }
+
+    @Test func aDragAndAPinchInViewPointsMoveThePixelRect() {
+        var c = Crop(zoom: 2)
+        c.drag(CGSize(width: 40, height: -20), frame: 400, image: wide)  // 2000 pixels in 400 points
+        #expect(c.rect(in: wide) == CGRect(x: 800, y: 850, width: 2000, height: 1500))
+
+        var p = Crop()
+        p.pinch(2, at: CGPoint(x: -200, y: -150), frame: 400, image: wide)  // about the top left corner, which stays
+        #expect(p.rect(in: wide) == CGRect(x: 0, y: 0, width: 2000, height: 1500))
+
+        var edge = Crop()
+        edge.drag(CGSize(width: 90, height: 0), frame: 400, image: wide)
+        edge.drag(CGSize(width: 90, height: 0), frame: 400, image: wide)
+        #expect(edge.center.x < 0.5 - 900.0 / 4000 && edge.center.x > 0.5 - 1800.0 / 4000, "past the edge it resists")
+        #expect(edge.clamped(in: wide) == Crop())
+    }
+
+    /// Portrait photos carry their rotation in EXIF: the pixels are stored sideways.
+    @Test func aPortraitPhotoIsCroppedUprightAtFullResolution() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        // Stored 400 x 200, left half red; turned right for display it is 200 x 400 with red on top.
+        let stored = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 200), format: format).image {
+            UIColor.blue.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 400, height: 200))
+            UIColor.red.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+        }
+        let photo = UIImage(cgImage: try #require(stored.cgImage), scale: 1, orientation: .right)
+        var d = Draft(kind: .photo)
+        d.photo = photo
+        d.apply(Crop(shape: .square, center: .zero))  // the top square
+        let posted = try #require(d.moment(id: 1, by: Person(id: 0, name: "You"), at: .now)?.picture)
+        #expect(posted.size == CGSize(width: 200, height: 200) && posted.imageOrientation == .up)
+        let cg = try #require(posted.cgImage)
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = try #require(CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))  // the whole crop averaged: all red
+        #expect(rgba[0] > 200 && rgba[2] < 60)
+        #expect(d.photo === photo, "the original is kept")
+        d.photo = photo
+        #expect(d.crop == nil && d.cropped == nil, "a new photo starts uncropped")
+    }
+
+    @Test func aPlaceHasNoLineBreaks() {
+        #expect(placeEdit("Kreuz\nberg", from: "Kreuzberg") == ("Kreuzberg", true))  // Return, wherever the caret stood
+        #expect(placeEdit("Kreuzberg\n", from: "Kreuzbreg") == ("Kreuzberg", true))  // Return, autocorrect in the same edit
+        #expect(placeEdit("Kreuzberg\nBerlin", from: "") == ("Kreuzberg Berlin", false))  // pasted
+        #expect(placeEdit("Berlin", from: "Berli") == ("Berlin", false))
     }
 }

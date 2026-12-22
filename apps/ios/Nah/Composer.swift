@@ -15,6 +15,13 @@ extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
+/// What an edit makes of a place, which has no line breaks: a lone or trailing one is Return and ends it, one inside pasted text is a space.
+nonisolated func placeEdit(_ new: String, from old: String) -> (place: String, done: Bool) {
+    guard new.contains(where: \.isNewline) else { return (new, false) }
+    if new.filter({ !$0.isNewline }) == old { return (old, true) }
+    return (new.split(whereSeparator: \.isNewline).joined(separator: " "), new.last?.isNewline == true)
+}
+
 /// A moment being composed. Nothing is kept: closing the sheet drops it.
 struct Draft {
     let kind: MomentKind
@@ -30,7 +37,10 @@ struct Draft {
     }
     /// The person typed, changed or cleared the place, so the phone's location no longer fills it.
     private(set) var placeIsTheirs = false
-    var photo: UIImage?
+    /// The picked original; cropping never changes it.
+    var photo: UIImage? { didSet { (crop, cropped) = (nil, nil) } }
+    private(set) var crop: Crop?
+    private(set) var cropped: UIImage?
     var song: SongLinks?
     var take: Take?
 
@@ -42,6 +52,16 @@ struct Draft {
         case .music: song != nil
         case .voice: take != nil
         }
+    }
+
+    mutating func apply(_ new: Crop) {
+        guard let photo else { return }
+        (crop, cropped) = (new, photo.cropped(to: new.rect(in: photo.pixels)))
+    }
+
+    /// A late look-up may only replace the song it was asked for.
+    mutating func found(_ links: SongLinks, for asked: SongLinks) {
+        if song?.cover == asked.cover, song?.title == asked.title, song?.artist == asked.artist { song = links }
     }
 
     /// Nothing entered: closing needs no question. A place the phone filled in is not something entered.
@@ -59,14 +79,14 @@ struct Draft {
         let place = place.trimmed.nilIfEmpty, line = line.trimmed.nilIfEmpty
         switch kind {
         case .text: return Moment(id: id, by: by, at: at, body: .text(title: title.trimmed.nilIfEmpty, text.trimmed), place: place)
-        case .photo: return Moment(id: id, by: by, at: at, body: .photo(image: "posted", line: line), place: place, picture: photo)
-        case .music: return song.map { Moment(id: id, by: by, at: at, body: .music(title: $0.title, artist: $0.artist, art: $0.cover), place: place, line: line) }
+        case .photo: return Moment(id: id, by: by, at: at, body: .photo(image: "posted", line: line), place: place, picture: cropped ?? photo)
+        case .music: return song.map { Moment(id: id, by: by, at: at, body: .music(title: $0.title, artist: $0.artist, art: $0.cover), place: place, picture: $0.art, line: line, song: $0) }
         case .voice: return take.map { Moment(id: id, by: by, at: at, body: .voice(seconds: $0.seconds, line: line), place: place, audioURL: $0.url, transcript: $0.transcript) }
         }
     }
 }
 
-/// The sheet a + choice opens. Mocked: posting hands the moment back to the feed and sends nothing.
+/// What a + choice opens: a sheet, and for text the full screen with the status bar kept (HIG hides it only for media). Mocked: posting hands the moment back to the feed and sends nothing.
 struct Composer: View {
     let kind: MomentKind
     let me: Person
@@ -76,16 +96,23 @@ struct Composer: View {
     @State private var draft: Draft
     @State private var asking = false
     @State private var picked: PhotosPickerItem?
+    @State private var cropping = false
     @State private var songs = SongLinks.all()
+    @State private var music = AppleMusic.access
+    @State private var now: NowSong?
+    @State private var lookingUp = false
     @State private var recorder = VoiceRecorder()
     @State private var player = FocusPlayer()
     @State private var posted = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var field: Field?
+    @ScaledMetric private var measure = 580  // about 70 characters of Moment type, as in focus
     @State private var head: CGFloat = 0
     @State private var content: CGFloat = 0
     @State private var foot: CGFloat = 0
+    @State private var under: CGFloat = 0  // the song's line, held above the footer
     @State private var inset: CGFloat = 0
     private enum Field { case title, text, line, place }
 
@@ -94,9 +121,9 @@ struct Composer: View {
         _draft = State(initialValue: Draft(kind: kind))
     }
 
-    /// Sized to its content up to the sheet's 90% max; the text composer takes the whole 90%.
+    /// A sheet is sized to its content up to its 90% max.
     private var detent: PresentationDetent {
-        kind == .text ? .fraction(0.9) : .height(min(max(head + content + foot + inset, 320), UIScreen.main.bounds.height * 0.9))
+        .height(min(max(head + content + under + foot + inset, 320), UIScreen.main.bounds.height * 0.9))
     }
 
     var body: some View {
@@ -108,16 +135,21 @@ struct Composer: View {
             case .music: ScrollView { musicBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
             case .voice: ScrollView { voiceBody.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { content = $0 }) }.scrollBounceBehavior(.basedOnSize)
             }
+            // Outside the list, so choosing a song never leaves it below the fold.
+            if kind == .music, draft.song != nil {
+                lineField.padding(.horizontal, 20).padding(.top, 12)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { under = $0 })
+            }
             footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { foot = max(foot, $0) })
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }, action: { if inset == 0 { inset = $0 } })  // the home indicator, not the keyboard
-        .background(DismissGuard(armed: !untouched && !asking) { close() })
+        .background(DismissGuard(armed: kind != .text && !untouched && !asking && !cropping) { close() })
         .interactiveDismissDisabled(!untouched)
         .accessibilityAction(.escape) { close() }
         .presentationDetents([detent])
         .presentationCornerRadius(12)
         .presentationDragIndicator(.visible)
-        .presentationBackground(.surface1)
+        .presentationBackground(kind == .text ? .surface2 : .surface1)
         .task {
             #if DEBUG
             // `-demoPhoto YES`: the photo composer opens with a bundled photo chosen, for UI tests (the system picker cannot be driven).
@@ -135,13 +167,19 @@ struct Composer: View {
         }
         .task { if let here = await Place.here(), field != .place { draft.locate(here) } }
         .onChange(of: recorder.take) { draft.take = $1 }
-        .onChange(of: scenePhase) { if scenePhase != .active { Task { await recorder.stop() } } }
-        .onDisappear { if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
+        .onChange(of: scenePhase) {
+            if scenePhase != .active {
+                player.pause(); Task { await recorder.stop() }
+            } else if kind == .music, music == .allowed, draft.song?.cover != AppleMusic.cover {
+                Task { now = await AppleMusic.current() }  // another song may be playing by now
+            }
+        }
+        .onDisappear { player.pause(); if !posted { Task { await recorder.reset() } } }  // a posted take's file belongs to the moment now
         .sensoryFeedback(.impact(weight: .light), trigger: recorder.phase) { _, new in new == .recording || new == .finishing }
         .onChange(of: picked) { _, item in
             Task {
                 guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
-                draft.photo = await image.byPreparingThumbnail(ofSize: CGSize(width: 1600, height: 1600)) ?? image
+                draft.photo = await image.byPreparingForDisplay() ?? image  // full resolution, so a crop keeps its pixels
             }
         }
     }
@@ -154,14 +192,14 @@ struct Composer: View {
     }
 
     private func post() {
-        if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { posted = true; onPost(m) }
+        if let m = draft.moment(id: Int(Date.now.timeIntervalSince1970), by: me, at: .now) { posted = true; player.pause(); onPost(m) }
     }
 
     // MARK: Chrome
 
     private var header: some View {
         ZStack {
-            Text(kind.name).font(.label).foregroundStyle(.text2).accessibilityIdentifier("composer.kind")
+            if kind != .text { Text(kind.name).font(.label).foregroundStyle(.text2).accessibilityIdentifier("composer.kind") }
             HStack {
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
@@ -172,43 +210,63 @@ struct Composer: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 12).padding(.top, 16).padding(.bottom, 4)
+        .padding(.horizontal, 12).padding(.top, kind == .text ? 0 : 16).padding(.bottom, 4)
     }
 
-    @ViewBuilder private var footer: some View {
-        Group {
+    private var footer: some View {
+        // At accessibility sizes each thing in a row takes its own line, so none is squeezed.
+        let stacked = typeSize.isAccessibilitySize
+        return Group {
             if asking {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Discard this moment?").font(.marker).foregroundStyle(.text2)
-                    HStack(spacing: 12) {
-                        Button { onClose() } label: { Text("Discard").font(.label).foregroundStyle(.text1) }
+                    let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                    row {
+                        Button { player.pause(); onClose() } label: { Text("Discard").font(.label).foregroundStyle(.text1) }
                             .buttonStyle(PrimaryStyle(glyph: "xmark", fill: .destructive, pressed: .destructive.opacity(0.85)))
                             .accessibilityIdentifier("composer.discard")
-                        Spacer(minLength: 8)
+                        if !stacked { Spacer(minLength: 8) }
                         Button { asking = false; if kind == .text { field = .text } } label: { Text(kind == .voice ? "Keep it" : "Keep writing").font(.label).foregroundStyle(.text1) }
                             .buttonStyle(GhostStyle()).accessibilityIdentifier("composer.keep")
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .contain)
             } else {
-                HStack(spacing: 12) {
-                    placeChip
-                    Spacer(minLength: 0)
-                    Button(action: post) { Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3) }
-                        .buttonStyle(PrimaryStyle(glyph: "arrow.up")).disabled(!draft.canPost)
+                let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                row {
+                    placeChip.dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, a long name fills the sheet
+                    if !stacked { Spacer(minLength: 0) }
+                    Button(action: post) {
+                        Text("Post").font(.label).foregroundStyle(draft.canPost ? Color.text1 : .text3)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // the foot must leave the writing room
+                    }
+                        .buttonStyle(PrimaryStyle(glyph: "arrow.up", labelFirst: true)).disabled(!draft.canPost)
                         .accessibilityIdentifier("composer.post")
                 }
             }
         }
         .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 12)
+        .fixedSize(horizontal: false, vertical: true)  // never squeezed by the body, or the sheet never learns its height
+    }
+
+    /// A wrapping field takes Return as a new line; a place has none. Caught here, before the length limit can cut it off unseen.
+    private var placeText: Binding<String> {
+        Binding { draft.place } set: {
+            let edit = placeEdit($0, from: draft.place)
+            if edit.done { field = nil }
+            draft.place = edit.place
+        }
     }
 
     /// The composer's place chip (DESIGN.md Chips): filled in with where the person is, theirs to change or clear. Pomegranate Tint once it holds a place.
     private var placeChip: some View {
         let set = !draft.place.isEmpty
+        let stacked = typeSize.isAccessibilitySize
+        let shape = RoundedRectangle(cornerRadius: 18, style: .circular)  // a capsule at 36pt, still tidy around two or three lines
         return HStack(spacing: 6) {
             Image(systemName: "mappin").font(.system(size: 14)).foregroundStyle(set ? Color.ink : .text2)
-            TextField("", text: $draft.place, prompt: Text("Add a place").foregroundStyle(.text3))
+            TextField("", text: placeText, prompt: Text("Add a place").foregroundStyle(.text3), axis: stacked ? .vertical : .horizontal)
                 .font(.label).foregroundStyle(set ? Color.ink : .text1)
                 .focused($field, equals: .place).submitLabel(.done)
                 .accessibilityLabel("Place").accessibilityIdentifier("composer.place")
@@ -221,11 +279,12 @@ struct Composer: View {
                 .accessibilityLabel("Remove place").accessibilityIdentifier("composer.place.clear")
             }
         }
-        .padding(.horizontal, 14).frame(height: 36).frame(maxWidth: 220)
-        .background(set ? Color.pomegranateTint : .surface1, in: .capsule)
-        .overlay { Capsule().strokeBorder(Color.surface4, lineWidth: 1) }
+        .padding(.horizontal, 14).frame(minHeight: 36).frame(maxWidth: stacked ? .infinity : 220)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(set ? Color.pomegranateTint : .surface1, in: shape)
+        .overlay { shape.strokeBorder(Color.surface4, lineWidth: 1) }
         .animation(.easeInOut(duration: 0.2), value: set)
-        .contentShape(.capsule).onTapGesture { field = .place }
+        .contentShape(shape).onTapGesture { field = .place }
         .frame(minHeight: 44)
     }
 
@@ -235,27 +294,37 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("", text: $draft.title, prompt: Text("Title (optional)").foregroundStyle(.text3))
                 .font(.momentTitle).foregroundStyle(.text1).focused($field, equals: .title).submitLabel(.next)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)  // larger, the small phone shows under three lines of writing
                 .onSubmit { field = .text }
                 .accessibilityLabel("Title").accessibilityIdentifier("composer.titleField")
             TextEditor(text: $draft.text)
                 .font(.moment).foregroundStyle(.text1).scrollContentBackground(.hidden).focused($field, equals: .text)
+                .mask {  // scrolled lines fade out under the title instead of being cut there; the fade is the editor's own 8pt inset, so text at rest is below it
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
+                        Color.black
+                    }
+                }
                 .padding(.horizontal, -5).padding(.top, -8)  // the editor's own inset, so its text lines up with the title
                 .overlay(alignment: .topLeading) {
                     if draft.text.isEmpty { Text("Write something").font(.moment).foregroundStyle(.text3).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .accessibilityLabel("Text").accessibilityIdentifier("composer.text")
+                .scrollDismissesKeyboard(.interactively)  // dragging the text down lowers the keyboard, as in Notes
         }
         .padding(.horizontal, 20).padding(.top, 8)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: measure, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity)
     }
 
     private var photoBody: some View {
         VStack(alignment: .leading, spacing: 16) {
             PhotosPicker(selection: $picked, matching: .images) {
+                // The feed's frame; a cropped photo is shown whole, in its own shape.
                 Color.surface3
-                    .aspectRatio(310.0 / 206.0, contentMode: .fit)
+                    .aspectRatio(draft.cropped.map { $0.size.width / $0.size.height } ?? 310.0 / 206.0, contentMode: .fit)
                     .overlay {
-                        if let photo = draft.photo {
+                        if let photo = draft.cropped ?? draft.photo {
                             Image(uiImage: photo).resizable().scaledToFill()
                         } else {
                             VStack(spacing: 8) {
@@ -270,9 +339,27 @@ struct Composer: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(draft.photo == nil ? "Choose a photo" : "Change photo").accessibilityIdentifier("composer.photo.pick")
+            .overlay(alignment: .bottomTrailing) { if draft.photo != nil { cropButton } }
+            .frame(maxHeight: draft.cropped == nil ? nil : 320)
+            .frame(maxWidth: .infinity)
             lineField
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8)
+    }
+
+    private var cropButton: some View {
+        Button { field = nil; cropping = true } label: {
+            Image(systemName: "crop").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
+                .frame(width: 36, height: 36).background(.surface1, in: .circle)
+                .frame(width: 48, height: 48).contentShape(.circle)  // a part-height sheet is drawn a little small: 48 stays over 44
+        }
+        .buttonStyle(PressStyle()).padding(2)
+        .accessibilityLabel("Crop photo").accessibilityIdentifier("composer.photo.crop")
+        .fullScreenCover(isPresented: $cropping) {
+            if let photo = draft.photo {
+                Cropper(photo: photo, crop: draft.crop ?? Crop(), onDone: { draft.apply($0); cropping = false }, onCancel: { cropping = false })
+            }
+        }
     }
 
     private var musicBody: some View {
@@ -280,32 +367,107 @@ struct Composer: View {
             if songs.isEmpty {
                 Text("No songs to pick from here yet.").font(.marker).foregroundStyle(.text2).padding(.vertical, 12)
             }
-            ForEach(songs) { song in
-                let on = draft.song?.cover == song.cover
-                Button { draft.song = song } label: {
-                    HStack(spacing: 12) {
-                        Image(song.cover).resizable().scaledToFill().frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 6))
-                            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(song.title).font(.name).foregroundStyle(on ? Color.ink : .text1)
-                            Text(song.artist).font(.label).foregroundStyle(on ? Color.ink : .text2)
-                        }
-                        .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        if on { Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink) }
-                    }
-                    .padding(8).frame(minHeight: 64)
-                    .background(on ? Color.pomegranateTint : .clear, in: .rect(cornerRadius: 12))
-                    .contentShape(.rect(cornerRadius: 12))
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(song.title), \(song.artist)").accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                .accessibilityIdentifier("composer.song.\(song.cover)")
+            if let now {
+                Text(now.label).font(.nahCaption).foregroundStyle(.text2).padding(.horizontal, 8).accessibilityHidden(true)  // the row says it
+                songRow(now.song, saying: now.label).padding(.bottom, 12)
+            } else if music == .ask {
+                askRow
             }
-            if draft.song != nil { lineField.padding(.top, 12).padding(.horizontal, 8) }
+            ForEach(songs) { songRow($0) }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
+        // A player per chosen song: choosing another cancels this task, which stops the one before. It never starts by itself.
+        .task { if music == .allowed { now = await AppleMusic.current() } }
+        .task(id: draft.song.map { "\($0.cover) \($0.previewUrl?.absoluteString ?? "")" }) {
+            player = FocusPlayer()
+            guard let url = draft.song?.previewUrl else { return }
+            await player.run(url: url, fallback: 30, autoplay: false)
+        }
+    }
+
+    private func songRow(_ song: SongLinks, saying: String? = nil) -> some View {
+        let on = draft.song?.cover == song.cover
+        return Button { choose(song) } label: {
+            HStack(spacing: 12) {
+                SongCover(art: song.cover, picture: song.art).frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 6))
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.photoEdge, lineWidth: 0.5) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(song.title).font(.name).foregroundStyle(on ? Color.ink : .text1)
+                    Text(song.artist).font(.label).foregroundStyle(on ? Color.ink : .text2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink) }
+            }
+            .padding(8).frame(minHeight: 64)
+            .background(on ? Color.pomegranateTint : .clear, in: .rect(cornerRadius: 12))
+            .contentShape(.rect(cornerRadius: 12))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([saying, song.title, song.artist].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("composer.song.\(song.cover)")
+        // Hearing the chosen song is its own button on the cover; the row still only chooses.
+        .overlay(alignment: .leading) {
+            if on, lookingUp && song.cover == AppleMusic.cover || song.previewUrl != nil && !player.failed {
+                previewButton(song).padding(.leading, 8)
+            }
+        }
+    }
+
+    /// Permission is asked here, in context, and only on this tap (HIG privacy).
+    private var askRow: some View {
+        Button {
+            Task {
+                music = await AppleMusic.request() ? .allowed : .refused
+                if music == .allowed { now = await AppleMusic.current() }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "music.note").font(.system(size: 18)).frame(width: 48)
+                Text("Use what's playing in Apple Music").font(.label).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.text2).padding(8).frame(minHeight: 48).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).accessibilityIdentifier("composer.music.ask")
+    }
+
+    /// Apple Music's song is looked up only once it is chosen, so nothing about it leaves the phone before that.
+    private func choose(_ song: SongLinks) {
+        draft.song = song
+        guard song.cover == AppleMusic.cover, song.previewUrl == nil, let id = now?.storeID else { return }
+        lookingUp = true
+        Task {
+            defer { lookingUp = false }
+            guard let found = await AppleMusic.lookUp(id, for: song) else { return }
+            if now?.storeID == id { now?.song = found }
+            draft.found(found, for: song)
+        }
+    }
+
+    /// The disc on the chosen cover, and while it plays the progress along the cover's lower edge (DESIGN.md Bottom Sheet).
+    private func previewButton(_ song: SongLinks) -> some View {
+        Button(action: player.toggle) {
+            ZStack {
+                SwiftUI.Circle().fill(.surface1).frame(width: 28, height: 28)
+                if player.ready {
+                    Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 12)).foregroundStyle(.text1)
+                } else {
+                    ProgressView().controlSize(.mini)
+                }
+            }
+            .frame(width: 48, height: 48)
+            .overlay(alignment: .bottomLeading) {
+                if player.playing { Rectangle().fill(.pomegranate).frame(width: 48 * player.played(whole: reduceMotion), height: 3) }
+            }
+            .clipShape(.rect(cornerRadius: 6))
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).disabled(!player.ready)
+        .accessibilityLabel(player.playing ? "Pause preview" : player.ready ? "Play preview of \(song.title)" : "Loading preview of \(song.title)")
+        .accessibilityIdentifier("composer.preview")
     }
 
     private var voiceBody: some View {
@@ -382,7 +544,7 @@ struct Composer: View {
     }
 }
 
-/// Swiping the sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
+/// Swiping a sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
 /// attempt for this sheet, so a pan watcher on the window, running alongside the system's, asks instead. Only a swipe that
 /// starts in the top of the sheet (its handle and header) counts, so scrolling the text never asks.
 private struct DismissGuard: UIViewControllerRepresentable {

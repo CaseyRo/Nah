@@ -29,7 +29,7 @@ struct PlusMenu: View {
     @Binding var isOpen: Bool
     let leftHand: Bool
     let me: Person
-    /// A posted moment, handed over once the sheet has left.
+    /// A posted moment, handed over once the composer has left.
     let onPost: (Moment) -> Void
     @State private var chosen: MomentKind?
     @State private var posting: Moment?
@@ -78,15 +78,25 @@ struct PlusMenu: View {
         .accessibilityAddTraits(isOpen ? .isModal : [])
         .accessibilityAction(.escape) { if isOpen { close() } }
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
-        .sheet(item: $chosen, onDismiss: {
-            if let m = posting { posting = nil; onPost(m) }
-        }) { kind in
-            Composer(kind: kind, me: me, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
-                .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when the sheet lands
-        }
+        .sheet(item: composer(fullScreen: false), onDismiss: handOver) { compose($0) }
+        .fullScreenCover(item: composer(fullScreen: true), onDismiss: handOver) { compose($0) }
         #if DEBUG
         .task { await demo() }
         #endif
+    }
+
+    /// Writing takes the full screen; the other kinds are sheets.
+    private func composer(fullScreen: Bool) -> Binding<MomentKind?> {
+        Binding { chosen.flatMap { ($0 == .text) == fullScreen ? $0 : nil } } set: { chosen = $0 }
+    }
+
+    private func compose(_ kind: MomentKind) -> some View {
+        Composer(kind: kind, me: me, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
+            .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when it lands
+    }
+
+    private func handOver() {
+        if let m = posting { posting = nil; onPost(m) }
     }
 
     private func open() {

@@ -159,7 +159,7 @@ struct MomentRow: View {
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
                 HStack(spacing: 12) {
-                    RecordSleeve(art: art, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
+                    RecordSleeve(art: art, picture: moment.picture, motion: motion).focusSource(focus, Focus(moment: moment), radius: 6)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.name).foregroundStyle(.text1)
                         Text(artist).font(.label).foregroundStyle(.text2)

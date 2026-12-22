@@ -26,6 +26,7 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Nah? fills in the place when you share a moment. You can change or remove it, and only its name is kept."
+        INFOPLIST_KEY_NSAppleMusicUsageDescription: "Nah? offers the song you are playing or played last when you share one. Nothing else in your library is kept."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Nah? records your voice moment."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Nah? writes down what you said, on this phone, so your circle can read it too."
   NahTests:
