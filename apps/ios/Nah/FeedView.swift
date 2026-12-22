@@ -6,12 +6,15 @@ nonisolated let feedSpace = "feed"
 struct Wordmark: View {
     @ScaledMetric(relativeTo: .title2) private var height = 20
 
+    /// Grows the drawing itself, not a scaled picture of it, so it stays sharp.
+    var zoom: CGFloat = 1
+
     var body: some View {
         ZStack {
             Image("wordmark-body").resizable().scaledToFit().foregroundStyle(.text1)
             Image("wordmark-dot").resizable().scaledToFit().foregroundStyle(.pomegranate).accessibilityHidden(true)
         }
-        .frame(height: height).accessibilityElement(children: .ignore).accessibilityLabel("Nah?").accessibilityAddTraits(.isImage)
+        .frame(height: height * zoom).accessibilityElement(children: .ignore).accessibilityLabel("Nah?").accessibilityAddTraits(.isImage)
     }
 }
 
@@ -158,8 +161,8 @@ struct FeedView: View {
             }
             .opacity(splash ? 0 : 1)
             .accessibilityHidden(splash)
-            Wordmark()
-                .scaleEffect(splash && !reduced ? Splash.scale : 1)
+            Wordmark().hidden()  // the header keeps the small one's size
+                .overlay { Wordmark(zoom: splash && !reduced ? Splash.scale : 1).frame(width: 400) }
                 .offset(y: splash && !reduced ? screenMid - wordMid : 0)
                 .opacity(splash && reduced ? 0 : 1)
         }

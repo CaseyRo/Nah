@@ -24,7 +24,7 @@ struct Splash: View {
     var body: some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).onTapGesture(perform: done)
-            if reduced { Wordmark().dynamicTypeSize(...DynamicTypeSize.xxxLarge).scaleEffect(Self.scale) }
+            if reduced { Wordmark(zoom: Self.scale).dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
             if offline || demoOffline {
                 Text("No connection. You can still read.").font(.marker).foregroundStyle(.text2)
                     .multilineTextAlignment(.center).padding(.horizontal, 32)
