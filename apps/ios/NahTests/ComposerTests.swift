@@ -141,7 +141,8 @@ struct ComposerTests {
         format.scale = 1
         let big = UIGraphicsImageRenderer(size: CGSize(width: 6000, height: 4000), format: format).image { _ in }
         // Stored sideways, as a portrait photo is.
-        let data = try #require(UIImage(cgImage: try #require(big.cgImage), scale: 1, orientation: .right).jpegData(compressionQuality: 0.8))
+        let turned = UIImage(cgImage: try #require(big.cgImage), scale: 1, orientation: .right)
+        let data = try #require(turned.jpegData(compressionQuality: 0.8))
         let copy = try #require(await UIImage.picked(data))
         let deep = await copy.cut(Crop(shape: .square, zoom: 4), from: data)
         #expect(deep.pixels == CGSize(width: 1000, height: 1000), "the original's pixels, not the 500 of the 3000px copy")
