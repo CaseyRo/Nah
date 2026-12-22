@@ -68,6 +68,7 @@ nonisolated enum Lane {
     static let clockWidth: CGFloat = 50
     /// The pull clock's date: wider than the dial, as no faces are beside it in the gap, and 4pt clear of the screen's edge.
     static let pullDateWidth: CGFloat = 52
+    static let pullDateScale: CGFloat = 0.6  // at xLarge, at 0.7 the month is cut off
     /// The content column starts 26pt right of the rail.
     static let content: CGFloat = rail + 26
 }

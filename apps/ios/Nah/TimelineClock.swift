@@ -167,7 +167,7 @@ struct PullClock: View {
                 ClockFace(time: ctx.date, turn: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) / 60, jump: jump)
                 Text(date)
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .lineLimit(1).minimumScaleFactor(Lane.pullDateScale)
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: date)
                     .frame(width: Lane.pullDateWidth)
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)  // chrome: larger, and the date is cut to "Tue..."
