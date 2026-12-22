@@ -31,6 +31,14 @@ struct FeedView: View {
     @State private var hold: CGFloat = 0
     /// From release until the load resolves; the refresh clock and the gap both hang on this and the pull, never on the scroll physics.
     @State private var holding = false
+    /// The running hold, so a scroll can end it early.
+    @State private var refreshing: Task<Void, Never>?
+    @State private var jumpStart: Date?
+    /// The one line a pull that brings nothing says, and its height, which the gap grows with.
+    @State private var line: String?
+    @State private var lineHeight: CGFloat = 0
+    /// When the last minute's pulls were.
+    @State private var pulls: [Date] = []
     /// Where the scrolling clock's dial sits in the scroll view, and whether it is on show (labels near it step aside).
     @State private var clockMid: CGFloat = 0
     @State private var clockShown = false
@@ -40,6 +48,7 @@ struct FeedView: View {
     @State private var posted: [Moment] = []
     /// Reduce Motion: the load resolved; the moment is inserted once the spinner has retracted (the pull is back at 0).
     @State private var arrivalPending = false
+    @State private var pendingLine: String?
     @State private var arrivedShown = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position = ScrollPosition()
@@ -48,6 +57,10 @@ struct FeedView: View {
     #else
     private let demoReduce = false
     #endif
+    private static let nothingNew = "Tomorrow isn't here yet."
+    private static let relax = "Hey, relax. There's nothing new here to find."
+    /// The held gap, tall enough for the line at any text size.
+    private var gap: CGFloat { hold > 0 && line != nil ? max(hold, lineHeight + 28) : hold }
     private var reduced: Bool { reduceMotion || demoReduce }
     private let pullAt: CGFloat = 72
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
@@ -70,9 +83,15 @@ struct FeedView: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if !reduced && pulling {
-                        PullClock().frame(width: Lane.clockWidth)
-                            .offset(y: min(refreshGap(hold: hold, pull: pull), pullAt) - 56)  // rides the top of the gap, 12pt above the first moment
+                        PullClock(jumpStart: jumpStart).frame(width: Lane.clockWidth)
+                            .offset(y: min(refreshGap(hold: hold, pull: pull), pullAt) - 66)  // rides the top of the gap, its date 4pt above the first moment
                             .opacity(fading ? 0 : holding ? 1 : min(pull / pullAt, 1))
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if !reduced, let line {
+                        refreshLine(line).frame(minHeight: 44).offset(y: 8)  // beside the dial
+                            .opacity(fading ? 0 : 1).transition(.opacity)
                     }
                 }
                 .clipped()
@@ -124,9 +143,12 @@ struct FeedView: View {
     }
 
     private var feed: some View {
-        let held = hold
+        let held = gap
         return ScrollView {
             VStack(spacing: 0) {
+                if reduced, let line {
+                    refreshLine(line).padding(.top, 12).transition(.opacity)
+                }
                 ForEach(posted) {
                     row($0, arriving: true).transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
                 }
@@ -159,17 +181,22 @@ struct FeedView: View {
         }, action: { middleY = $1 })
         .onScrollGeometryChange(for: CGFloat.self, of: { ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2 }, action: { clockMid = $1 })
         .onScrollGeometryChange(for: CGFloat.self, of: { max(0, -($0.contentOffset.y + $0.contentInsets.top)) }, action: { pull = $1 })
+        // Scrolled up while the gap is held: the person has moved on, so the hold ends at once.
+        .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 8 }, action: { _, up in
+            if up, scrolling, holding { endHold() }
+        })
         #if DEBUG
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { debugOffset = $1; debugFlag(4, $1 < -72) })
         #endif
         .onScrollPhaseChange { old, phase in
             scrolling = phase.isScrolling
             if phase.isScrolling { reacting.open = nil }
-            if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !holding { Task { await refresh() } }
+            if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !holding { refreshing = Task { await refresh() } }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: pull >= pullAt) { _, past in past && !reduced }
         .refreshable(if: reduced) { await refreshReduced() }
         .onChange(of: pull) { _, now in
+            if reduced, now == 0, let text = pendingLine { pendingLine = nil; refreshing = Task { await showReduced(text) } }
             // The spinner is gone: the rows below take their final place in one frame, and only the new row fades in.
             guard arrivalPending, now == 0 else { return }
             arrivalPending = false
@@ -209,28 +236,79 @@ struct FeedView: View {
         else { withAnimation(.settle) { posted.insert(m, at: 0) } }
     }
 
-    private func refreshReduced() async {
-        // SwiftUI cancels a refresh task whenever the view updates, and a cancelled sleep returns at once.
-        await Task { try? await Task.sleep(for: .milliseconds(1200)) }.value
-        if arrived == nil { arrivalPending = true }
+    private func refreshLine(_ text: String) -> some View {
+        Text(text).font(.marker).foregroundStyle(.text2)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { h in withAnimation(.settle) { lineHeight = h } })
+            .padding(.leading, Lane.content).padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("refresh.line")
     }
 
-    /// Released past the line: pin the gap at 72pt for a mocked load of 1.2s. The first pull of a launch brings one moment; later ones find nothing.
-    /// Either way the clock starts its 250ms fade the instant the load resolves; with nothing new the gap closes in those same 250ms.
+    private func say(_ text: String) {
+        withAnimation(.easeOut(duration: 0.25)) { line = text }
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    /// Counts this pull and says whether it is one too many.
+    private func countPull() -> Bool {
+        let now = Date.now
+        pulls = pulls.filter { now.timeIntervalSince($0) <= 60 } + [now]
+        return refreshIsNagging(pulls: pulls, now: now)
+    }
+
+    private func refreshReduced() async {
+        let nag = countPull()
+        refreshing?.cancel()
+        withAnimation(.easeOut(duration: 0.25)) { line = nil }
+        // SwiftUI cancels a refresh task whenever the view updates, and a cancelled sleep returns at once.
+        await Task { try? await Task.sleep(for: .milliseconds(1200)) }.value
+        // Both wait for the spinner to have retracted.
+        if !nag && arrived == nil { arrivalPending = true } else { pendingLine = nag ? Self.relax : Self.nothingNew }
+    }
+
+    private func showReduced(_ text: String) async {
+        say(text)
+        try? await Task.sleep(for: .seconds(text == Self.relax ? 2.2 : 1.6))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.25)) { line = nil }
+    }
+
+    /// Released past the line: the gap is pinned at 72pt and the clock's hands race a day ahead. The first pull of a launch comes back with one moment;
+    /// later ones find nothing and say so. The third within a minute does not jump at all.
     private func refresh() async {
-        (hold, holding) = (pullAt, true)
+        let nag = countPull()
+        (hold, holding, line, fading) = (pullAt, true, nil, false)
+        jumpStart = nag ? nil : .now
         debugFlag(0, true)
-        try? await Task.sleep(for: .milliseconds(1200))
+        if !nag {
+            try? await Task.sleep(for: .seconds(PullClock.jumpTime))
+            guard !Task.isCancelled else { return }
+        }
         debugFlag(1, true)
-        withAnimation(.easeOut(duration: 0.25)) { fading = true }
-        if arrived == nil {
+        if !nag && arrived == nil {
             debugFlag(2, true)
+            jumpStart = nil
+            withAnimation(.easeOut(duration: 0.25)) { fading = true }
             withAnimation(.settle) { arrived = circle.arriving; hold = 0 }
         } else {
-            withAnimation(.easeOut(duration: 0.25)) { hold = 0 }
+            say(nag ? Self.relax : Self.nothingNew)
+            try? await Task.sleep(for: .seconds(nag ? 2.2 : 1.6))
+            guard !Task.isCancelled else { return }
+            jumpStart = nil  // the date comes back to today, then gap, clock and line leave together
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { fading = true; hold = 0 }
         }
         try? await Task.sleep(for: .milliseconds(300))
-        (holding, fading) = (false, false)
+        guard !Task.isCancelled else { return }
+        (holding, fading, line) = (false, false, nil)
+        debugFlag(0, false); debugFlag(1, false)
+    }
+
+    private func endHold() {
+        refreshing?.cancel()
+        jumpStart = nil
+        withAnimation(.settle) { (hold, holding, line, fading) = (0, false, nil, false) }
         debugFlag(0, false); debugFlag(1, false)
     }
 }

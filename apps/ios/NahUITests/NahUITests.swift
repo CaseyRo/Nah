@@ -64,17 +64,60 @@ final class NahUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
-        func pull() {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)  // far enough for the system spinner's threshold too
-        }
         XCTAssertFalse(kettle.exists)
-        pull()
+        pull(app)
         XCTAssertTrue(kettle.waitForExistence(timeout: 6))
         Thread.sleep(forTimeInterval: 1.5)
-        pull()
+        pull(app)
         Thread.sleep(forTimeInterval: 3)
         XCTAssertEqual(app.staticTexts.matching(identifier: "Kettle's on. Anyone still up?").count, 1)
+    }
+
+    @MainActor
+    func testPullsSayTomorrowThenRelax() { pullsSayTomorrowThenRelax([]) }
+
+    @MainActor
+    func testPullsSayTomorrowThenRelaxUnderReduceMotion() { pullsSayTomorrowThenRelax(["-reduceMotionDemo", "YES"]) }
+
+    @MainActor
+    private func pullsSayTomorrowThenRelax(_ args: [String]) {
+        let app = XCUIApplication()
+        app.launchArguments = args
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        let line = app.staticTexts["refresh.line"]
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Kettle's on. Anyone still up?"].waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        pull(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertEqual(line.label, "Tomorrow isn't here yet.")
+        XCTAssertTrue(line.waitForNonExistence(timeout: 5))
+        pull(app)
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertEqual(line.label, "Hey, relax. There's nothing new here to find.")
+    }
+
+    /// Scrolling up ends the hold: the line does not stay its 1.6s.
+    @MainActor
+    func testScrollingEndsTheHold() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Kettle's on. Anyone still up?"].waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        pull(app)
+        let line = app.staticTexts["refresh.line"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertFalse(line.exists)
+    }
+
+    @MainActor
+    private func pull(_ app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)  // far enough for the system spinner's threshold too
     }
 
     /// Maya's moment is the first on the feed: open the row, choose, change, take back, and fold by tapping elsewhere.
