@@ -74,7 +74,7 @@ Casey, 2026-12-21 (CDI-2447): the + opens a real composer for each type, mocked:
 - [x] 11.2 Text, photo and music: a text with an optional title (100) and up to 10,000 characters, a photo from the library, a song picked from the fetched songs, each with its optional short line (140) where the spec offers one, no counters anywhere; verify a UI test that posts each and the moment at the top of the feed
 - [x] 11.3 Voice: record up to sixty seconds with a waveform and the time, the transcript made on the phone while recording and shown before posting, post or discard; verify a recording on the simulator and that a posted voice moment plays and reads in focus
 - [x] 11.4 Posting: the sheet leaves, the new moment lands at the top of the feed with the arrival motion, and Reduce Motion crossfades it; verify a recording and the motion review. Reviewed 2026-12-21 in two rounds with the focus fixes of group 12 (COS-829): the reaction row in focus ran off screen, text focus zoomed from its "Read on" label and a posted face started late; all three fixed. Two can wait, both system zoom: on leaving a long text about 200ms of the row's text column shows over the shrinking focus text at another size, and about 70ms of doubled title in the music zoom
-- [ ] 11.5 A new TestFlight build; verify the build number and that Casey posted each type on his phone
+- [x] 11.5 A new TestFlight build; verify the build number and that Casey posted each type on his phone
 
 ## 12. Focus fixes from TestFlight
 
@@ -95,7 +95,7 @@ Casey, 2026-12-22 (COS-829), from TestFlight build 202612211958: "'place' should
 
 Casey, 2026-12-22, from his [App Prototype Feedback](https://supercut.ai/share/4JP4rSynursm6cBECKaT7I) video on TestFlight. Each finding is its own issue under CDI-2444, built and checked in its own workflow, and follows Apple's Human Interface Guidelines. Skin tones for the reactions wait in the backlog (CDI-2460); commenting on a photo belongs to CDI-1888.
 
-- [ ] 14.1 The voice composer no longer crashes on the phone (CDI-2448); verify a test of the real permission path and a recording on Casey's phone
+- [x] 14.1 The voice composer no longer crashes on the phone (CDI-2448); verify a test of the real permission path and a recording on Casey's phone
 - [x] 14.2 Feed photos are square on the right (CDI-2449); verify screenshots at rest and after focus
 - [x] 14.3 The + menu's labels climb in even steps, it opens 20% slower and at up to 120Hz (CDI-2450); verify a recording and the built Info.plist
 - [x] 14.4 Pull to refresh plays a jump in time, and a third pull within a minute says to relax (CDI-2451); verify a unit test of the rule and recordings
@@ -110,9 +110,19 @@ Casey, 2026-12-22, from his [App Prototype Feedback](https://supercut.ai/share/4
 - [x] 14.13 The merged app checked as a whole, three independent views (a person; every phone, text size and VoiceOver; the code and Apple's guidelines), their 21 findings fixed and checked again; verify the full unit and UI suites on the merged branch
 - [x] 14.14 A new TestFlight build with all of it; verify the build number (0.1.0, build 202612221839, uploaded 2026-12-22)
 
+## 15. The people
+
+Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's page), and the `person-page` and `your-circle` specs of CDI-1884 and CDI-1883.
+
+- [ ] 15.1 A person's page: opened from a name or face on the feed and from your avatar in the header, with the head, their first moment quoted, their moments in the feed's two lanes and "Show earlier moments"; verify UI tests for opening, going back, earlier moments and your own page, and stills in light, dark and the largest text size
+- [ ] 15.2 Your circle drawn on a board and chosen by Casey; verify the choice stands in `DESIGN.md` with its date
+- [ ] 15.3 Your circle: opened from the faces in the header, everyone by name, no count and no ranking, each opening their page; verify a UI test and an accessibility dump
+- [ ] 15.4 Ending a connection from a person's page, confirmed once and told to nobody; verify a UI test that the person leaves the feed and the circle
+- [ ] 15.5 The slice checked as a whole and the full suites run; verify Casey has it on his phone
+
 ## Later slices
 
-These join this file as task groups when their turn comes: your circle, a person's page, the first run.
+This joins the file as a task group when its turn comes: the first run, which also brings the screens behind "Edit" on your own page.
 
 ## Workflow follow-up
 
