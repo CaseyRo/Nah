@@ -167,7 +167,7 @@ struct PullClock: View {
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: date)
-                    .frame(width: Lane.clockWidth)  // on the text itself, or the wider "Wed 23 Dec" is cut instead of scaled
+                    .frame(width: 60)  // wider than the dial: no faces are beside it in the gap, and "Wed 23 Dec" was cut at 50
             }
         }
         .accessibilityHidden(true)
