@@ -11,6 +11,7 @@ private struct Pic: View {
     var body: some View {
         Color.surface3.overlay {
             Color.clear.overlay { (picture.map { Image(uiImage: $0) } ?? Image(name)).resizable().scaledToFill().scaleEffect(drift ? 1.12 : 1) }
+                .allowsHitTesting(false).accessibilityHidden(true)  // a tall picture runs past its frame: what is clipped away must not take taps or VoiceOver
                 .visualEffect { c, p in
                     guard drift, let seen = p.bounds(of: .scrollView) else { return c.offset(y: 0) }
                     let u = min(max((seen.maxY - p.size.height / 2) / seen.height, 0), 1)  // 0 at the bottom of the feed, 1 at the top
@@ -32,8 +33,7 @@ struct MomentPhoto: View {
             // 2pt wider than the photo, then clipped with it: no hairline on the bleeding right edge, at rest or pressed.
             .overlay { shape.strokeBorder(Color.photoEdge, lineWidth: 0.5).padding(.trailing, -2) }
             .clipShape(shape)
-            .contentShape(shape)  // a tall picture is drawn past its frame: what is clipped away must not take taps meant for the name or the line
-            .contentShape(.accessibility, shape)
+            .contentShape([.interaction, .accessibility], .rect)  // a tall picture is drawn past its frame; only what shows counts
     }
 }
 

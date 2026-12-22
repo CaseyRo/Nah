@@ -116,7 +116,9 @@ struct TimelineClockLayer: View {
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .contentTransition(.opacity).animation(.easeInOut(duration: 0.15), value: clockDate(reading.day))
-                    .frame(width: Lane.clockWidth).position(x: Lane.clockX, y: mid + 22 + 4 + 8).accessibilityHidden(true)
+                    .frame(width: Lane.clockWidth)
+                    .accessibilityHidden(true)  // before the position, which would stretch it over the whole feed
+                    .position(x: Lane.clockX, y: mid + 22 + 4 + 8)
             }
         }
         .opacity(shown ? 1 : 0)
