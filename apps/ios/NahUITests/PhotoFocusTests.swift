@@ -184,6 +184,40 @@ final class PhotoFocusTests: XCTestCase {
     @MainActor
     func testATurnedPhotoIsStillThereAfterLeavingUnderReduceMotion() { staysAfterLeaving(["-reduceMotionDemo", "YES"]) }
 
+    /// Turned with the button, so the phone itself is upright: the system turns the interface back after Notification Centre.
+    @MainActor
+    func testATurnedPhotoIsStillThereAfterNotificationCentre() {
+        let app = launch()
+        let photo = open(app, "photo.3")
+        app.buttons["focus.turn"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(isLandscape(app))
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.9)))
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("notification-centre")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
+        Thread.sleep(forTimeInterval: 3)
+        shot("back-from-notification-centre")
+        XCTAssertTrue(photo.exists)
+    }
+
+    /// The phone tips sideways again while the photo is still closing: the feed must not turn with it.
+    @MainActor
+    func testAWobbleWhileClosingNeverTurnsTheFeed() {
+        let app = launch()
+        let photo = open(app, "photo.3")
+        turn(app, .landscapeLeft)
+        XCTAssertTrue(isLandscape(app))
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 0.1)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(isLandscape(app))
+        XCTAssertTrue(photo.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(isLandscape(app))
+    }
+
     @MainActor
     func testADragDownWhileTurnedClosesToAPortraitFeed() {
         let app = launch()

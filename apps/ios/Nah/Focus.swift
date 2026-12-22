@@ -156,7 +156,7 @@ struct FocusView: View {
             .background(Color.surface2.ignoresSafeArea())
             .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { reacting.open = nil; landscape = $0 }
             // Closed only once the turn has finished: any sooner and the feed shows still laid out sideways.
-            .background(TurnedBack(starts: { closing = true }, ended: close).ignoresSafeArea())
+            .background(TurnedBack(starts: { closing = true; Orientation.allow(.portrait) }, ended: close).ignoresSafeArea())
             .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row, as on the feed
                 if reacting.open != nil, reacting.outside($0.location) { reacting.open = nil }
             })

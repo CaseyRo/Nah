@@ -16,7 +16,8 @@ enum Orientation {
 }
 
 /// Reports the interface going from landscape back to portrait, as it starts and once it has finished animating.
-/// Not while the app is being left or come back to: that turn is the system's, and what was open stays open.
+/// Only a turn someone made: the phone was held sideways, or the app asked for portrait. A photo turned with its button goes
+/// upright by itself after Notification Centre or Home; that turn is the system's, and what was open stays open.
 struct TurnedBack: UIViewControllerRepresentable {
     let starts: () -> Void, ended: () -> Void
 
@@ -25,11 +26,21 @@ struct TurnedBack: UIViewControllerRepresentable {
 
     final class Controller: UIViewController {
         var starts = {}, ended = {}
+        private var held = false
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            NotificationCenter.default.addObserver(self, selector: #selector(turned), name: UIDevice.orientationDidChangeNotification, object: nil)
+            turned()
+        }
+
+        @objc private func turned() { if UIDevice.current.orientation.isLandscape { held = true } }
 
         override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
             super.viewWillTransition(to: size, with: coordinator)
             guard view.window?.windowScene?.activationState == .foregroundActive,
-                  view.bounds.width > view.bounds.height, size.width < size.height else { return }
+                  view.bounds.width > view.bounds.height, size.width < size.height,
+                  held || Orientation.mask == .portrait else { return }
             starts()
             coordinator.animate(alongsideTransition: nil) { _ in self.ended() }
         }
