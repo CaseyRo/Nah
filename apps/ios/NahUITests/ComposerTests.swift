@@ -123,20 +123,20 @@ final class ComposerTests: XCTestCase {
 
     @MainActor
     func testThePlaceIsFilledInAndPostedAndClosingAsksNothing() {
-        let app = launch(place: "Prenzlauer Berg")
+        let app = launch(place: "Kollwitzkiez")
         openComposer(app, "text")
         let place = app.textFields["composer.place"]
-        expectation(for: NSPredicate(format: "value == 'Prenzlauer Berg'"), evaluatedWith: place)
+        expectation(for: NSPredicate(format: "value == 'Kollwitzkiez'"), evaluatedWith: place)
         waitForExpectations(timeout: 3)
         app.buttons["composer.close"].tap()  // a filled-in place alone is not something entered
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "Prenzlauer Berg").count, 0)
+        XCTAssertFalse(app.staticTexts["Kollwitzkiez"].exists)  // nothing was posted
 
         openComposer(app, "text")
         app.textViews["composer.text"].tap()
         app.textViews["composer.text"].typeText("Snow")
         app.buttons["composer.post"].tap()
-        assertOnTop(app.staticTexts["Prenzlauer Berg"].firstMatch, in: app)
+        assertOnTop(app.staticTexts["Kollwitzkiez"], in: app)
     }
 
     @MainActor
