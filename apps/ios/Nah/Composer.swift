@@ -334,9 +334,9 @@ struct Composer: View {
         Button { field = nil; cropping = true } label: {
             Image(systemName: "crop").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
                 .frame(width: 36, height: 36).background(.surface1, in: .circle)
-                .frame(width: 44, height: 44).contentShape(.circle)
+                .frame(width: 48, height: 48).contentShape(.circle)  // a part-height sheet is drawn a little small: 48 stays over 44
         }
-        .buttonStyle(PressStyle()).padding(4)
+        .buttonStyle(PressStyle()).padding(2)
         .accessibilityLabel("Crop photo").accessibilityIdentifier("composer.photo.crop")
         .fullScreenCover(isPresented: $cropping) {
             if let photo = draft.photo {
