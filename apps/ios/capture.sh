@@ -21,7 +21,7 @@ case $1 in
     sleep 2
     rc=0
     TEST_RUNNER_NAH_CAPTURE=1 xcodebuild test-without-building -project Nah.xcodeproj -scheme Nah -destination "id=$udid" -derivedDataPath build \
-      -only-testing:NahUITests/MotionCapture/"$2" > build/capture.log 2>&1 || rc=$?
+      -collect-test-diagnostics never -only-testing:NahUITests/MotionCapture/"$2" > build/capture.log 2>&1 || rc=$?
     kill -INT $rec; wait $rec 2>/dev/null || true
     grep -E "error:|TEST (SUCCEEDED|FAILED)|Executed" build/capture.log | tail -3
     exit $rc ;;
