@@ -14,7 +14,7 @@ final class PhotoFocusTests: XCTestCase {
     @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-demoPlace", ""] + extra
+        app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""] + extra
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         return app
@@ -244,6 +244,7 @@ final class PhotoFocusTests: XCTestCase {
         let mine = app.buttons["Photo by You"]
         XCTAssertTrue(mine.waitForExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(mine.frame.height, mine.frame.width * 206 / 310, accuracy: 4, "only what shows takes taps")
         mine.tap()
         let photo = app.descendants(matching: .any)["focus.photo"].firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 3))

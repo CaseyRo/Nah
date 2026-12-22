@@ -61,9 +61,7 @@ final class NahUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)  // the labels have faded in
         // 52pt left of the disc's middle is on the word.
         app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
-        let title = app.staticTexts["composer.kind"]
-        XCTAssertTrue(title.waitForExistence(timeout: 3))
-        XCTAssertEqual(title.label, "Text")
+        XCTAssertTrue(app.textViews["composer.text"].waitForExistence(timeout: 3))
     }
 
     /// A tap where an item will be, while it is still on its way there, opens it.

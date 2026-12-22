@@ -32,6 +32,8 @@ struct MomentPhoto: View {
             // 2pt wider than the photo, then clipped with it: no hairline on the bleeding right edge, at rest or pressed.
             .overlay { shape.strokeBorder(Color.photoEdge, lineWidth: 0.5).padding(.trailing, -2) }
             .clipShape(shape)
+            .contentShape(shape)  // a tall picture is drawn past its frame: what is clipped away must not take taps meant for the name or the line
+            .contentShape(.accessibility, shape)
     }
 }
 
