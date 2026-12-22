@@ -271,6 +271,58 @@ final class ComposerTests: XCTestCase {
     }
 
     @MainActor
+    func testCropCancelKeepsDoneAppliesAndReopeningHasTheLastCrop() {
+        let app = launch(["-demoPhoto", "YES"])
+        openComposer(app, "photo")
+        let crop = app.buttons["composer.photo.crop"], pick = app.buttons["composer.photo.pick"]
+        XCTAssertTrue(crop.waitForExistence(timeout: 3))
+        XCTAssertEqual(crop.label, "Crop photo")
+        XCTAssertGreaterThanOrEqual(crop.frame.width, 44)
+        Thread.sleep(forTimeInterval: 1)
+        let whole = pick.frame
+        let square = app.buttons["crop.shape.Square"], original = app.buttons["crop.shape.Original"]
+
+        crop.tap()
+        XCTAssertTrue(original.waitForExistence(timeout: 3))
+        XCTAssertTrue(original.isSelected)
+        square.tap()
+        XCTAssertTrue(square.isSelected)
+        app.buttons["crop.cancel"].tap()
+        XCTAssertTrue(square.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["composer.discard"].exists)
+        XCTAssertEqual(pick.frame.width / pick.frame.height, whole.width / whole.height, accuracy: 0.05)
+
+        crop.tap()
+        XCTAssertTrue(square.waitForExistence(timeout: 3))
+        square.tap()
+        let photo = element(app, "crop.photo")
+        XCTAssertEqual(photo.value as? String, "Zoom 100 percent")
+        photo.pinch(withScale: 2, velocity: 1)
+        XCTAssertNotEqual(photo.value as? String, "Zoom 100 percent")
+        photo.doubleTap()
+        XCTAssertEqual(photo.value as? String, "Zoom 100 percent")
+        photo.pinch(withScale: 2, velocity: 1)
+        let zoomed = photo.value as? String
+        // A long pull down is the cropper's own drag: it neither closes it nor asks to discard behind it.
+        let from = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 300)))
+        app.buttons["crop.done"].tap()
+        XCTAssertTrue(square.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["composer.discard"].exists)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(pick.frame.width / pick.frame.height, 1, accuracy: 0.05, "the composer shows the square")
+
+        crop.tap()
+        XCTAssertTrue(square.waitForExistence(timeout: 3))
+        XCTAssertTrue(square.isSelected)
+        XCTAssertEqual(photo.value as? String, zoomed)
+        app.buttons["crop.done"].tap()
+        XCTAssertTrue(square.waitForNonExistence(timeout: 3))
+        app.buttons["composer.post"].tap()
+        assertOnTop(app.buttons["Photo by You"], in: app)
+    }
+
+    @MainActor
     func testPostPhotoUnderReduceMotion() {
         let app = launch(["-demoPhoto", "YES", "-reduceMotionDemo", "YES"])
         openComposer(app, "photo")

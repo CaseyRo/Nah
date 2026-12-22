@@ -37,7 +37,10 @@ struct Draft {
     }
     /// The person typed, changed or cleared the place, so the phone's location no longer fills it.
     private(set) var placeIsTheirs = false
-    var photo: UIImage?
+    /// The picked original; cropping never changes it.
+    var photo: UIImage? { didSet { (crop, cropped) = (nil, nil) } }
+    private(set) var crop: Crop?
+    private(set) var cropped: UIImage?
     var song: SongLinks?
     var take: Take?
 
@@ -49,6 +52,11 @@ struct Draft {
         case .music: song != nil
         case .voice: take != nil
         }
+    }
+
+    mutating func apply(_ new: Crop) {
+        guard let photo else { return }
+        (crop, cropped) = (new, photo.cropped(to: new.rect(in: photo.pixels)))
     }
 
     /// A late look-up may only replace the song it was asked for.
@@ -71,7 +79,7 @@ struct Draft {
         let place = place.trimmed.nilIfEmpty, line = line.trimmed.nilIfEmpty
         switch kind {
         case .text: return Moment(id: id, by: by, at: at, body: .text(title: title.trimmed.nilIfEmpty, text.trimmed), place: place)
-        case .photo: return Moment(id: id, by: by, at: at, body: .photo(image: "posted", line: line), place: place, picture: photo)
+        case .photo: return Moment(id: id, by: by, at: at, body: .photo(image: "posted", line: line), place: place, picture: cropped ?? photo)
         case .music: return song.map { Moment(id: id, by: by, at: at, body: .music(title: $0.title, artist: $0.artist, art: $0.cover), place: place, picture: $0.art, line: line, song: $0) }
         case .voice: return take.map { Moment(id: id, by: by, at: at, body: .voice(seconds: $0.seconds, line: line), place: place, audioURL: $0.url, transcript: $0.transcript) }
         }
@@ -88,6 +96,7 @@ struct Composer: View {
     @State private var draft: Draft
     @State private var asking = false
     @State private var picked: PhotosPickerItem?
+    @State private var cropping = false
     @State private var songs = SongLinks.all()
     @State private var music = AppleMusic.access
     @State private var now: NowSong?
@@ -133,7 +142,7 @@ struct Composer: View {
             footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { foot = max(foot, $0) })
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }, action: { if inset == 0 { inset = $0 } })  // the home indicator, not the keyboard
-        .background(DismissGuard(armed: !untouched && !asking) { close() })
+        .background(DismissGuard(armed: !untouched && !asking && !cropping) { close() })
         .interactiveDismissDisabled(!untouched)
         .accessibilityAction(.escape) { close() }
         .presentationDetents([detent])
@@ -165,7 +174,7 @@ struct Composer: View {
         .onChange(of: picked) { _, item in
             Task {
                 guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
-                draft.photo = await image.byPreparingThumbnail(ofSize: CGSize(width: 1600, height: 1600)) ?? image
+                draft.photo = await image.byPreparingForDisplay() ?? image  // full resolution, so a crop keeps its pixels
             }
         }
     }
@@ -294,10 +303,11 @@ struct Composer: View {
     private var photoBody: some View {
         VStack(alignment: .leading, spacing: 16) {
             PhotosPicker(selection: $picked, matching: .images) {
+                // The feed's frame; a cropped photo is shown whole, in its own shape.
                 Color.surface3
-                    .aspectRatio(310.0 / 206.0, contentMode: .fit)
+                    .aspectRatio(draft.cropped.map { $0.size.width / $0.size.height } ?? 310.0 / 206.0, contentMode: .fit)
                     .overlay {
-                        if let photo = draft.photo {
+                        if let photo = draft.cropped ?? draft.photo {
                             Image(uiImage: photo).resizable().scaledToFill()
                         } else {
                             VStack(spacing: 8) {
@@ -312,9 +322,27 @@ struct Composer: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(draft.photo == nil ? "Choose a photo" : "Change photo").accessibilityIdentifier("composer.photo.pick")
+            .overlay(alignment: .bottomTrailing) { if draft.photo != nil { cropButton } }
+            .frame(maxHeight: draft.cropped == nil ? nil : 320)
+            .frame(maxWidth: .infinity)
             lineField
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8)
+    }
+
+    private var cropButton: some View {
+        Button { field = nil; cropping = true } label: {
+            Image(systemName: "crop").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
+                .frame(width: 36, height: 36).background(.surface1, in: .circle)
+                .frame(width: 44, height: 44).contentShape(.circle)
+        }
+        .buttonStyle(PressStyle()).padding(4)
+        .accessibilityLabel("Crop photo").accessibilityIdentifier("composer.photo.crop")
+        .fullScreenCover(isPresented: $cropping) {
+            if let photo = draft.photo {
+                Cropper(photo: photo, crop: draft.crop ?? Crop(), onDone: { draft.apply($0); cropping = false }, onCancel: { cropping = false })
+            }
+        }
     }
 
     private var musicBody: some View {

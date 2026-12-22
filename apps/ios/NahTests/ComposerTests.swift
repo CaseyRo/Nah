@@ -197,6 +197,64 @@ struct ComposerTests {
         #expect(d.song?.previewUrl != nil)
     }
 
+    private let wide = CGSize(width: 4000, height: 3000)
+
+    @Test func theWholePhotoInEachShape() {
+        #expect(Crop().rect(in: wide) == CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        #expect(Crop(shape: .square).rect(in: wide) == CGRect(x: 500, y: 0, width: 3000, height: 3000))
+        #expect(Crop(shape: .threeTwo).rect(in: wide) == CGRect(x: 0, y: 167, width: 4000, height: 2667))
+        #expect(Crop(shape: .threeTwo).rect(in: CGSize(width: 3000, height: 4000)) == CGRect(x: 0, y: 1000, width: 3000, height: 2000))
+    }
+
+    @Test func theCropNeverLeavesThePhotoAtTheExtremes() {
+        let corner = Crop(shape: .square, zoom: 99, center: CGPoint(x: 9, y: -9))
+        #expect(corner.rect(in: wide) == CGRect(x: 3400, y: 0, width: 600, height: 600))
+        #expect(Crop(zoom: 0.1, center: .zero).rect(in: wide) == CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        #expect(Crop(shape: .square, zoom: 5).rect(in: CGSize(width: 1, height: 1)).width <= 1)
+    }
+
+    @Test func aDragAndAPinchInViewPointsMoveThePixelRect() {
+        var c = Crop(zoom: 2)
+        c.drag(CGSize(width: 40, height: -20), frame: 400, image: wide)  // 2000 pixels in 400 points
+        #expect(c.rect(in: wide) == CGRect(x: 800, y: 850, width: 2000, height: 1500))
+
+        var p = Crop()
+        p.pinch(2, at: CGPoint(x: -200, y: -150), frame: 400, image: wide)  // about the top left corner, which stays
+        #expect(p.rect(in: wide) == CGRect(x: 0, y: 0, width: 2000, height: 1500))
+
+        var edge = Crop()
+        edge.drag(CGSize(width: 90, height: 0), frame: 400, image: wide)
+        edge.drag(CGSize(width: 90, height: 0), frame: 400, image: wide)
+        #expect(edge.center.x < 0.5 - 900.0 / 4000 && edge.center.x > 0.5 - 1800.0 / 4000, "past the edge it resists")
+        #expect(edge.clamped(in: wide) == Crop())
+    }
+
+    /// Portrait photos carry their rotation in EXIF: the pixels are stored sideways.
+    @Test func aPortraitPhotoIsCroppedUprightAtFullResolution() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        // Stored 400 x 200, left half red; turned right for display it is 200 x 400 with red on top.
+        let stored = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 200), format: format).image {
+            UIColor.blue.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 400, height: 200))
+            UIColor.red.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+        }
+        let photo = UIImage(cgImage: try #require(stored.cgImage), scale: 1, orientation: .right)
+        var d = Draft(kind: .photo)
+        d.photo = photo
+        d.apply(Crop(shape: .square, center: .zero))  // the top square
+        let posted = try #require(d.moment(id: 1, by: Person(id: 0, name: "You"), at: .now)?.picture)
+        #expect(posted.size == CGSize(width: 200, height: 200) && posted.imageOrientation == .up)
+        let cg = try #require(posted.cgImage)
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let context = try #require(CGContext(data: &rgba, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))  // the whole crop averaged: all red
+        #expect(rgba[0] > 200 && rgba[2] < 60)
+        #expect(d.photo === photo, "the original is kept")
+        d.photo = photo
+        #expect(d.crop == nil && d.cropped == nil, "a new photo starts uncropped")
+    }
+
     @Test func aPlaceHasNoLineBreaks() {
         #expect(placeEdit("Kreuz\nberg", from: "Kreuzberg") == ("Kreuzberg", true))  // Return, wherever the caret stood
         #expect(placeEdit("Kreuzberg\n", from: "Kreuzbreg") == ("Kreuzberg", true))  // Return, autocorrect in the same edit
