@@ -182,7 +182,7 @@ nonisolated final class TakeWriter: @unchecked Sendable {
         if voiceCapReached(t) { Task { await stop() } }
     }
 
-    private static func speechAllowed() async -> Bool {
+    static func speechAllowed() async -> Bool {
         await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) } }
     }
 

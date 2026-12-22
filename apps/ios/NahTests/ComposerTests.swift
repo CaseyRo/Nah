@@ -1,3 +1,4 @@
+import Speech
 import Testing
 import UIKit
 @testable import Nah
@@ -61,6 +62,11 @@ struct ComposerTests {
         d.take = take(nil)
         #expect(try #require(d.moment(id: 5, by: Person(id: 0, name: "You"), at: .now)).transcript == nil)  // no on-device recognition: posts quietly
     }
+
+    /// TCC answers on a background queue; a main-actor callback there kills the app (TestFlight 202612221009). Only when already
+    /// answered on this simulator: the alert would wait for a tap.
+    @Test(.enabled(if: SFSpeechRecognizer.authorizationStatus() != .notDetermined))
+    func askingForSpeechSurvivesTheBackgroundAnswer() async { _ = await VoiceRecorder.speechAllowed() }
 
     @Test func theTranscriptIsSealedAsTheFinalWordsAndNeverTheTail() {
         var h = Heard()
