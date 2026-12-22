@@ -406,6 +406,10 @@ Every moment is name, body, foot inside the content column. The four types diffe
 
 This is the single most distinctive Nah component. It is not optional.
 
+### Opening screen
+
+*(2026-12-22.)* The system launch screen is the bare Surface 2 ground, light and dark, no logo. On a fresh start of the app, never on a return from the background, the header's wordmark stands alone in the middle of that ground at 2.2 times its header size for 1.5s, then glides and shrinks into its place on the settle spring while the feed fades in around it. A tap anywhere goes straight there. With no connection, one Marker line under the wordmark, "No connection. You can still read."; it blocks nothing and adds no time. Under Reduce Motion a 500ms crossfade, no glide.
+
 ### No Tab Bar
 
 There is no tab bar. The feed is the whole screen, and your circle and you open from its header. The timeline clock and the radial FAB are the only chrome over the feed, and nothing carries a badge.

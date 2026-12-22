@@ -5,7 +5,7 @@ final class MotionCapture: XCTestCase {
     private func launch(_ extra: [String] = []) throws -> XCUIApplication {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NAH_CAPTURE"] != nil)
         let app = XCUIApplication()
-        app.launchArguments = ["-debugStrip", "YES", "-demoPlace", ""] + extra
+        app.launchArguments = ["-noSplash", "YES", "-debugStrip", "YES", "-demoPlace", ""] + extra
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)

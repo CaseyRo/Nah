@@ -4,7 +4,7 @@ import XCTest
 final class FocusTests: XCTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-noLinks", "YES", "-musicService", ""] + extra
+        app.launchArguments = ["-noSplash", "YES", "-noLinks", "YES", "-musicService", ""] + extra
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         return app

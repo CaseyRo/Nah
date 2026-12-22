@@ -22,7 +22,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     func testPlusBloomChooseAndClose() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-demoPlace", ""]  // it opens a composer: no location, no permission alert
+        app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]  // it opens a composer: no location, no permission alert
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         try audit(app)
@@ -50,6 +50,33 @@ final class NahUITests: XCTestCase {
         XCTAssertFalse(app.buttons["plus.text"].isHittable)
     }
 
+    /// The opening screen shows the wordmark alone, gives way to the feed by itself, and does not come back from the background.
+    @MainActor
+    func testOpeningScreenGivesWayAndStaysAway() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-splashSeconds", "5"]
+        app.launch()
+        let plus = app.buttons["plus"]
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
+        XCTAssertFalse(plus.exists)
+        XCTAssertTrue(plus.waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        XCTAssertTrue(plus.exists)
+    }
+
+    @MainActor
+    func testTapSkipsTheOpeningScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-splashSeconds", "60"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["plus"].exists)
+        app.tap()
+        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testPullBringsOneMomentThenNothing() { pullBringsOneMomentThenNothing([]) }
 
@@ -60,7 +87,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     private func pullBringsOneMomentThenNothing(_ args: [String]) {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = ["-noSplash", "YES"] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         let kettle = app.staticTexts["Kettle's on. Anyone still up?"]
@@ -82,7 +109,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     private func pullsSayTomorrowThenRelax(_ args: [String]) {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = ["-noSplash", "YES"] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         let line = app.staticTexts["refresh.line"]
@@ -102,6 +129,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     func testScrollingEndsTheHold() {
         let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         pull(app)
@@ -130,7 +158,7 @@ final class NahUITests: XCTestCase {
     @MainActor
     private func reactChangeTakeBackAndFold(_ args: [String]) throws {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = ["-noSplash", "YES"] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         // Every row's reactions exist, folded and out of reach; only the open row's can be hit.

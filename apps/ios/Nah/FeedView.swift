@@ -3,7 +3,7 @@ import SwiftUI
 nonisolated let feedSpace = "feed"
 
 /// The logo as two single-colour vectors: the body in Text 1, the dot in Pomegranate. The wordmark's 24pt cap height is 20pt of this viewBox.
-private struct Wordmark: View {
+struct Wordmark: View {
     @ScaledMetric(relativeTo: .title2) private var height = 20
 
     var body: some View {
@@ -19,6 +19,11 @@ struct FeedView: View {
     let circle: Circle
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
+    @State private var splash = !Splash.skipped
+    /// Where the screen's middle and the header's wordmark are, for the opening screen's glide.
+    @State private var screenMid: CGFloat = 0
+    @State private var wordMid: CGFloat = 0
+    @AccessibilityFocusState private var firstFocused: Bool
     @Namespace private var zoom
     @State private var focus: Focus?
     @State private var reacting = Reacting()
@@ -72,9 +77,10 @@ struct FeedView: View {
     var body: some View {
         ZStack {
             Color.surface2.ignoresSafeArea()
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { screenMid = $0 })
             VStack(spacing: 0) {
-                header
-                Rectangle().fill(.surface4).frame(height: 1)
+                header.zIndex(1)  // the gliding wordmark passes over the feed
+                Rectangle().fill(.surface4).frame(height: 1).opacity(splash ? 0 : 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
                         TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling && !pulling, shown: $clockShown).frame(width: Lane.width)
@@ -95,12 +101,15 @@ struct FeedView: View {
                     }
                 }
                 .clipped()
+                .opacity(splash ? 0 : 1)
             }
             .blur(radius: plusOpen ? 12 : 0)
             .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post).accessibilityHidden(hosting)
+                .opacity(splash ? 0 : 1)
+            if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
                 FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } }, isMine: focus.moment.by == circle.me)
                     .transition(.opacity).zIndex(10)
@@ -120,6 +129,16 @@ struct FeedView: View {
     /// Focus is open and hosted here (Reduce Motion): everything behind it is out of reach of VoiceOver.
     private var hosting: Bool { reduced && focus != nil }
 
+    /// The opening screen gives way: the wordmark glides home on the settle spring as the feed fades in; Reduce Motion crossfades.
+    private func enter() {
+        guard splash else { return }
+        withAnimation(reduced ? .easeInOut(duration: 0.5) : .settle) { splash = false }
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            firstFocused = true
+        }
+    }
+
     private func open(_ f: Focus) {
         reacting.open = nil  // an open reaction row folds first
         if reduced { withAnimation(.easeInOut(duration: 0.25)) { focus = f } } else { focus = f }
@@ -136,7 +155,12 @@ struct FeedView: View {
                 Spacer()
                 Avatar(person: circle.me, size: 32)
             }
+            .opacity(splash ? 0 : 1)
             Wordmark()
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { wordMid = $0 })
+                .scaleEffect(splash && !reduced ? Splash.scale : 1)
+                .offset(y: splash && !reduced ? screenMid - wordMid : 0)
+                .opacity(splash && reduced ? 0 : 1)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // chrome: the wordmark and faces must not meet
@@ -156,7 +180,9 @@ struct FeedView: View {
                     row(arrived, arriving: true).opacity(arrivedShown ? 1 : 0)
                 }
                 VStack(spacing: 0) {
-                    ForEach(circle.moments) { row($0) }
+                    ForEach(circle.moments) { m in
+                        if m.id == circle.moments.first?.id { row(m).accessibilityFocused($firstFocused) } else { row(m) }
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         EndOfFeedSprig(still: reduced)
                         Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
