@@ -102,12 +102,13 @@ struct FeedView: View {
                 }
                 .clipped()
                 .opacity(splash ? 0 : 1)
+                .accessibilityHidden(splash)
             }
             .blur(radius: plusOpen ? 12 : 0)
             .accessibilityHidden(plusOpen || hosting)  // the open menu is modal: the blurred feed behind it is not for VoiceOver or the audit
             .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
-            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post).accessibilityHidden(hosting)
+            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post).accessibilityHidden(hosting || splash)
                 .opacity(splash ? 0 : 1)
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
@@ -156,6 +157,7 @@ struct FeedView: View {
                 Avatar(person: circle.me, size: 32)
             }
             .opacity(splash ? 0 : 1)
+            .accessibilityHidden(splash)
             Wordmark()
                 .scaleEffect(splash && !reduced ? Splash.scale : 1)
                 .offset(y: splash && !reduced ? screenMid - wordMid : 0)
