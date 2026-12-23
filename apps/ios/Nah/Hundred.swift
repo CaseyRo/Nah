@@ -10,7 +10,8 @@ extension Circle {
             .map { m in
                 var m = m
                 m.reactions.removeAll { $0.0.id >= 100 }
-                m.reactions += (Self.crowd[m.id] ?? []).map { (Self.extras[$0], Reaction.allCases[$0 % 5]) }.filter { joined.contains($0.0.id) }
+                let faces = m.id == 10 ? Reaction.allCases.filter { $0 != .sad } : Reaction.allCases  // 10 is good news
+                m.reactions += (Self.crowd[m.id] ?? []).map { (Self.extras[$0], faces[$0 % faces.count]) }.filter { joined.contains($0.0.id) }
                 return m
             }
             .sorted { $0.at > $1.at }
@@ -94,14 +95,14 @@ extension Circle {
 
     /// Sixty and more, each said once in three days.
     private static let texts: [(String?, String)] = [
-        (nil, "The baker remembered my order. I live here now."), (nil, "Slept nine hours. I'm a new person, say hello."),
+        (nil, "Holiday starts now. Don't ask me anything with a deadline."), (nil, "Slept nine hours. I'm a new person, say hello."),
         (nil, "My mum has discovered voice notes. Send help, or snacks."), ("The long way round", "I missed the bus this morning and was cross for about a minute. Then I walked, past the school and the flower stall and the man who is always fixing the same moped, and I arrived late and happy. I had forgotten that the city is there when you go slowly. I might miss the bus on purpose on Friday."),
         (nil, "Snow forecast. I have soup, candles and no plans."), (nil, "Got the job. I keep reading the mail again."),
         (nil, "Lost at cards to a nine-year-old. Twice."), (nil, "The radiator works. I repeat, the radiator works."),
         (nil, "Ran to the canal and back. Mostly ran."), (nil, "Anyone want half a cake? It's a good half."),
-        (nil, "Night shift again. The streets are all mine."), (nil, "Finished the book and now the flat feels empty."),
-        (nil, "He said yes to the second date."), (nil, "Fixed the bike chain all by myself. Look at these hands."),
-        (nil, "Quiet day. I liked it."), (nil, "The neighbours are learning the trumpet. All of them, it seems."),
+        (nil, "Bought the ugly lamp. I love the ugly lamp."), (nil, "Finished the book and now the flat feels empty."),
+        (nil, "Quiet day. I liked it."), (nil, "Fixed the bike chain all by myself. Look at these hands."),
+        (nil, "He said yes to the second date."), (nil, "The neighbours are learning the trumpet. All of them, it seems."),
         (nil, "Called my brother for no reason. Good call."), (nil, "First mandarins of the winter. Smells like school."),
         (nil, "Passed the exam I didn't tell anyone about."), ("What the garden did", "I did nothing to the allotment for a month, on account of the rain and on account of me. Today I went expecting ruin and found kale up to my knee, one enormous pumpkin and a hedgehog who clearly thinks the place is his. I sat on the upturned bucket until my feet went numb. Some things carry on kindly without us."),
         (nil, "Off my feet with a cold. Tell me something nice."), (nil, "Found a tenner in my winter coat. Past me is generous."),
@@ -109,22 +110,22 @@ extension Circle {
         (nil, "It's my Friday today. Don't correct me."), (nil, "Tried the new Syrian place. Go. Take me with you."),
         (nil, "My tomato plant has one tomato. In December. Hero."), (nil, "Talked to the fox again. Still no reply."),
         (nil, "Six months without smoking, this morning."), (nil, "Power cut on our street. Everyone's out with candles."),
-        (nil, "Grandpa beat me at chess from a hospital bed. He's fine."), (nil, "I have opinions about oat milk now. It happened."),
+        (nil, "Wrote to an old friend. Properly, on paper."), (nil, "I have opinions about oat milk now. It happened."),
         (nil, "Choir was flat and glorious."), (nil, "Handed in the thesis. Sleeping until spring."),
         (nil, "The little one said her first whole sentence. It was 'no, mine'."), (nil, "Cycled home with the wind for once."),
-        (nil, "Someone on the U8 was reading my favourite book. Nearly said."), (nil, "Booked the flights. I'm coming in April."),
+        (nil, "Someone on the U8 was reading my favourite book. Nearly said."), (nil, "Learned to fold dumplings. Forty ugly ones, all eaten."),
         (nil, "Burnt the rice, ate it anyway, no regrets."), (nil, "Three interviews, one blister, good feeling."),
         (nil, "Made peace with the landlord. Shook hands and everything."), ("A year since", "A year ago today I arrived with two bags and a phone at four percent. I did not know which side the bus stopped on. Now the woman at the kiosk asks after my knee. I wanted to tell you, because several of you carried boxes, answered at midnight and fed me when I pretended I had eaten. Thank you. The bags are still under the bed, just in case, but I haven't looked at them since June."),
         (nil, "Swam in the lake. Can't feel my ears."), (nil, "The office plant is mine now. Long story."),
-        (nil, "Wrote to an old friend. Properly, on paper."), (nil, "Rain on the roof and nowhere to be."),
-        (nil, "My knee says winter. The calendar agrees."), (nil, "Learned to fold dumplings. Forty ugly ones, all eaten."),
-        (nil, "Quit the thing that made Sundays heavy."), (nil, "Spare ticket for Saturday. First to ask."),
+        (nil, "Grandpa beat me at chess from a hospital bed. He's fine."), (nil, "Rain on the roof and nowhere to be."),
+        (nil, "My knee says winter. The calendar agrees."), (nil, "Booked the flights. I'm coming in April."),
+        (nil, "Late one at the workshop, sawdust everywhere."), (nil, "Spare ticket for Saturday. First to ask."),
         (nil, "The cat came back after two days, offended."), (nil, "Early walk. Frost on every parked car."),
         (nil, "Did my taxes. Bring me a medal."), (nil, "The lift is broken. Five floors, two crates, one me."),
-        (nil, "Heard our song in the supermarket and just stood there."), (nil, "Bought the ugly lamp. I love the ugly lamp."),
-        (nil, "Scan was clear. Breathing again."), (nil, "Late one at the workshop, sawdust everywhere."),
+        (nil, "Heard our song in the supermarket and just stood there."), (nil, "Night shift again. The streets are all mine."),
+        (nil, "Scan was clear. Breathing again."), (nil, "Quit the thing that made Sundays heavy."),
         ("On being fed", "My upstairs neighbour is seventy-eight and has decided I am too thin. Every Thursday there is a pot outside my door, still warm, with a note that says only the day of the week. I have tried paying, I have tried refusing, I have tried baking back, which she corrected. Tonight it was barley and dill. I ate it standing up in my coat, and I think I understand now that the thing to do is give her the pot back washed and say it was good."),
-        (nil, "Holiday starts now. Don't ask me anything with a deadline."), (nil, "Made the bed. Small victory, taking it."),
+        (nil, "The baker remembered my order. I live here now."), (nil, "Made the bed. Small victory, taking it."),
         (nil, "The sky did something pink over the tracks."), (nil, "Found the recipe in her handwriting."),
         (nil, "New glasses. Trees have leaves again."), (nil, "Nobody cancelled. A miracle of a dinner."),
         (nil, "I'm the person with the drill now, apparently."), (nil, "Home for the holidays. My old bed is tiny."),

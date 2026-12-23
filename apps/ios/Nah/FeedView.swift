@@ -27,6 +27,20 @@ enum Route: Hashable { case person(Person), circle }
     var moving = false
 }
 
+/// Reduce Motion: whether a moment's time stands out. A flag each, so a change makes two rows again, not the whole feed.
+@Observable private final class Emphasis { var on = false }
+
+private final class Emphases {
+    var id: Int?
+    private var flags: [Int: Emphasis] = [:]
+    subscript(id: Int) -> Emphasis {
+        if let flag = flags[id] { return flag }
+        let flag = Emphasis()
+        flags[id] = flag
+        return flag
+    }
+}
+
 /// Re-runs only itself when what it reads changes.
 private struct Watching<Content: View>: View {
     @ViewBuilder let content: () -> Content
@@ -58,7 +72,7 @@ struct FeedView: View {
     @State private var labelYs: [Int: CGFloat] = [:]
     @State private var scrolled = Scrolled()
     /// Reduce Motion: the moment whose time stands out, the one nearest the middle.
-    @State private var nearest: Int?
+    @State private var emphases = Emphases()
     /// How far the feed is pulled down past its top.
     @State private var pull: CGFloat = 0
     /// The gap the pull's mocked load holds open, and the clock that sits in it.
@@ -363,16 +377,22 @@ struct FeedView: View {
     }
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
-        MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
-                  clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
-                  labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0; emphasise() }))
-            .accessibilityFocused($focused, equals: m.id)
+        let emphasis = emphases[m.id]
+        return Watching {
+            MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: emphasis.on, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
+                      clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
+                      labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0; emphasise() }))
+        }
+        .accessibilityFocused($focused, equals: m.id)
     }
 
     private func emphasise() {
         guard reduced else { return }
         let id = nearestLabelID(labels: clockLabels, middleY: scrolled.middleY)
-        if id != nearest { nearest = id }
+        guard id != emphases.id else { return }
+        if let old = emphases.id { emphases[old].on = false }
+        if let id { emphases[id].on = true }
+        emphases.id = id
     }
 
     /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
