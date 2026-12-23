@@ -21,7 +21,9 @@ A fresh start of the app opens on the wordmark for about two seconds (`Splash.sw
 
 ## TestFlight
 
-On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsigned, then `xcodebuild -exportArchive` signs it and uploads it, with the App Store Connect API key read from 1Password. The build number is the time. It needs an app record for `berlin.casey.nah` in App Store Connect, which only the web interface can create.
+Xcode Cloud does the uploads (since 2026-12-23, COS-873). A merge to `main` that changes `apps/ios` is archived and sent to the internal testers, and a weekly run on Monday keeps a build in TestFlight that has not expired. A pull request into `main` that changes `apps/ios` gets the unit and UI tests on an iPhone 18 Pro. The tests of the microphone, speech and Apple Music permissions skip there, because nobody has answered the alerts; `./run.sh test` on cMBP runs them. `ci_scripts/ci_post_clone.sh` makes what is not committed: the Xcode project, the mock songs and their covers. The workflows live in App Store Connect, under the app's Xcode Cloud tab.
+
+By hand, only when Xcode Cloud cannot: raise `MARKETING_VERSION` in `project.yml` afterwards, because Xcode Cloud counts its builds from 1 and an upload by hand carries a far higher number. On cMBP, from this folder: `./testflight.sh`. It archives a Release build unsigned, then `xcodebuild -exportArchive` signs it and uploads it, with the App Store Connect API key read from 1Password. The build number is the time. It needs an app record for `berlin.casey.nah` in App Store Connect, which only the web interface can create.
 
 ## Stand-ins
 
