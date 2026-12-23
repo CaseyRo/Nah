@@ -389,6 +389,7 @@ Every moment is name, body, foot inside the content column. The four types diffe
 - **Wall, from the thirteenth:** three across, 98pt faces flush with the 24pt margins, the middle column 34pt lower, names in 16px/600 centred below, 22pt between rows; it scrolls. You are not on it. At the largest standard text size and above, two across. When the ring does not fit (a small phone, large text), it is the wall whatever the number.
 - **The one move:** the first time it opens as a wall after having been a ring, it opens as the ring and people leave it one by one, in order of name, on the bloom spring for their places on the wall, once ever. A crossfade under Reduce Motion.
 - **Tap:** a face with its name is one button and opens the person's page; you in the middle opens yours.
+- **Arriving** *(2026-12-22)*: the faces grow in by name, all within about 400ms, a fade alone under Reduce Motion; initials keep their share of the face.
 
 ### Ending a connection
 
