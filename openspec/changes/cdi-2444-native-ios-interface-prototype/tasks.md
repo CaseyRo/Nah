@@ -118,7 +118,14 @@ Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's
 - [x] 15.2 Your circle drawn on a board and chosen by Casey; verify the choice stands in `DESIGN.md` with its date
 - [x] 15.3 Your circle: opened from the faces in the header, everyone by name, no count and no ranking, each opening their page; verify a UI test and an accessibility dump
 - [x] 15.4 Ending a connection from a person's page, confirmed once and told to nobody; verify a UI test that the person leaves the feed and the circle
-- [ ] 15.5 The slice checked as a whole and the full suites run; verify Casey has it on his phone
+- [x] 15.5 The slice checked as a whole and the full suites run; verify Casey has it on his phone
+
+## 16. Round of 23 December
+
+- [x] 16.1 The date under a time is a footnote to it (CDI-2475); verify stills at normal and the largest standard text, 4.5:1 in light and dark, and that VoiceOver still says the weekday
+- [ ] 16.2 A header photo behind the name on a person's page (CDI-2475); verify the words keep 4.5:1 on a white photo, stills in light, dark and the largest text sizes, and a page without one unchanged
+- [ ] 16.3 A hundred friends (CDI-2476): your circle and the feed follow a long press on "Your circle"; verify scrolling stays smooth and write the findings in the issue
+- [ ] 16.4 Both together, the full suites, and a build on Casey's phone
 
 ## Later slices
 

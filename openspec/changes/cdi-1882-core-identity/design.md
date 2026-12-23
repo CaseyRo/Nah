@@ -61,7 +61,7 @@ Notifications arrive through Nah?'s own relay, which holds the Apple and Google 
 
 ### No profile header, one glass surface
 
-Ruled 2026-09-15. A person's page starts with an avatar and a name, with no cover photo (CDI-1884). The compressing profile header goes, and with it the second glassmorphism surface; the radial menu's backdrop is the only one left in `DESIGN.md`.
+Ruled 2026-09-15. A person's page starts with an avatar and a name, with no cover photo (CDI-1884). *(The header photo came back on 2026-12-23, without the compressing and without glass.)* The compressing profile header goes, and with it the second glassmorphism surface; the radial menu's backdrop is the only one left in `DESIGN.md`.
 
 ### The stored feed stays on the phone
 

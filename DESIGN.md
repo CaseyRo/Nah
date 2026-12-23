@@ -374,6 +374,7 @@ Every moment is name, body, foot inside the content column. The four types diffe
 *(Rewritten 2026-09-23.)* A person's page reads exactly like the feed: the same time lane (72pt now), the 1pt rail, and every moment treatment from Moments in the feed, with no card boxes. Nah? has no card shell and no text tint anywhere.
 
 - **Head:** a 44pt back control, then, aligned to the content column's left edge, the xl avatar, the name in Headline, and, when the person chose to show them, their gender, pronouns and orientation in Caption, Text 2, joined by middle dots in that order. "Rather not tell" drops that part; with all three declined the line is gone.
+- **Header photo** *(2026-12-23, Casey; reverses "no cover photo" of 15 September)*: a photo the person chose, full-bleed from the very top edge of the screen, behind the status bar, down to the foot of the head, filling and cropped, never stretched. The avatar, the name, the caption line and the quoted first moment stand on it, at the same left edge as without one, 24pt above its foot; the head is at least 400pt tall with a photo, so the picture has room above the avatar, and grows with the text. An Ink fade carries the words: nothing at the avatar's top, 70% from the name's first line down, so light text (`#F2EEEB`, both modes) keeps 4.5:1 on a white photo; a second, weaker one under the status bar, whose text is light there. The foot is a straight edge and takes the hairline's place. Back and More stand on the solid 32pt Surface 1 disc that focus uses on photos. Pulled down, the photo grows from its foot and shows no ground above it (not under Reduce Motion). Scrolled away, the status bar is on Surface 2 again. Someone without a photo has the head as it was: no stand-in, no hint.
 - **First moment:** the answer they gave on arriving, quoted under the caption line in Moment type. It also stands in the timeline at its date, like any other moment.
 - **Close:** a 1pt Surface 4 hairline under the head, where the lane begins.
 - **End of a page:** "Show earlier moments" in Label; nothing loads by scrolling alone. A page is five moments, newest first; the button adds five below and is gone when there are none. *(2026-12-22)*
@@ -441,7 +442,7 @@ There is no tab bar. The feed is the whole screen, and your circle and you open 
 
 ### Avatar
 
-- **Sizes:** xs 24px (the header's circle faces, reactions on your own moment), sm 32px (the header's own avatar), md 40px (your circle), lg 56px, xl 80px (the top of a person's page, which has no cover photo).
+- **Sizes:** xs 24px (the header's circle faces, reactions on your own moment), sm 32px (the header's own avatar), md 40px (your circle), lg 56px, xl 80px (the top of a person's page).
 - **Shape:** circular.
 - **Rail size** *(2026-12-20)*: 28pt, on every moment. A mix of photos and initials: Maya, Sam, Jonas, Lotte and you have photos; Ana and Bram show initials.
 - **Fallback:** initials in Text 1 on a Pomegranate Light background, in both modes. White measures about 2.8:1 there, under WCAG AA; Text 1 measures about 6.2:1.
