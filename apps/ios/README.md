@@ -21,7 +21,7 @@ A fresh start of the app opens on the wordmark for about two seconds (`Splash.sw
 
 ## A person's page
 
-A tap on a name or a face, or on your avatar in the header, pushes the page (`PersonPage.swift`). Its navigation bar is hidden, so `EdgeSwipeBack` turns the swipe from the left edge back on. Older moments than the feed's are in `Circle.earlier` and show on pages only. "End connection" (the ellipsis on someone else's page) takes them out of the mock with `Circle.without` until the next launch. The name is set in Nunito Bold, bundled with its licence (`Nah/Nunito-OFL.txt`).
+A tap on a name or a face, or on your avatar in the header, pushes the page (`PersonPage.swift`). Its navigation bar is hidden, so `EdgeSwipeBack` turns the swipe from the left edge back on. You, Maya, Sam and Jonas have a header photo behind their head; Ana, Bram and Lotte have none. Older moments than the feed's are in `Circle.earlier` and show on pages only. "End connection" (the ellipsis on someone else's page) takes them out of the mock with `Circle.without` until the next launch. The name is set in Nunito Bold, bundled with its licence (`Nah/Nunito-OFL.txt`).
 
 ## Your circle
 

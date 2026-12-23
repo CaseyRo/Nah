@@ -11,6 +11,13 @@ These are mock photos for the prototype's invented people and moments, used unde
 - face-lotte: amin naderloei, <https://unsplash.com/photos/6rgL7nQjW0o>
 - face-you: Juan Encalada, <https://unsplash.com/photos/WC7KIHo13Fc>
 
+The header photos behind the head of a person's page:
+
+- header-you: Clay Banks, <https://unsplash.com/photos/39WiDS8u0g4>
+- header-maya: Sebastian Enrique, <https://unsplash.com/photos/FH-y-tmR0Lc>
+- header-sam: Ivana Cajina, <https://unsplash.com/photos/LlDQPnErFxo>
+- header-jonas: Юрий Баринов, <https://unsplash.com/photos/ZK0FaEgzsXI>
+
 The extra people Your circle can be tried with:
 
 - face-carla: Igor Rodrigues, <https://unsplash.com/photos/6IGd3-F3Cao>

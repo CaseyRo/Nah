@@ -37,6 +37,9 @@ struct PersonPage: View {
     private var photoUnderBar: Bool { person.header != nil && scroll.offset < headHeight }
     private var photoUnderBack: Bool { person.header != nil && scroll.offset < headHeight - 44 }
 
+    /// The clock's date would not read on a photo: it waits until the head's foot is above the dial.
+    private var clockOnPhoto: Bool { person.header != nil && headHeight - scroll.offset > clockMid - 30 }
+
     var body: some View {
         let nearest = reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil
         let dated = Set(shown.indices.filter { $0 == 0 || !Calendar.current.isDate(shown[$0].at, inSameDayAs: shown[$0 - 1].at) }.map { shown[$0].id })
@@ -47,7 +50,7 @@ struct PersonPage: View {
                 VStack(spacing: 0) {
                     ForEach(shown) { m in
                         MomentRow(moment: m, isMine: isMine, focus: focus, emphasis: m.id == nearest, motion: !reduced, onPage: true, dated: dated.contains(m.id),
-                                  clockMid: clockMid, clockAmount: clockShown && !reduced ? 1 : 0,
+                                  clockMid: clockMid, clockAmount: clockShown && !reduced && !clockOnPhoto ? 1 : 0,
                                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
                     }
                 }
@@ -79,7 +82,10 @@ struct PersonPage: View {
             if phase.isScrolling { reacting.open = nil }
         }
         .overlay(alignment: .leading) {
-            if !reduced { TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling, shown: $clockShown).frame(width: Lane.width) }
+            if !reduced {
+                TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling, shown: $clockShown)
+                    .frame(width: Lane.width).opacity(clockOnPhoto ? 0 : 1)
+            }
         }
         // The page scrolls under the status bar and under the back control; both stand on solid ground.
         // Over a header photo it is the photo's fade instead, solid Ink once the head's words come up under it.
