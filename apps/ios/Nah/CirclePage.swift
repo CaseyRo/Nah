@@ -95,6 +95,8 @@ struct CirclePage: View {
     @State private var held: [Person]?
     /// The move has begun: everyone heads for the wall.
     @State private var gone = false
+    /// Counts the moves set off, for the names to go and come by.
+    @State private var departures = 0
     /// The faces have arrived.
     @State private var here = false
     @State private var move: Task<Void, Never>?
@@ -172,7 +174,7 @@ struct CirclePage: View {
                         .animation(.easeOut(duration: 0.3), value: here)
                         .animation(reduced ? nil : .easeOut(duration: 0.6), value: gone)
                         .accessibilityHidden(true)
-                    person(circle.me, at: around.me, face: Ring.meFace, points: ringName, width: textSize("You", ringName).width, height: textSize("You", ringName).height, lines: 1, onRing: true, order: 0, of: members.count)
+                    person(circle.me, at: around.me, face: Ring.meFace, points: ringName, width: textSize("You", ringName).width, height: textSize("You", ringName).height, lines: 1, onRing: true, order: 0, of: members.count, lands: 0)
                         .opacity(now != nil ? 1 : 0)
                         .animation(reduced ? nil : .easeOut(duration: 0.3), value: gone)
                         .accessibilitySortPriority(500)
@@ -181,12 +183,13 @@ struct CirclePage: View {
                     let seat = now == nil ? nil : seated.firstIndex(of: p)
                     let newcomer = held.map { !$0.contains(p) } ?? false
                     let text = textSize(p.name, ringName)
+                    let leaves = 0.7 * Double(i) / Double(max(members.count - 1, 1))
                     person(p, at: seat.map { now!.seats[$0] } ?? wall.centres[i], face: seat == nil ? wall.face : now!.face,
                            points: seat == nil ? wallName : ringName, width: seat == nil ? nameWidth : text.width, height: seat == nil ? heights[i] : text.height,
-                           lines: seat == nil ? lines[i] : 1, onRing: seat != nil, order: i, of: members.count)
+                           lines: seat == nil ? lines[i] : 1, onRing: seat != nil, order: i, of: members.count, lands: leaves)
                         .opacity(now != nil && seat == nil ? 0 : 1)
                         // People leave in order of name; whoever is new fades in once they are under way.
-                        .animation(reduced ? nil : .bloom.delay(newcomer ? 0.7 : 0.7 * Double(i) / Double(max(members.count - 1, 1))), value: gone)
+                        .animation(reduced ? nil : .bloom.delay(newcomer ? 0.7 : leaves), value: gone)
                         .accessibilitySortPriority(Double(400 - i))
                         .zIndex(Double(members.count - i))  // who has landed covers who still waits, never the other way
                 }
@@ -209,7 +212,7 @@ struct CirclePage: View {
     }
 
     /// A face with its name, one button.
-    private func person(_ p: Person, at: CGPoint, face: CGFloat, points: CGFloat, width: CGFloat, height: CGFloat, lines: Int, onRing: Bool, order: Int, of count: Int) -> some View {
+    private func person(_ p: Person, at: CGPoint, face: CGFloat, points: CGFloat, width: CGFloat, height: CGFloat, lines: Int, onRing: Bool, order: Int, of count: Int, lands: Double) -> some View {
         // Drawn once and scaled, so an initial keeps its share of the face, whatever the text size, while it grows.
         let drawn: CGFloat = 80
         return Button { open(p) } label: {
@@ -220,6 +223,12 @@ struct CirclePage: View {
                     .lineLimit(lines).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                     .padding(.horizontal, 2).background(.surface2)  // names stand on the ground, never crossed by the line
                     .frame(width: width, height: height, alignment: .top)
+                    // No name in flight: it would show from under a face, or its ground would cut into one.
+                    .keyframeAnimator(initialValue: 1.0, trigger: departures) { name, shown in name.opacity(shown) } keyframes: { _ in
+                        LinearKeyframe(0, duration: 0.1)
+                        LinearKeyframe(0, duration: lands + 0.2)
+                        LinearKeyframe(1, duration: 0.2)
+                    }
             }
             .contentShape(.rect)
         }
@@ -263,7 +272,7 @@ struct CirclePage: View {
         move = Task {
             try? await Task.sleep(for: .milliseconds(600))  // the push ends and the ring is seen
             guard !Task.isCancelled else { return }
-            if reduced { withAnimation(.easeInOut(duration: 0.4)) { gone = true; generation += 1 } } else { gone = true }
+            if reduced { withAnimation(.easeInOut(duration: 0.4)) { gone = true; generation += 1 } } else { (gone, departures) = (true, departures + 1) }
             UserDefaults.standard.set(true, forKey: "circleMoved")
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }
