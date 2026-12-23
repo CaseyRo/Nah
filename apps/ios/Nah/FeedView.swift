@@ -188,6 +188,7 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        .onChange(of: reduced) { emphasise() }  // switched while the app is open
         .onChange(of: path) { (reacting.open, reacting.paged) = (nil, !path.isEmpty) }
         .onChange(of: circleSize) {  // the feed follows the circle, behind it, and is read from the top again
             circle = circle.sized(circleSize)
@@ -387,8 +388,7 @@ struct FeedView: View {
     }
 
     private func emphasise() {
-        guard reduced else { return }
-        let id = nearestLabelID(labels: clockLabels, middleY: scrolled.middleY)
+        let id = reduced ? nearestLabelID(labels: clockLabels, middleY: scrolled.middleY) : nil
         guard id != emphases.id else { return }
         if let old = emphases.id { emphases[old].on = false }
         if let id { emphases[id].on = true }
