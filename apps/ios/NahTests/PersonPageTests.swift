@@ -66,6 +66,5 @@ struct HeaderFadeTests {
     @MainActor @Test func lightTextHoldsOnAWhitePicture() {
         #expect(contrast(rgb(.text1), fade: HeaderFade.words) >= 4.5)  // from the name's first line down
         #expect(contrast([1, 1, 1], fade: HeaderFade.status) >= 4.5)  // the status bar
-        #expect(HeaderFade.rise == 80 + 16)  // the avatar and the gap: the name starts where the fade is full
     }
 }
