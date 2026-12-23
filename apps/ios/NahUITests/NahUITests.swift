@@ -113,7 +113,7 @@ final class NahUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
-        XCTAssertTrue(plus.isHittable)
+        XCTAssertTrue(hittable(plus, within: 3))  // the opening screen would stand for five
     }
 
     @MainActor
