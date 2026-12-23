@@ -134,13 +134,13 @@ struct MomentRow: View {
         return lines
     }
 
-    /// The date under the time, a line each, as one line does not fit the lane at a readable size.
+    /// The date under the time, its footnote: no weekday, which only VoiceOver says, and the year under it when it is another one.
     private var day: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            ForEach(dateLines, id: \.self) { Text($0) }
+            ForEach(dateLines.dropFirst(), id: \.self) { Text($0) }
         }
-        .font(.nahCaption).foregroundStyle(.text2)
-        .lineLimit(1).minimumScaleFactor(0.85)  // never under 11pt
+        .font(.caption2.monospacedDigit()).foregroundStyle(.textNote)
+        .lineLimit(1).padding(.top, 1)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
         .rising(motion, lead: 8, landed: wordsIn)

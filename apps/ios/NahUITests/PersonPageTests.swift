@@ -123,7 +123,7 @@ final class PersonPageTests: XCTestCase {
         XCTAssertLessThan(times[0].frame.minY, posted.frame.maxY)  // the posted row's own
         let next = times.first { $0.frame.minY > times[0].frame.maxY }!
         XCTAssertNotNil(times[0].label.range(of: "^\\d\\d:\\d\\d, \\w{3} \\d{1,2} \\w{3}$", options: .regularExpression), times[0].label)
-        XCTAssertGreaterThanOrEqual(next.frame.minY - times[0].frame.minY, 75)
+        XCTAssertGreaterThanOrEqual(next.frame.minY - times[0].frame.minY, 66)
         XCTAssertFalse(app.buttons["plus"].isHittable)
     }
 
