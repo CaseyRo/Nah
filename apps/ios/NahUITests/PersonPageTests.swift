@@ -346,12 +346,15 @@ final class HeaderPhotoTests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
             XCTAssertGreaterThanOrEqual(head.frame.maxY, 400 - 1)
             XCTAssertGreaterThanOrEqual(app.buttons["page.back"].frame.height, 44)
+            XCTAssertGreaterThanOrEqual(head.frame.minX, 0)  // the head, not the uncropped picture
+            XCTAssertLessThanOrEqual(head.frame.maxX, app.frame.maxX)
             keep(app, "\(way) open")
             if way == "control" {
                 let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
                 top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 400)), withVelocity: .slow, thenHoldForDuration: 1.5)
                 Thread.sleep(forTimeInterval: 1)
-                for (step, d) in [("halfway", -200.0), ("past", -350.0)] {
+                // "foot" leaves about 20pt of photo under the controls, where the lane's ground must start below it.
+                for (step, d) in [("halfway", -200.0), ("foot", -128.0), ("past", -350.0)] {
                     top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: d)), withVelocity: .slow, thenHoldForDuration: 0.3)
                     Thread.sleep(forTimeInterval: 1)
                     keep(app, step)

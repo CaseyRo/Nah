@@ -33,9 +33,10 @@ struct PersonPage: View {
     /// Their first moment, the answer they gave on arriving.
     private var first: String? { if case .text(_, let words) = moments.last?.body { words } else { nil } }
 
-    /// The photo is still under the status bar, and under Back.
+    /// The photo is still under the status bar or the controls.
     private var photoUnderBar: Bool { person.header != nil && scroll.offset < headHeight }
-    private var photoUnderBack: Bool { person.header != nil && scroll.offset < headHeight - 44 }
+    /// How far down from the controls' top the photo still reaches: Back's lane ground starts below it.
+    private var photoFoot: CGFloat { person.header == nil ? 0 : min(44, max(0, headHeight - scroll.offset)) }
 
     /// The clock's date would not read on a photo: it waits until the head's foot is above the dial.
     private var clockOnPhoto: Bool { person.header != nil && headHeight - scroll.offset > clockMid - 30 }
@@ -93,14 +94,13 @@ struct PersonPage: View {
             Color.clear.frame(height: 0).background(.surface2, ignoresSafeAreaEdges: .top).opacity(photoUnderBar ? 0 : 1)
         }
         .overlay(alignment: .top) { if person.header != nil { barFade } }
-        .overlay(alignment: .topLeading) { BackButton(onPhoto: photoUnderBack) }
+        .overlay(alignment: .topLeading) { BackButton(onPhoto: photoUnderBar, photoFoot: photoFoot) }
         .overlay(alignment: .topTrailing) { if end != nil { more } }
         .sheet(isPresented: $asking, onDismiss: { if ending { end?() } }) { question }
         .background(Color.surface2.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .toolbarColorScheme(photoUnderBar ? .dark : nil, for: .statusBar)
         .animation(.easeOut(duration: 0.2), value: photoUnderBar)
-        .animation(.easeOut(duration: 0.2), value: photoUnderBack)
         .environment(\.onPage, true)
         #if DEBUG
         .task {  // `-demoScrollTo 107` (with -demoPerson): every page shown, that moment in the middle, for stills
@@ -115,8 +115,8 @@ struct PersonPage: View {
             Button("End connection", role: .destructive) { asking = true }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
-                .discTarget(photoUnderBack).contentShape(.circle)
-                .background(photoUnderBack ? Color.clear : .surface2, in: .circle)  // solid, as photos pass under it
+                .discTarget(photoUnderBar).contentShape(.circle)
+                .background(photoUnderBar ? Color.clear : .surface2, in: .circle)  // solid, as photos pass under it
         }
         .padding(.trailing, 10)
         .accessibilityLabel("More").accessibilityIdentifier("page.more")
@@ -192,11 +192,12 @@ struct PersonPage: View {
         // With a photo the head is at least 400pt from the screen's top edge.
         .frame(minHeight: person.header == nil ? nil : max(0, 400 - scroll.inset), alignment: .bottom)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { headHeight = $0 })
-        .background(alignment: .bottom) { if let header = person.header { photo(header) } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([person.name, person.about?.replacingOccurrences(of: " · ", with: ", "), first].compactMap { $0 }.joined(separator: ". "))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("page.head")
+        // Outside the element: the uncropped picture would otherwise set the head's VoiceOver frame.
+        .background(alignment: .bottom) { if let header = person.header { photo(header) } }
     }
 }
 
@@ -225,6 +226,8 @@ private struct OnPhoto: ViewModifier {
 struct BackButton: View {
     /// A header photo lies under it: it stands on focus's disc instead of the lane's ground.
     var onPhoto = false
+    /// The photo's foot, from the button's top: the ground covers only what is below it.
+    var photoFoot: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -232,7 +235,7 @@ struct BackButton: View {
             Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
                 .discTarget(onPhoto)
                 // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
-                .background(alignment: .leading) { Color.surface2.frame(width: Lane.rail - 8).offset(x: -10).opacity(onPhoto ? 0 : 1) }
+                .background(alignment: .bottomLeading) { Color.surface2.frame(width: Lane.rail - 8, height: 44 - photoFoot).offset(x: -10) }
         }
         .buttonStyle(PressStyle()).padding(.leading, 10)
         .accessibilityLabel("Back").accessibilityIdentifier("page.back")
