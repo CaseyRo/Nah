@@ -151,7 +151,7 @@ struct PersonPage: View {
         return VStack(spacing: 0) {
             Color.ink.opacity(words ? 1 : HeaderFade.status).frame(height: scroll.inset)
             LinearGradient(colors: [.ink.opacity(HeaderFade.status), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 24).opacity(words ? 0 : 1)
+                .frame(height: 48).opacity(words ? 0 : 1)
         }
         .offset(y: -scroll.inset)
         .opacity(photoUnderBar ? 1 : 0)
