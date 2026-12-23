@@ -18,6 +18,8 @@ final class CirclePageTests: XCTestCase {
     private func openCircle(_ app: XCUIApplication) {
         let faces = app.buttons["header.circle"]
         XCTAssertEqual(faces.label, "Your circle")
+        // Right after a start on a busy machine the frame is that of an initial inside it, and a tap would miss.
+        for _ in 0..<15 where faces.frame.height < 44 { Thread.sleep(forTimeInterval: 0.2) }
         XCTAssertGreaterThanOrEqual(faces.frame.height, 44)
         faces.tap()
         XCTAssertTrue(app.staticTexts["circle.title"].waitForExistence(timeout: 3))
