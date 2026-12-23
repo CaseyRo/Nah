@@ -57,9 +57,10 @@ final class CirclePageTests: XCTestCase {
         openCircle(app)
         XCTAssertFalse(app.buttons["circle.0"].exists)  // you are not on the wall
         let sam = app.buttons["circle.2"]
-        XCTAssertFalse(sam.isHittable)
-        for _ in 0..<4 where !sam.isHittable { app.swipeUp() }
+        let y = sam.frame.minY
+        app.swipeUp()
         Thread.sleep(forTimeInterval: 1)
+        XCTAssertLessThan(sam.frame.minY, y)  // the wall scrolls
         sam.tap()
         XCTAssertTrue(head(app).waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
