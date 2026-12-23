@@ -68,5 +68,12 @@
 
 **Topics updated:** ios
 **New topics:** none
+**Sources scanned:** 1
+**Sources changed:** 1: apps/ios/README.md, for Xcode Cloud, which now tests pull requests and sends merges to TestFlight. The page also said cmbp was the only place the app builds; corrected.
+
+## 2026-12-23, second compile
+
+**Topics updated:** ios
+**New topics:** none
 **Sources scanned:** 2
 **Sources changed:** 2: apps/ios/README.md and DESIGN.md, for a person's page, your circle and ending a connection (CDI-2468). No contradictions between the sources.

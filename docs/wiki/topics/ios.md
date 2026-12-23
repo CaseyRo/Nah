@@ -29,8 +29,8 @@ The views take plain people and moments, so a real client can replace the mocked
 ## Talks To [coverage: medium -- 2 sources]
 
 - **Apple**, twice: the place lookup, once each time a composer opens with location access allowed, and the preview of a song chosen from Apple Music, by its store id. Song previews are streamed from Apple too. Nothing a person writes, records or photographs leaves the phone, and the app keeps nothing.
-- **cmbp**, the Mac with Xcode, which is the only place it builds (Xcode 27, xcodegen and the iOS 27 simulators). cc1 has no Xcode.
-- **TestFlight**, through `./testflight.sh` on cmbp, under the bundle id `berlin.casey.nah`. The Flutter app's `works.cdit.nah` is a placeholder.
+- **cmbp**, the Mac with Xcode, where it is built and tried by hand (Xcode 27, xcodegen and the iOS 27 simulators). cc1 has no Xcode.
+- **TestFlight**, through Xcode Cloud on every merge to `main` that changes `apps/ios` (`./testflight.sh` on cmbp is the way by hand), under the bundle id `berlin.casey.nah`. The Flutter app's `works.cdit.nah` is a placeholder.
 
 ## Key Decisions [coverage: medium -- 3 sources]
 
