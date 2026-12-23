@@ -16,13 +16,13 @@ printf '{ "info" : { "author" : "xcode", "version" : 1 } }\n' > "$out/Contents.j
 rows=""
 # cover name | search term | title | artist | the album the studio version is on
 while IFS='|' read -r cover term title artist album; do
-  hits=$(curl -fsS -G "https://itunes.apple.com/search" --data-urlencode "term=$term" -d entity=song -d limit=5)
+  hits=$(curl -fsS --retry 5 --retry-all-errors -G "https://itunes.apple.com/search" --data-urlencode "term=$term" -d entity=song -d limit=5)
   song=$(printf '%s' "$hits" | jq -c --arg t "$title" --arg a "$artist" --arg al "$album" '
     [.results[] | select(.trackName == $t and .artistName == $a)] as $m
     | ([$m[] | select(.collectionName | startswith($al))] + $m)[0] // empty')
   [ -n "$song" ] || { echo "fetch-songs: no iTunes match for $title" >&2; exit 1; }
   dir="$out/$cover.imageset"; mkdir -p "$dir"
-  curl -fsS -o "$dir/$cover.jpg" "$(printf '%s' "$song" | jq -r '.artworkUrl100 | sub("100x100bb"; "1200x1200bb")')"
+  curl -fsS --retry 5 --retry-all-errors -o "$dir/$cover.jpg" "$(printf '%s' "$song" | jq -r '.artworkUrl100 | sub("100x100bb"; "1200x1200bb")')"
   printf '{ "images" : [ { "filename" : "%s.jpg", "idiom" : "universal" } ], "info" : { "author" : "xcode", "version" : 1 } }\n' "$cover" > "$dir/Contents.json"
   rows="$rows$(printf '%s' "$song" | jq -c --arg c "$cover" '{title: .trackName, artist: .artistName, album: .collectionName, previewUrl, trackViewUrl, cover: $c, art: 1200}')
 "
