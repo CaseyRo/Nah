@@ -188,6 +188,7 @@ struct CirclePage: View {
                         // People leave in order of name; whoever is new fades in once they are under way.
                         .animation(reduced ? nil : .bloom.delay(newcomer ? 0.7 : 0.7 * Double(i) / Double(max(members.count - 1, 1))), value: gone)
                         .accessibilitySortPriority(Double(400 - i))
+                        .zIndex(Double(members.count - i))  // who has landed covers who still waits, never the other way
                 }
             }
             .frame(width: area.width, height: now != nil ? area.height : wall.height, alignment: .topLeading)
@@ -196,6 +197,12 @@ struct CirclePage: View {
             .transition(.opacity)
         }
         .scrollDisabled(now != nil || moving)
+        .overlay(alignment: .top) {  // the wall goes out softly under the title, not on a hard edge; the first row starts below it
+            if now == nil && !moving {
+                LinearGradient(colors: [.surface2, .surface2.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 18).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
         .overlay {
             if moving { Color.clear.contentShape(.rect).onTapGesture(perform: finish).accessibilityHidden(true) }
         }
