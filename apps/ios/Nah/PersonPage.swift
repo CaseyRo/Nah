@@ -13,7 +13,6 @@ struct PersonPage: View {
     /// "End connection" was chosen; it happens once the question has left.
     @State private var ending = false
     @State private var askHeight: CGFloat = 240
-    @State private var askInset: CGFloat = 0
     @AccessibilityFocusState private var questionFocused: Bool
     @State private var pages = 1
     @State private var labelYs: [Int: CGFloat] = [:]
@@ -116,7 +115,7 @@ struct PersonPage: View {
     private var question: some View {
         ScrollView {
             Question(yes: "End connection", yesID: "page.end", onYes: { ending = true; asking = false },
-                     no: "Stay connected", noID: "page.stay", onNo: { asking = false }) {
+                     no: "Stay connected", noID: "page.stay", onNo: { asking = false }, lines: true) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("End your connection with \(person.name)?").font(.marker).foregroundStyle(.text1)
                         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("page.question")
@@ -126,12 +125,12 @@ struct PersonPage: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine).accessibilityFocused($questionFocused)
             }
-            .padding(.horizontal, 20).padding(.top, 32).padding(.bottom, 12)
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { askHeight = $0 })
         }
         .scrollBounceBehavior(.basedOnSize)
-        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }, action: { askInset = $0 })
-        .presentationDetents([.height(askHeight + askInset)])
+        .padding(.top, 24)  // scrolled words stay clear of the handle
+        .presentationDetents([.height(askHeight + 24)])
         .presentationCornerRadius(12)
         .presentationDragIndicator(.visible)
         .presentationBackground(.surface1)

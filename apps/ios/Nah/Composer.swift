@@ -600,11 +600,13 @@ struct Question<Words: View>: View {
     let no: String
     let noID: String
     let onNo: () -> Void
+    /// Words too long to share a row.
+    var lines = false
     @ViewBuilder let words: Words
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let stacked = typeSize.isAccessibilitySize
+        let stacked = lines || typeSize.isAccessibilitySize
         let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         VStack(alignment: .leading, spacing: 12) {
             words
