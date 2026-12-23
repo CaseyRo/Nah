@@ -235,7 +235,10 @@ struct BackButton: View {
             Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
                 .discTarget(onPhoto)
                 // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
-                .background(alignment: .bottomLeading) { Color.surface2.frame(width: Lane.rail - 8, height: 44 - photoFoot).offset(x: -10) }
+                .background(alignment: .bottomLeading) {
+                    Color.surface2.frame(width: Lane.rail - 8, height: 44 - photoFoot).offset(x: -10)
+                        .transaction { $0.animation = nil }  // it follows the scroll, not the disc's fade
+                }
         }
         .buttonStyle(PressStyle()).padding(.leading, 10)
         .accessibilityLabel("Back").accessibilityIdentifier("page.back")
