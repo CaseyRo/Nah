@@ -237,6 +237,28 @@ final class MotionCapture: XCTestCase {
 
     private let reduced = ["-reduceMotionDemo", "YES"]
 
+    /// Your circle: the ring opens with six, back to the feed.
+    func testCircleOpen() throws {
+        let app = try launch(["-circleMoved", "YES"])
+        app.buttons["header.circle"].tap()
+        Thread.sleep(forTimeInterval: 2.5)
+        app.buttons["page.back"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// The one move as it really comes: a ring of twelve was the last shown, and now there are thirteen.
+    func testCircleMove() throws { try circleMove([]) }
+    func testCircleMoveReduced() throws { try circleMove(reduced) }
+    private func circleMove(_ extra: [String]) throws {
+        let before = try launch(["-circleMoved", "NO", "-demoCircle", "12"] + extra)
+        before.buttons["header.circle"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        before.terminate()
+        let app = try launch(["-circleMoved", "NO", "-demoCircle", "13"] + extra)
+        app.buttons["header.circle"].tap()
+        Thread.sleep(forTimeInterval: 4)
+    }
+
     private func openComposer(_ app: XCUIApplication, _ kind: String) {
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1.2)

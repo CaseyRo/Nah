@@ -203,11 +203,11 @@ struct CirclePage: View {
 
     /// A face with its name, one button.
     private func person(_ p: Person, at: CGPoint, face: CGFloat, points: CGFloat, width: CGFloat, height: CGFloat, lines: Int, onRing: Bool, order: Int, of count: Int) -> some View {
-        // Drawn at its largest and scaled down, so a face stays sharp while it grows.
-        let drawn: CGFloat = max(face, 148)
+        // Drawn once and scaled, so an initial keeps its share of the face, whatever the text size, while it grows.
+        let drawn: CGFloat = 80
         return Button { open(p) } label: {
             VStack(spacing: onRing ? Ring.gap : 8) {
-                Avatar(person: p, size: drawn, scales: false).scaleEffect(face / drawn).frame(width: face, height: face)
+                Avatar(person: p, size: drawn, scales: false).dynamicTypeSize(.large).scaleEffect(face / drawn).frame(width: face, height: face)
                     .background { SwiftUI.Circle().fill(.surface2).padding(onRing ? -4 : 0) }  // the ring's line passes behind
                 Text(p.name).font(.system(size: points, weight: .semibold)).foregroundStyle(.text1)
                     .lineLimit(lines).minimumScaleFactor(0.75).multilineTextAlignment(.center)
