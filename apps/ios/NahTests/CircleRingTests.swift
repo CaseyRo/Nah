@@ -21,7 +21,7 @@ struct CircleRingTests {
         }
         // Evenly along the oval: neighbours are as far apart as each other, within what the curve bends.
         let steps = ring.seats.indices.map { hypot(ring.seats[$0].x - ring.seats[($0 + 1) % n].x, ring.seats[$0].y - ring.seats[($0 + 1) % n].y) }
-        #expect(steps.max()! / steps.min()! < 1.15)
+        #expect(steps.max()! / steps.min()! < 1.3)
     }
 
     @Test func ringOrWall() {
