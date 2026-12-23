@@ -318,3 +318,58 @@ final class PersonPageTests: XCTestCase {
         keep(app, "question still")
     }
 }
+
+/// A page with a header photo (DESIGN.md, Header photo).
+final class HeaderPhotoTests: XCTestCase {
+    @MainActor
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        (shot.name, shot.lifetime) = (name, .keepAlways)
+        add(shot)
+    }
+
+    /// Opens, pulls down, scrolls halfway and past the head, and goes back three ways to the feed as it was.
+    @MainActor
+    func testOpenScrollAndGoBackLeavesTheFeedAsItWas() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]
+        app.launch()
+        let name = app.buttons["name.1"], head = app.descendants(matching: .any)["page.head"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        let y = name.frame.minY
+        keep(app, "feed before")
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 2, dy: 0))
+        for way in ["control", "half", "swipe"] {
+            name.tap()
+            XCTAssertTrue(head.waitForExistence(timeout: 3))
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertGreaterThanOrEqual(head.frame.maxY, 400 - 1)
+            XCTAssertGreaterThanOrEqual(app.buttons["page.back"].frame.height, 44)
+            keep(app, "\(way) open")
+            if way == "control" {
+                let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 400)), withVelocity: .slow, thenHoldForDuration: 1.5)
+                Thread.sleep(forTimeInterval: 1)
+                for (step, d) in [("halfway", -200.0), ("past", -350.0)] {
+                    top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: d)), withVelocity: .slow, thenHoldForDuration: 0.3)
+                    Thread.sleep(forTimeInterval: 1)
+                    keep(app, step)
+                }
+                app.buttons["page.back"].tap()
+            } else if way == "half" {
+                edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 90, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.5)
+                Thread.sleep(forTimeInterval: 1)
+                XCTAssertTrue(head.exists)
+                keep(app, "half let go")
+                app.buttons["page.back"].tap()
+            } else {
+                edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 320, dy: 0)))
+            }
+            XCTAssertTrue(head.waitForNonExistence(timeout: 3), way)
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertEqual(name.frame.minY, y, accuracy: 1, way)
+            keep(app, "\(way) back")
+        }
+    }
+}

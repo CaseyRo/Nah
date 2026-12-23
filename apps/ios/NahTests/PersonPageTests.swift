@@ -44,3 +44,27 @@ struct PersonPageTests {
         #expect(Person(id: 1, name: "A").about == nil)
     }
 }
+
+/// DESIGN.md, Header photo: the fades hold 4.5:1 on a pure white picture.
+struct HeaderFadeTests {
+    private func luminance(_ rgb: [CGFloat]) -> CGFloat {
+        zip(rgb, [0.2126, 0.7152, 0.0722]).reduce(0) { $0 + $1.1 * ($1.0 <= 0.04045 ? $1.0 / 12.92 : pow(($1.0 + 0.055) / 1.055, 2.4)) }
+    }
+
+    private func rgb(_ color: Color) -> [CGFloat] {
+        var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return [r, g, b]
+    }
+
+    private func contrast(_ text: [CGFloat], fade: Double) -> CGFloat {
+        let ground = rgb(.ink).map { CGFloat(fade) * $0 + (1 - CGFloat(fade)) }  // over white
+        return (luminance(text) + 0.05) / (luminance(ground) + 0.05)
+    }
+
+    @MainActor @Test func lightTextHoldsOnAWhitePicture() {
+        #expect(contrast(rgb(.text1), fade: HeaderFade.words) >= 4.5)  // from the name's first line down
+        #expect(contrast([1, 1, 1], fade: HeaderFade.status) >= 4.5)  // the status bar
+        #expect(HeaderFade.rise == 80 + 16)  // the avatar and the gap: the name starts where the fade is full
+    }
+}
