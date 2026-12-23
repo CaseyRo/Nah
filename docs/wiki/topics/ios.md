@@ -50,7 +50,7 @@ On cmbp, from a worktree of the branch and from `apps/ios`, the [app README](../
 
 ## Gotchas [coverage: medium -- 3 sources]
 
-- **It builds only on cmbp.** On any other machine there is nothing to run.
+- **It builds only on cmbp and in Xcode Cloud.** On any other machine there is nothing to run.
 - **The circle is mocked.** Nothing in it is a real person, and nothing you do survives a relaunch.
 - **Faces, photos and covers are stand-ins**, and the five reactions are simple drawings, not the real illustrations; the [app README](../../../apps/ios/README.md) lists them.
 - **Never put `accessibilityHidden(condition)` on an ancestor of something hidden.** While the condition is false it un-hides everything hidden inside, and the clock's invisible date then covers the feed for VoiceOver. What lies on top is made modal instead. XCUITest lists hidden elements too, so the UI tests read the app's own list, `-axDump` (2026-12-22).
@@ -58,6 +58,9 @@ On cmbp, from a worktree of the branch and from `apps/ios`, the [app README](../
 - **Hiding the navigation bar switches off the swipe back** from the left edge; `EdgeSwipeBack` in `PersonPage.swift` turns it on again (2026-12-22).
 - **Your circle has a hidden way to try other sizes:** a long press on its title steps through 6, 9, 12, 13 and 40 people, in Release builds too. It goes when real circles arrive.
 - **Only a phone proves** on-device speech, Apple Music, other apps' audio resuming and 120Hz.
+- **2026-12-23: Apple's API does not show everything about a cloud workflow.** The post-action "TestFlight Internal Testing", which gives each build to the test group, exists only in App Store Connect and Xcode. Without it a build arrives in TestFlight as "ready to test" and no phone gets it, also when the group takes all builds. Make a new TestFlight workflow there, or copy it by hand.
+- **2026-12-23: a push can get no cloud run.** A pull request without a check on its last commit is not green; start the run in App Store Connect.
+- **2026-12-23: in the cloud, `tap()` can miss a round button.** With large text on the screen it picked a corner of the +'s square frame, so the composer tests tap its centre. On cmbp it does not happen; why is not known.
 - **The permission tests skip themselves** until the simulator has answered the permission, so read the skipped lines before calling a run complete.
 
 ## Sources
