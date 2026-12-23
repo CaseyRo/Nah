@@ -4,7 +4,7 @@ import Testing
 
 struct CircleRingTests {
     /// The space under the title: small, standard and large phone.
-    static let areas = [CGSize(width: 390, height: 660), CGSize(width: 402, height: 690), CGSize(width: 440, height: 770)]
+    nonisolated static let areas = [CGSize(width: 390, height: 660), CGSize(width: 402, height: 690), CGSize(width: 440, height: 770)]
     let name = CGSize(width: 52, height: 17), you = CGSize(width: 36, height: 17)
 
     @Test(arguments: [6, 7, 12], areas)
@@ -25,7 +25,7 @@ struct CircleRingTests {
     }
 
     @Test func ringOrWall() {
-        func ring(_ n: Int, _ area: CGSize = areas[1], largeText: Bool = false) -> Bool {
+        func ring(_ n: Int, _ area: CGSize = CircleRingTests.areas[1], largeText: Bool = false) -> Bool {
             circleRing(names: Array(repeating: name, count: n), you: you, area: area, largeText: largeText) != nil
         }
         #expect(ring(12) && !ring(13))
