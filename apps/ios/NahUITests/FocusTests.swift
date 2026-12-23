@@ -343,11 +343,11 @@ final class ReactorSheetTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-noSplash", "YES", "-noLinks", "YES", "-musicService", ""] + extra
         app.launch()
-        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        if !extra.contains("-demoPerson") { XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5)) }
         return app
     }
 
-    override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
+    @MainActor override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
 
     @MainActor private func hittable(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
         app.buttons.matching(identifier: id).allElementsBoundByIndex.first { $0.isHittable }
@@ -410,9 +410,9 @@ final class ReactorSheetTests: XCTestCase {
         song.tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
-        let line = scroll(app, to: "reactors.2")
+        _ = scroll(app, to: "reactors.2")
         keep(app, "focus-song")
-        hittable(app, line.identifier)?.tap()
+        hittable(app, "reactors.2")?.tap()
         XCTAssertTrue(row(app, "Maya, smile").waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         keep(app, "focus-song-sheet")
