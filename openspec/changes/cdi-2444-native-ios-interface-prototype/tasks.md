@@ -125,7 +125,11 @@ Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's
 - [x] 16.1 The date under a time is a footnote to it (CDI-2475); verify stills at normal and the largest standard text, 4.5:1 in light and dark, and that VoiceOver still says the weekday
 - [x] 16.2 A header photo behind the name on a person's page (CDI-2475); verify the words keep 4.5:1 on a white photo, stills in light, dark and the largest text sizes, and a page without one unchanged
 - [x] 16.3 A hundred friends (CDI-2476): your circle and the feed follow a long press on "Your circle"; verify scrolling stays smooth and write the findings in the issue
-- [ ] 16.4 Both together, the full suites, and a build on Casey's phone
+- [x] 16.4 Both together, the full suites, and a build on Casey's phone
+
+## 17. Reactions that do not take over
+
+- [ ] 17.1 From the fourth person on, reactions under your moment are one line, with everyone in a sheet after a tap (CDI-2477); verify unit and UI tests at 3, 4 and 25, no number anywhere, and stills on the feed, in focus and over a turned photo
 
 ## Later slices
 
