@@ -63,3 +63,10 @@
 **New topics:** none
 **Sources scanned:** 2
 **Sources changed:** 2: apps/ios/README.md and DESIGN.md, for Casey's feedback of 22 December (CDI-2448 to CDI-2459). The page also still called the clock an empty seam and the icon and TestFlight not built; corrected. No contradictions between the sources.
+
+## 2026-12-23
+
+**Topics updated:** ios
+**New topics:** none
+**Sources scanned:** 1
+**Sources changed:** 1: apps/ios/README.md, for Xcode Cloud, which now tests pull requests and sends merges to TestFlight. The page also said cmbp was the only place the app builds; corrected.

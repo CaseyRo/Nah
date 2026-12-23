@@ -12,7 +12,8 @@ final class ComposerTests: XCTestCase {
 
     @MainActor
     private func openComposer(_ app: XCUIApplication, _ kind: String) {
-        app.buttons["plus"].tap()
+        // In the centre, as a finger does. In Xcode Cloud, at large text sizes, tap() picks a corner of its frame, outside the round button.
+        app.buttons["plus"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled; a tap on an item still travelling misses it
         app.buttons["plus.\(kind)"].tap()
         XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))

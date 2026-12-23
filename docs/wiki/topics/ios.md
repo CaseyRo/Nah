@@ -2,7 +2,7 @@
 
 ## Purpose [coverage: high -- 6 sources]
 
-Sources span 2026-12-19 to 2026-12-22. The app is the interface prototype for Nah?: a native SwiftUI app for iPhone in `apps/ios`, built first so that the feed, the clock and the + can be felt on a phone before an MVP is built on them. Casey chose this after building several native iOS apps, and the reasoning is in the amendment to [ADR-0001](../../decisions/0001-flutter-over-pwa.md) and in [`PRODUCT.md`](../../../PRODUCT.md), Platform.
+Sources span 2026-12-19 to 2026-12-23. The app is the interface prototype for Nah?: a native SwiftUI app for iPhone in `apps/ios`, built first so that the feed, the clock and the + can be felt on a phone before an MVP is built on them. Casey chose this after building several native iOS apps, and the reasoning is in the amendment to [ADR-0001](../../decisions/0001-flutter-over-pwa.md) and in [`PRODUCT.md`](../../../PRODUCT.md), Platform.
 
 It does not replace the Flutter [app](mobile.md), which stays as the M1 walking skeleton and is not extended. Whether the MVP is native, and what that means for Android, is decided once the prototype has been used. Until then both exist, and only the Flutter app talks to the [server](server.md).
 
@@ -28,8 +28,8 @@ The views take plain people and moments, so a real client can replace the mocked
 ## Talks To [coverage: medium -- 2 sources]
 
 - **Apple**, twice: the place lookup, once each time a composer opens with location access allowed, and the preview of a song chosen from Apple Music, by its store id. Song previews are streamed from Apple too. Nothing a person writes, records or photographs leaves the phone, and the app keeps nothing.
-- **cmbp**, the Mac with Xcode, which is the only place it builds (Xcode 27, xcodegen and the iOS 27 simulators). cc1 has no Xcode.
-- **TestFlight**, through `./testflight.sh` on cmbp, under the bundle id `berlin.casey.nah`. The Flutter app's `works.cdit.nah` is a placeholder.
+- **cmbp**, the Mac with Xcode, where it is built and tried by hand (Xcode 27, xcodegen and the iOS 27 simulators). cc1 has no Xcode.
+- **TestFlight**, through Xcode Cloud on every merge to `main` that changes `apps/ios` (`./testflight.sh` on cmbp is the way by hand), under the bundle id `berlin.casey.nah`. The Flutter app's `works.cdit.nah` is a placeholder.
 
 ## Key Decisions [coverage: medium -- 3 sources]
 
