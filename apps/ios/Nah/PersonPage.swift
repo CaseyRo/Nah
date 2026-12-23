@@ -16,7 +16,6 @@ struct PersonPage: View {
     @State private var position = ScrollPosition()
     @Environment(Reacting.self) private var reacting
     @Environment(\.reducedMotion) private var reduced
-    @Environment(\.dismiss) private var dismiss
 
     private var shown: ArraySlice<Moment> { moments.prefix(pages * pageLength) }
     private var clockLabels: [ClockLabel] { shown.compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } } }
@@ -66,7 +65,7 @@ struct PersonPage: View {
         }
         // The page scrolls under the status bar and under the back control; both stand on solid ground.
         .overlay(alignment: .top) { Color.clear.frame(height: 0).background(.surface2, ignoresSafeAreaEdges: .top) }
-        .overlay(alignment: .topLeading) { back }
+        .overlay(alignment: .topLeading) { BackButton() }
         .background(Color.surface2.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .environment(\.onPage, true)
@@ -76,18 +75,6 @@ struct PersonPage: View {
             if moments.contains(where: { $0.id == id }) { pages = 10; try? await Task.sleep(for: .seconds(1)); position.scrollTo(id: id, anchor: .center) }
         }
         #endif
-    }
-
-    private var back: some View {
-        Button { dismiss() } label: {
-            Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
-                .frame(width: 44, height: 44).contentShape(.rect)
-                // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
-                .background(alignment: .leading) { Color.surface2.frame(width: Lane.rail - 8).offset(x: -10) }
-        }
-        .buttonStyle(PressStyle()).padding(.leading, 10)
-        .accessibilityLabel("Back").accessibilityIdentifier("page.back")
-        .accessibilitySortPriority(1)  // read first, as it stands first
     }
 
     private var head: some View {
@@ -103,6 +90,23 @@ struct PersonPage: View {
         .accessibilityLabel([person.name, person.about?.replacingOccurrences(of: " · ", with: ", "), first].compactMap { $0 }.joined(separator: ". "))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("page.head")
+    }
+}
+
+/// A pushed page's way back, over a hidden navigation bar.
+struct BackButton: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
+                .frame(width: 44, height: 44).contentShape(.rect)
+                // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
+                .background(alignment: .leading) { Color.surface2.frame(width: Lane.rail - 8).offset(x: -10) }
+        }
+        .buttonStyle(PressStyle()).padding(.leading, 10)
+        .accessibilityLabel("Back").accessibilityIdentifier("page.back")
+        .accessibilitySortPriority(1000)  // read first, as it stands first
     }
 }
 

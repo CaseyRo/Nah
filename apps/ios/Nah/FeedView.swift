@@ -19,7 +19,7 @@ struct Wordmark: View {
 }
 
 /// Where the feed's header, names and faces lead.
-enum Route: Hashable { case person(Person) }
+enum Route: Hashable { case person(Person), circle }
 
 struct FeedView: View {
     let circle: Circle
@@ -34,6 +34,7 @@ struct FeedView: View {
     /// The page's rows are their own zoom sources: the feed behind it has the same moments.
     @Namespace private var pageZoom
     @State private var path: [Route] = []
+    @State private var circleSize = CirclePage.startSize
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
@@ -134,6 +135,8 @@ struct FeedView: View {
                         case .person(let p):
                             PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
                                        focus: FocusLink(space: pageZoom, open: open))
+                        case .circle:
+                            CirclePage(circle: circle, size: $circleSize, open: openPage)
                         }
                     }
             }
@@ -154,6 +157,7 @@ struct FeedView: View {
         .task {  // `-demoPerson 1`: open that person's page, for stills
             if UserDefaults.standard.object(forKey: "demoPerson") != nil, let p = circle.people.first(where: { $0.id == UserDefaults.standard.integer(forKey: "demoPerson") }) { openPage(p) }
         }
+        .task { if UserDefaults.standard.bool(forKey: "openCircle") { openCircle() } }  // for stills
         .task { await AXDump.run() }
         #endif
         .fullScreenCover(item: Binding(get: { reduced ? nil : focus }, set: { focus = $0 })) { f in
@@ -178,6 +182,11 @@ struct FeedView: View {
         path.append(.person(person))
     }
 
+    private func openCircle() {
+        reacting.open = nil
+        if path.isEmpty { path = [.circle] }
+    }
+
     private func open(_ f: Focus) {
         reacting.open = nil  // an open reaction row folds first
         if reduced { withAnimation(.easeInOut(duration: 0.25)) { focus = f } } else { focus = f }
@@ -186,11 +195,15 @@ struct FeedView: View {
     private var header: some View {
         ZStack {
             HStack {
-                HStack(spacing: -8) {
-                    ForEach(circle.people.dropFirst().prefix(3)) { p in
-                        Avatar(person: p, size: 24).overlay { SwiftUI.Circle().stroke(Color.surface2, lineWidth: 1.5) }
+                Button(action: openCircle) {
+                    HStack(spacing: -8) {
+                        ForEach(circle.people.dropFirst().prefix(3)) { p in
+                            Avatar(person: p, size: 24).overlay { SwiftUI.Circle().stroke(Color.surface2, lineWidth: 1.5) }
+                        }
                     }
+                    .padding(.vertical, 10).contentShape(.rect)  // 44pt
                 }
+                .buttonStyle(PressStyle()).padding(.vertical, -10).accessibilityLabel("Your circle").accessibilityIdentifier("header.circle")
                 Spacer()
                 Button { openPage(circle.me) } label: {
                     Avatar(person: circle.me, size: 32).padding(6).contentShape(.rect)  // 44pt
