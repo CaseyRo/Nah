@@ -62,6 +62,16 @@ extension Font {
     static var marker: Font { .subheadline }
 }
 
+/// The Ink fades over a header photo (DESIGN.md, Header photo), measured to hold 4.5:1 on a white picture.
+nonisolated enum HeaderFade {
+    /// Behind the words, which are Text 1's dark value.
+    static let words = 0.70
+    /// Behind the status bar, whose text is white there.
+    static let status = 0.62
+    /// From the avatar's top to the name's first line: the fade rises from nothing to `words` over it.
+    static let rise: CGFloat = 96
+}
+
 /// Layout tokens of the feed (DESIGN.md Layout).
 nonisolated enum Lane {
     static let width: CGFloat = 72

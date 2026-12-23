@@ -5,6 +5,8 @@ struct Person: Identifiable, Hashable {
     let name: String
     /// An image-asset name; nil means initials.
     var face: String? = nil
+    /// The photo behind the head of their page, an image-asset name; nil means none.
+    var header: String? = nil
     /// What they chose to show on their page; nil is "Rather not tell".
     var gender: String? = nil
     var pronouns: String? = nil
@@ -77,11 +79,11 @@ struct Circle {
     }
 
     static func mocked(now: Date) -> Circle {
-        let me = Person(id: 0, name: "You", face: "face-you", gender: "Man", pronouns: "he/him")
-        let maya = Person(id: 1, name: "Maya", face: "face-maya", gender: "Woman", pronouns: "she/her", orientation: "Bisexual")
-        let sam = Person(id: 2, name: "Sam", face: "face-sam", pronouns: "they/them", orientation: "Queer")
+        let me = Person(id: 0, name: "You", face: "face-you", header: "header-you", gender: "Man", pronouns: "he/him")
+        let maya = Person(id: 1, name: "Maya", face: "face-maya", header: "header-maya", gender: "Woman", pronouns: "she/her", orientation: "Bisexual")
+        let sam = Person(id: 2, name: "Sam", face: "face-sam", header: "header-sam", pronouns: "they/them", orientation: "Queer")
         let ana = Person(id: 3, name: "Ana", pronouns: "she/her")
-        let jonas = Person(id: 4, name: "Jonas", face: "face-jonas"), bram = Person(id: 6, name: "Bram")
+        let jonas = Person(id: 4, name: "Jonas", face: "face-jonas", header: "header-jonas"), bram = Person(id: 6, name: "Bram")
         let lotte = Person(id: 5, name: "Lotte", face: "face-lotte", gender: "Woman, mostly", orientation: "I fall for people, not for types")
 
         // Day 0 is the latest day that has no moment in the future.

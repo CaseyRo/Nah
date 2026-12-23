@@ -127,11 +127,18 @@ private struct CloseMark: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark").font(.system(size: 15, weight: .medium)).foregroundStyle(.text2)
-                .frame(width: 32, height: 32).background(disc ? Color.surface1 : .clear, in: .circle)
-                .frame(width: 44, height: 44).contentShape(.rect)
+                .discTarget(disc)
         }
         .buttonStyle(PressStyle()).padding(.trailing, 10)
         .accessibilityLabel("Close").accessibilityIdentifier("focus.close")
+    }
+}
+
+extension View {
+    /// A glyph's 44pt target, on a solid 32pt disc where a picture lies under it.
+    func discTarget(_ disc: Bool) -> some View {
+        frame(width: 32, height: 32).background(disc ? Color.surface1 : .clear, in: .circle)
+            .frame(width: 44, height: 44).contentShape(.rect)
     }
 }
 
