@@ -232,9 +232,14 @@ struct CirclePage: View {
         let last = UserDefaults.standard.array(forKey: "circleRing") as? [Int]
         if held == nil, ring(members, area) == nil, playsTheMove(lastRing: last, count: members.count, moved: UserDefaults.standard.bool(forKey: "circleMoved")) {
             let before = members.filter { last!.contains($0.id) }
-            if ring(before, area) != nil { play(from: before) }
+            if ring(before, area) != nil {
+                // Onto the ring at once: otherwise they are seen flying there from the wall.
+                var now = Transaction()
+                now.disablesAnimations = true
+                withTransaction(now) { play(from: before) }
+            }
         }
-        here = true
+        Task { here = true }  // a turn later, so their arrival has its own animation
         remember(area)
     }
 
