@@ -249,7 +249,8 @@ final class PersonPageTests: XCTestCase {
     /// The question at the largest text: the buttons take a line each and can be reached.
     @MainActor
     func testTheQuestionAtTheLargestTextSize() {
-        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-demoPerson", "2"])
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        app.buttons["name.3"].tap()
         XCTAssertTrue(head(app).waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         app.buttons["page.more"].tap()
@@ -267,7 +268,8 @@ final class PersonPageTests: XCTestCase {
 
     @MainActor
     func testTheQuestionStill() {
-        let app = launch(["-demoPerson", "2"])
+        let app = launch()
+        app.buttons["name.3"].tap()
         XCTAssertTrue(head(app).waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         app.buttons["page.more"].tap()
