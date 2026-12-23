@@ -105,6 +105,27 @@ final class CirclePageTests: XCTestCase {
         XCTAssertTrue(app.buttons["name.1"].isHittable)  // from the top
     }
 
+    /// A feed scrolled down, then more friends: it is read from the top again, under Reduce Motion too.
+    @MainActor
+    func testAFullerFeedStartsAtTheTop() { fullerFeedStartsAtTheTop([]) }
+    @MainActor
+    func testAFullerFeedStartsAtTheTopUnderReduceMotion() { fullerFeedStartsAtTheTop(["-reduceMotionDemo", "YES"]) }
+
+    @MainActor
+    private func fullerFeedStartsAtTheTop(_ args: [String]) {
+        let app = launch(args)
+        app.swipeUp()
+        app.swipeUp()
+        openCircle(app)
+        for _ in 0..<4 { app.staticTexts["circle.title"].press(forDuration: 1) }  // 9, 12, 13, 40
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["page.back"].tap()
+        XCTAssertTrue(app.staticTexts["circle.title"].waitForNonExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'name.'")).firstMatch
+        XCTAssertEqual(first.frame.minY, app.buttons["header.you"].frame.maxY, accuracy: 40)
+    }
+
     /// What VoiceOver reads, from the app's own list: you, then everyone by name, and nothing for the ring's line.
     @MainActor
     func testVoiceOverReadsByNameAndNothingHidden() throws {
