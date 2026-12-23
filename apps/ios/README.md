@@ -17,7 +17,7 @@ On the Mac that has Xcode (cMBP), from this folder:
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
-A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too). `-demoCircle 13` starts Your circle with that many people (6, 9, 12, 13 or 40), and `-openCircle YES` opens it. `-demoPerson 1` opens that person's page (0 is yours); with it, `-demoScrollTo 107` shows every moment and puts that one in the middle.
+A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too). `-demoCircle 13` starts the circle and its feed with that many people (6, 9, 12, 13, 40 or 100), and `-openCircle YES` opens it. `-demoPerson 1` opens that person's page (0 is yours); with it, `-demoScrollTo 107` shows every moment and puts that one in the middle.
 
 ## A person's page
 
@@ -25,7 +25,7 @@ A tap on a name or a face, or on your avatar in the header, pushes the page (`Pe
 
 ## Your circle
 
-The three faces in the header push it (`CirclePage.swift`): a ring around you up to twelve people, a wall of faces from then on or when the ring does not fit. The mock has six people; in every build a long press on the title "Your circle" steps through 6, 9, 12, 13 and 40 and back, to try it until real circles arrive. From 12 to 13 the ring's one move to the wall plays.
+The three faces in the header push it (`CirclePage.swift`): a ring around you up to twelve people, a wall of faces from then on or when the ring does not fit. The mock has six people; in every build a long press on the title "Your circle" steps through 6, 9, 12, 13, 40 and 100 and back, to try it until real circles arrive. From 12 to 13 the ring's one move to the wall plays. The feed follows: whoever is in the circle also posts and reacts (`Nah/Hundred.swift`, the same every launch; six is the feed as it was), and after a change of size it is read from the top again.
 
 ## TestFlight
 

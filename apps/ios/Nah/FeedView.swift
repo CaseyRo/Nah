@@ -21,6 +21,18 @@ struct Wordmark: View {
 /// Where the feed's header, names and faces lead.
 enum Route: Hashable { case person(Person), circle }
 
+/// Where the scroll is, for the timeline clock alone: it changes every frame, and the rows of a long feed must not be made again with it.
+@Observable private final class Scrolled {
+    var middleY: CGFloat = 0
+    var moving = false
+}
+
+/// Re-runs only itself when what it reads changes.
+private struct Watching<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View { content() }
+}
+
 struct FeedView: View {
     /// State, as ending a connection takes someone out of it.
     @State var circle: Circle
@@ -44,8 +56,9 @@ struct FeedView: View {
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
-    @State private var middleY: CGFloat = 0
-    @State private var scrolling = false
+    @State private var scrolled = Scrolled()
+    /// Reduce Motion: the moment whose time stands out, the one nearest the middle.
+    @State private var nearest: Int?
     /// How far the feed is pulled down past its top.
     @State private var pull: CGFloat = 0
     /// The gap the pull's mocked load holds open, and the clock that sits in it.
@@ -88,7 +101,6 @@ struct FeedView: View {
     /// The pull still has its moment to bring.
     private var waiting: Bool { !arrived && circle.arriving != nil }
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
-    private var nearest: Int? { reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil }
     private var clockLabels: [ClockLabel] {
         (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
     }
@@ -103,7 +115,7 @@ struct FeedView: View {
                 Rectangle().fill(.surface4).frame(height: 1).opacity(splash ? 0 : 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
-                        TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling && !pulling, shown: $clockShown).frame(width: Lane.width)
+                        Watching { TimelineClockLayer(labels: clockLabels, middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
                             .opacity(pulling ? 0 : 1)  // the pull has its own clock
                     }
                 }
@@ -206,7 +218,7 @@ struct FeedView: View {
     /// and the scroll gives up their height without animation, as an animated scroll does not keep step with the layout.
     private func end(_ person: Person) {
         let rows = added + circle.moments
-        let offset = middleY - clockMid
+        let offset = scrolled.middleY - clockMid
         let tops = rows.map { (labelYs[$0.id] ?? 0) - 27 }  // a row's top is this far above its time's middle
         let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] <= offset }
         let height = above.reduce(0) { $0 + tops[$1 + 1] - tops[$1] }
@@ -305,18 +317,18 @@ struct FeedView: View {
         })
         .onScrollGeometryChange(for: CGFloat.self, of: {
             $0.contentOffset.y + ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2
-        }, action: { middleY = $1 })
+        }, action: { scrolled.middleY = $1; emphasise() })
         .onScrollGeometryChange(for: CGFloat.self, of: { ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2 }, action: { clockMid = $1 })
         .onScrollGeometryChange(for: CGFloat.self, of: { max(0, -($0.contentOffset.y + $0.contentInsets.top)) }, action: { pull = $1 })
         // Scrolled up while the gap is held: the person has moved on, so the hold ends at once.
         .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 8 }, action: { _, up in
-            if up, scrolling, holding { endHold() }
+            if up, scrolled.moving, holding { endHold() }
         })
         #if DEBUG
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }, action: { debugOffset = $1; debugFlag(4, $1 < -72) })
         #endif
         .onScrollPhaseChange { old, phase in
-            scrolling = phase.isScrolling
+            scrolled.moving = phase.isScrolling
             if phase.isScrolling { reacting.open = nil }
             if !reduced, old == .interacting, phase != .interacting, pull >= pullAt, !holding { refreshing = Task { await refresh() } }
         }
@@ -353,8 +365,14 @@ struct FeedView: View {
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
         MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
                   clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
-                  labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
+                  labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0; emphasise() }))
             .accessibilityFocused($focused, equals: m.id)
+    }
+
+    private func emphasise() {
+        guard reduced else { return }
+        let id = nearestLabelID(labels: clockLabels, middleY: scrolled.middleY)
+        if id != nearest { nearest = id }
     }
 
     /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
