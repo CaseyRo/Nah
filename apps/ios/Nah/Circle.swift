@@ -84,7 +84,7 @@ struct Circle {
         let sam = Person(id: 2, name: "Sam", face: "face-sam", header: "header-sam", pronouns: "they/them", orientation: "Queer")
         let ana = Person(id: 3, name: "Ana", pronouns: "she/her")
         let jonas = Person(id: 4, name: "Jonas", face: "face-jonas", header: "header-jonas"), bram = Person(id: 6, name: "Bram")
-        let lotte = Person(id: 5, name: "Lotte", face: "face-lotte", header: "header-jonas", gender: "Woman, mostly", orientation: "I fall for people, not for types")
+        let lotte = Person(id: 5, name: "Lotte", face: "face-lotte", gender: "Woman, mostly", orientation: "I fall for people, not for types")
 
         // Day 0 is the latest day that has no moment in the future.
         let cal = Calendar.current
