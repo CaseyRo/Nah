@@ -53,7 +53,7 @@ struct CircleRingTests {
         let ada = Circle.extras[0], left = circle.without(circle.people[2]).without(ada)
         #expect(left.members(6).map(\.name) == ["Ana", "Bram", "Jonas", "Lotte", "Maya"])
         #expect(left.members(13).count == 11 && !left.members(13).contains(ada) && !left.has(ada) && left.has(left.me))
-        #expect(Circle.extras.compactMap(\.face).count == 10)
+        #expect(Circle.extras.count == 94 && Circle.extras.compactMap(\.face).count == 45)
         #expect(Circle.extras.allSatisfy { circle.moments(of: $0).count == 1 && !circle.moments.map(\.by).contains($0) })
     }
 }

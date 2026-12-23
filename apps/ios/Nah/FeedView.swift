@@ -163,6 +163,10 @@ struct FeedView: View {
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
         .onChange(of: path) { (reacting.open, reacting.paged) = (nil, !path.isEmpty) }
+        .onChange(of: circleSize) {  // the feed follows the circle, behind it, and is read from the top again
+            circle = circle.sized(circleSize)
+            position.scrollTo(edge: .top)
+        }
         #if DEBUG
         .task {  // `-demoPerson 1`: open that person's page, for stills
             if UserDefaults.standard.object(forKey: "demoPerson") != nil, let p = circle.people.first(where: { $0.id == UserDefaults.standard.integer(forKey: "demoPerson") }) { openPage(p) }
