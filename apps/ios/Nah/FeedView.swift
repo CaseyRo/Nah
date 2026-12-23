@@ -67,6 +67,8 @@ struct FeedView: View {
     @Namespace private var pageZoom
     @State private var path: [Route] = []
     @State private var circleSize = CirclePage.startSize
+    /// The circle changed size: the feed starts at the top when it is seen again.
+    @State private var resized = false
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
@@ -189,10 +191,13 @@ struct FeedView: View {
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
         .onChange(of: reduced) { emphasise() }  // switched while the app is open
-        .onChange(of: path) { (reacting.open, reacting.paged) = (nil, !path.isEmpty) }
+        .onChange(of: path) {
+            (reacting.open, reacting.paged) = (nil, !path.isEmpty)
+            if path.isEmpty, resized { resized = false; position.scrollTo(edge: .top) }  // asked while the circle covers it, it does not hold under Reduce Motion
+        }
         .onChange(of: circleSize) {  // the feed follows the circle, behind it, and is read from the top again
             circle = circle.sized(circleSize)
-            position.scrollTo(edge: .top)
+            resized = true
         }
         #if DEBUG
         .task {  // `-demoPerson 1`: open that person's page, for stills
