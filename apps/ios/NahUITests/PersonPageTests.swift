@@ -195,6 +195,32 @@ final class PersonPageTests: XCTestCase {
         XCTAssertFalse(app.buttons["name.1"].isHittable)
     }
 
+    /// From deep in a hundred's feed: Chidi's rows above go, and the one under theirs stays where it was.
+    @MainActor
+    func testEndingWithAnExtraFromTheFullerFeedKeepsThePlace() {
+        let app = launch(["-demoCircle", "100", "-demoScrollTo", "1006"])
+        Thread.sleep(forTimeInterval: 3)
+        let name = app.buttons["name.1006"]
+        XCTAssertTrue(name.isHittable)
+        let gone = name.frame.minY
+        let below = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'name.'")).allElementsBoundByIndex
+            .first { $0.frame.minY > gone + 20 && $0.label != "Chidi" }!
+        let id = below.identifier
+        keep(app, "hundred before")
+        ask(app, from: "name.1006")
+        app.buttons["page.stay"].tap()
+        app.buttons["page.back"].tap()
+        XCTAssertTrue(head(app).waitForNonExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let y = app.buttons[id].frame.minY
+        ask(app, from: "name.1006")
+        end(app)
+        keep(app, "hundred after")
+        for i in 1002...1007 { XCTAssertFalse(app.buttons["name.\(i)"].exists) }
+        XCTAssertGreaterThanOrEqual(app.buttons[id].frame.minY, gone - 30)
+        XCTAssertLessThanOrEqual(app.buttons[id].frame.minY, y + 30)
+    }
+
     /// Their row still fades on the feed for a moment: a tap there opens neither their voice nor their page.
     @MainActor
     func testNothingOfTheirsOpensWhileItLeaves() {

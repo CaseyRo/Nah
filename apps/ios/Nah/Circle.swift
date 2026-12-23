@@ -61,6 +61,8 @@ struct Circle {
     let earlier: [Moment]
     /// Whose connection ended, so an extra person (below) does not come back.
     var gone: Set<Int> = []
+    /// What the extra people shared in the feed's days; `sized` puts in those who are in the circle.
+    var others: [Moment] = []
 
     /// Everything on one person's page, newest first; `added` is what was posted or pulled since launch.
     func moments(of person: Person, added: [Moment] = []) -> [Moment] {
@@ -75,7 +77,7 @@ struct Circle {
         func kept(_ all: [Moment]) -> [Moment] {
             all.filter { $0.by != person }.map { var m = $0; m.reactions.removeAll { $0.0 == person }; return m }
         }
-        return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier), gone: gone.union([person.id]))
+        return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier), gone: gone.union([person.id]), others: kept(others))
     }
 
     static func mocked(now: Date) -> Circle {
@@ -196,19 +198,30 @@ struct Circle {
         // The extras' one first moment each: pages only, never the feed.
         let firsts = extras.enumerated().map { i, p in text(201 + i, p, -150 - i, 12, 0, firstLines[i % firstLines.count]) }
         let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
-        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving, earlier: (older + firsts).sorted { $0.at > $1.at })
+        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving, earlier: (older + firsts).sorted { $0.at > $1.at },
+                      others: Self.hundred(at: at, walk: anaWords))
     }
 }
 
 // shortcut: extra people so Your circle can be tried past six; goes when real circles arrive.
 extension Circle {
-    /// In the order they join: the first six make twelve, the seventh is the thirteenth.
+    /// In the order they join: the first six make twelve, the seventh is the thirteenth; all 94 make a hundred.
     static let extras: [Person] = [
         ("Ada", nil), ("Chidi", "chidi"), ("Greta", "greta"), ("Thiago", "thiago"), ("Emil", nil), ("Hanna", nil),
         ("Leila", "leila"), ("Kwame", "kwame"), ("Mei", nil), ("Yusuf", "yusuf"), ("Daan", nil), ("Rosa", "rosa"),
         ("Ines", nil), ("Lakshmi", "lakshmi"), ("Finn", nil), ("Carla", "carla"), ("Elif", nil), ("Ingrid", "ingrid"),
         ("Noor", nil), ("Kenji", nil), ("Aroha", nil), ("Mateo", nil), ("Zanele", nil), ("Arjun", nil), ("Siobhan", nil), ("Tomasz", nil),
         ("Yara", nil), ("Hiro", nil), ("Amara", nil), ("Nils", nil), ("Farid", nil), ("Oluwaseun", nil), ("Anh", nil), ("Paz", nil),
+        ("Bich", "bich"), ("Jean-Baptiste", nil), ("Soo-jin", "soojin"), ("Camille", "camille"), ("María José", nil), ("Rafael", "rafael"),
+        ("Anand", "anand"), ("Oluwadamilare", nil), ("Dariush", "dariush"), ("Andrés", "andres"), ("Aleksandra", nil), ("Paolo", "paolo"),
+        ("Wei", "wei"), ("Priya", nil), ("Julio", "julio"), ("Adaeze", "adaeze"), ("Hamza", nil), ("Marisol", "marisol"),
+        ("Thandiwe", "thandiwe"), ("Ottilie", nil), ("Nur Aisyah", "aisyah"), ("Amira", "amira"), ("Kofi", nil), ("Siti", "siti"),
+        ("Fatima", "fatima"), ("Saoirse", nil), ("Trudi", "trudi"), ("Anne-Marie", "annemarie"), ("Benedikt", nil), ("Li Na", "lina"),
+        ("Haruka", "haruka"), ("Xochitl", nil), ("Kiran", "kiran"), ("Babajide", "babajide"), ("Ren", nil), ("Omar", "omar"),
+        ("Luca", "luca"), ("Mikael", nil), ("Diego", "diego"), ("Noa", "noa"), ("Zsófia", nil), ("Chiamaka", "chiamaka"),
+        ("Nia", "nia"), ("Idris", nil), ("Margarethe", "margarethe"), ("Solveig", "solveig"), ("Aiyana", nil), ("Henriette", "henriette"),
+        ("Bao", "bao"), ("Pieter", nil), ("Torsten", "torsten"), ("Freya", "freya"), ("Lucia", nil), ("Theo", nil),
+        ("Nadia", nil), ("Ibrahim", nil), ("Kaia", nil), ("Stellan", nil), ("Rukhsana", nil), ("Ji-ho", nil),
     ].enumerated().map { i, p in Person(id: 100 + i, name: p.0, face: p.1.map { "face-\($0)" }) }
 
     private static let firstLines = [

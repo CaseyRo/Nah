@@ -84,6 +84,25 @@ final class CirclePageTests: XCTestCase {
         XCTAssertTrue(app.buttons["circle.100"].isHittable)  // Ada, first on the wall
     }
 
+    @MainActor
+    func testTheFeedFollowsAHundredAndBack() {
+        let app = launch(["-demoCircle", "40"])
+        openCircle(app)
+        let title = app.staticTexts["circle.title"], back = app.buttons["page.back"]
+        title.press(forDuration: 1)  // 100
+        Thread.sleep(forTimeInterval: 1)
+        back.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["name.1000"].waitForExistence(timeout: 3))  // Ada, one of the extra people
+        openCircle(app)
+        title.press(forDuration: 1)  // 6
+        Thread.sleep(forTimeInterval: 1)
+        back.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["name.1000"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["name.1"].isHittable)  // from the top
+    }
+
     /// What VoiceOver reads, from the app's own list: you, then everyone by name, and nothing for the ring's line.
     @MainActor
     func testVoiceOverReadsByNameAndNothingHidden() throws {
