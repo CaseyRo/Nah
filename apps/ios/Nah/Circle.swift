@@ -52,7 +52,7 @@ struct Moment: Identifiable {
 struct Circle {
     let me: Person
     let people: [Person]
-    let moments: [Moment]  // newest first
+    var moments: [Moment]  // newest first
     /// What the first pull to refresh brings: newer than every moment above. Nil once its poster's connection ended.
     let arriving: Moment?
     /// Older than the feed: only a person's page shows these. Newest first.

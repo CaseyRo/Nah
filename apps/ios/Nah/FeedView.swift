@@ -189,26 +189,36 @@ struct FeedView: View {
         path.append(.person(person))
     }
 
-    /// Takes them out of everything. What is on screen stays where it was: the scroll gives up the height of their rows above it.
+    /// Takes them out of everything. What is on screen stays where it was: first their rows wholly above it go, unseen,
+    /// and the scroll gives up their height without animation, as an animated scroll does not keep step with the layout.
     private func end(_ person: Person) {
         let rows = added + circle.moments
         let offset = middleY - clockMid
         let tops = rows.map { (labelYs[$0.id] ?? 0) - 27 }  // a row's top is this far above its time's middle
-        let above = rows.indices.dropLast().filter { rows[$0].by == person }.reduce(0) { $0 + max(0, min(tops[$1 + 1], offset) - tops[$1]) }
+        let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] <= offset }
+        let height = above.reduce(0) { $0 + tops[$1 + 1] - tops[$1] }
+        let ids = Set(above.map { rows[$0].id })
         let landing = rows.indices.first { rows[$0].by != person && tops[$0] >= offset }.map { rows[$0].id }
-        leaving = nil
-        reacting.open = nil
-        if reduced { feedShown = false }
-        withAnimation(reduced ? nil : .settle) {
-            circle = circle.without(person)
-            added.removeAll { $0.by == person }
-            if above > 0 { position.scrollTo(y: max(0, offset - above)) }
+        withTransaction(Transaction(animation: nil)) {
+            circle.moments.removeAll { ids.contains($0.id) }
+            added.removeAll { ids.contains($0.id) }
+            if height > 0 { position.scrollTo(y: max(0, offset - height)) }
         }
-        if reduced { withAnimation(.easeOut(duration: 0.25)) { feedShown = true } }
-        focused = landing ?? circle.moments.last?.id
-        var done = AttributedString("Connection ended.")
-        done.accessibilitySpeechAnnouncementPriority = .high  // not to be cut off by the row VoiceOver lands on
-        AccessibilityNotification.Announcement(done).post()
+        Task {
+            try? await Task.sleep(for: .milliseconds(50))  // the unseen step is on screen before the seen one starts
+            leaving = nil
+            reacting.open = nil
+            if reduced { feedShown = false }
+            withAnimation(reduced ? nil : .settle) {
+                circle = circle.without(person)
+                added.removeAll { $0.by == person }
+            }
+            if reduced { withAnimation(.easeOut(duration: 0.25)) { feedShown = true } }
+            focused = landing ?? circle.moments.last?.id
+            var done = AttributedString("Connection ended.")
+            done.accessibilitySpeechAnnouncementPriority = .high  // not to be cut off by the row VoiceOver lands on
+            AccessibilityNotification.Announcement(done).post()
+        }
     }
 
     private func open(_ f: Focus) {
