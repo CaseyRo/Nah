@@ -79,3 +79,10 @@ Later the same day: three gotchas from the first cloud runs, by hand (COS-873).
 **New topics:** none
 **Sources scanned:** 2
 **Sources changed:** 2: apps/ios/README.md and DESIGN.md, for a person's page, your circle and ending a connection (CDI-2468). No contradictions between the sources.
+
+## 2026-12-23, third compile
+
+**Topics updated:** ios
+**New topics:** none
+**Sources scanned:** 2
+**Sources changed:** 2: apps/ios/README.md and DESIGN.md, for the header photo, the quieter dates and a hundred friends (CDI-2475, CDI-2476). No contradictions between the sources.

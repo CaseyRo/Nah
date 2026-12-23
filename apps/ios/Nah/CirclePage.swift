@@ -289,9 +289,9 @@ struct CirclePage: View {
         withTransaction(now) { (held, gone, generation) = (nil, false, generation + 1) }
     }
 
-    /// Prototype only: 6, 9, 12, 13, 40 and round again; from 12 to 13 the move plays every time.
+    /// Prototype only: 6, 9, 12, 13, 40, 100 and round again; from 12 to 13 the move plays every time.
     private func step() {
-        let next = [6, 9, 12, 13, 40].first { $0 > size } ?? 6
+        let next = [6, 9, 12, 13, 40, 100].first { $0 > size } ?? 6
         let twelve = circle.members(size)
         move?.cancel()
         if size == 12, next == 13, ring(twelve, area) != nil {

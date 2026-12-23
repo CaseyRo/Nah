@@ -20,6 +20,8 @@ extension ShapeStyle where Self == Color {
     nonisolated static var surface5: Color { dynamic(0xE4DFDC, 0x403B38) }
     nonisolated static var text1: Color { dynamic(0x1D1917, 0xF2EEEB) }
     nonisolated static var text2: Color { dynamic(0x706A67, 0xA7A19D) }
+    /// A footnote to Text 2 (the date under a time): the lightest that keeps 4.5:1 on Surface 2.
+    nonisolated static var textNote: Color { dynamic(0x77716D, 0x857F7B) }
     /// Placeholder and disabled text; in focus, a waveform that is not playing. Dark value set 2026-12-21 between Text 2 and Text 4.
     nonisolated static var text3: Color { dynamic(0xA39D99, 0x7B7571) }
     nonisolated static var text4: Color { dynamic(0xC2BCB8, 0x5A5450) }
@@ -58,6 +60,16 @@ extension Font {
     static var label: Font { .system(.subheadline, weight: .medium) }
     static var nahCaption: Font { .footnote.weight(.medium).monospacedDigit() }
     static var marker: Font { .subheadline }
+}
+
+/// The Ink fades over a header photo (DESIGN.md, Header photo), measured to hold 4.5:1 on a white picture.
+nonisolated enum HeaderFade {
+    /// Behind the words, which are Text 1's dark value.
+    static let words = 0.70
+    /// Behind the status bar, whose text is white there.
+    static let status = 0.62
+    /// From the avatar's top to the name's first line: the fade rises from nothing to `words` over it.
+    static let rise: CGFloat = 96
 }
 
 /// Layout tokens of the feed (DESIGN.md Layout).

@@ -21,6 +21,10 @@ struct PersonPage: View {
     @State private var scrolling = false
     @State private var clockShown = false
     @State private var position = ScrollPosition()
+    /// Where the head is on the screen; only read on a page with a header photo.
+    @State private var scroll = HeadScroll()
+    @State private var headHeight: CGFloat = 400
+    @State private var wordsHeight: CGFloat = 0
     @Environment(Reacting.self) private var reacting
     @Environment(\.reducedMotion) private var reduced
 
@@ -29,17 +33,25 @@ struct PersonPage: View {
     /// Their first moment, the answer they gave on arriving.
     private var first: String? { if case .text(_, let words) = moments.last?.body { words } else { nil } }
 
+    /// The photo is still under the status bar or the controls.
+    private var photoUnderBar: Bool { person.header != nil && scroll.offset < headHeight }
+    /// How far down from the controls' top the photo still reaches: Back's lane ground starts below it.
+    private var photoFoot: CGFloat { person.header == nil ? 0 : min(44, max(0, headHeight - scroll.offset)) }
+
+    /// The clock's date would not read on a photo: it waits until the head's foot is above the dial.
+    private var clockOnPhoto: Bool { person.header != nil && headHeight - scroll.offset > clockMid - 30 }
+
     var body: some View {
         let nearest = reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil
         let dated = Set(shown.indices.filter { $0 == 0 || !Calendar.current.isDate(shown[$0].at, inSameDayAs: shown[$0 - 1].at) }.map { shown[$0].id })
         ScrollView {
             VStack(spacing: 0) {
                 head
-                Rectangle().fill(.surface4).frame(height: 1)
+                if person.header == nil { Rectangle().fill(.surface4).frame(height: 1) }
                 VStack(spacing: 0) {
                     ForEach(shown) { m in
                         MomentRow(moment: m, isMine: isMine, focus: focus, emphasis: m.id == nearest, motion: !reduced, onPage: true, dated: dated.contains(m.id),
-                                  clockMid: clockMid, clockAmount: clockShown && !reduced ? 1 : 0,
+                                  clockMid: clockMid, clockAmount: clockShown && !reduced && !clockOnPhoto ? 1 : 0,
                                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
                     }
                 }
@@ -62,21 +74,33 @@ struct PersonPage: View {
         .onScrollGeometryChange(for: CGFloat.self, of: {
             $0.contentOffset.y + ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2
         }, action: { middleY = $1 })
+        .onScrollGeometryChange(for: HeadScroll.self, of: {
+            HeadScroll(offset: $0.contentOffset.y + $0.contentInsets.top, inset: $0.contentInsets.top)
+        }, action: { if person.header != nil { scroll = $1 } })
         .onScrollGeometryChange(for: CGFloat.self, of: { ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2 }, action: { clockMid = $1 })
         .onScrollPhaseChange { _, phase in
             scrolling = phase.isScrolling
             if phase.isScrolling { reacting.open = nil }
         }
         .overlay(alignment: .leading) {
-            if !reduced { TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling, shown: $clockShown).frame(width: Lane.width) }
+            if !reduced {
+                TimelineClockLayer(labels: clockLabels, middleY: middleY, scrolling: scrolling, shown: $clockShown)
+                    .frame(width: Lane.width).opacity(clockOnPhoto ? 0 : 1)
+            }
         }
         // The page scrolls under the status bar and under the back control; both stand on solid ground.
-        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(.surface2, ignoresSafeAreaEdges: .top) }
-        .overlay(alignment: .topLeading) { BackButton() }
+        // Over a header photo it is the photo's fade instead, solid Ink once the head's words come up under it.
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 0).background(.surface2, ignoresSafeAreaEdges: .top).opacity(photoUnderBar ? 0 : 1)
+        }
+        .overlay(alignment: .top) { if person.header != nil { barFade } }
+        .overlay(alignment: .topLeading) { BackButton(onPhoto: photoUnderBar, photoFoot: photoFoot) }
         .overlay(alignment: .topTrailing) { if end != nil { more } }
         .sheet(isPresented: $asking, onDismiss: { if ending { end?() } }) { question }
         .background(Color.surface2.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .toolbarColorScheme(photoUnderBar ? .dark : nil, for: .statusBar)
+        .animation(.easeOut(duration: 0.2), value: photoUnderBar)
         .environment(\.onPage, true)
         #if DEBUG
         .task {  // `-demoScrollTo 107` (with -demoPerson): every page shown, that moment in the middle, for stills
@@ -91,8 +115,8 @@ struct PersonPage: View {
             Button("End connection", role: .destructive) { asking = true }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
-                .frame(width: 44, height: 44).contentShape(.circle)
-                .background(.surface2, in: .circle)  // solid, as photos pass under it
+                .discTarget(photoUnderBar).contentShape(.circle)
+                .background(photoUnderBar ? Color.clear : .surface2, in: .circle)  // solid, as photos pass under it
         }
         .padding(.trailing, 10)
         .accessibilityLabel("More").accessibilityIdentifier("page.more")
@@ -127,32 +151,94 @@ struct PersonPage: View {
         }
     }
 
+    /// Behind the status bar while a header photo is under it.
+    private var barFade: some View {
+        let words = scroll.offset > headHeight - wordsHeight  // they have reached the status bar
+        return VStack(spacing: 0) {
+            Color.ink.opacity(words ? 1 : HeaderFade.status).frame(height: scroll.inset)
+            LinearGradient(colors: [.ink.opacity(HeaderFade.status), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 48).opacity(words ? 0 : 1)
+        }
+        .offset(y: -scroll.inset)
+        .opacity(photoUnderBar ? 1 : 0)
+        .animation(.easeOut(duration: 0.2), value: words)
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    /// Filling the head and on up behind the status bar; pulled down, it grows from its foot.
+    private func photo(_ name: String) -> some View {
+        let height = headHeight + scroll.inset
+        return Color.clear.frame(height: height)
+            .overlay { Image(name).resizable().scaledToFill().accessibilityHidden(true) }
+            .clipped()
+            .scaleEffect(reduced ? 1 : 1 + max(0, -scroll.offset) / height, anchor: .bottom)
+            .allowsHitTesting(false)
+    }
+
     private var head: some View {
         VStack(alignment: .leading, spacing: 0) {
             Avatar(person: person, size: 80, scales: false)
             Text(person.name).font(.headline24).tracking(-0.24).foregroundStyle(.text1).padding(.top, 16)
-            if let about = person.about { Text(about).font(.nahCaption).foregroundStyle(.text2).padding(.top, 8) }
+            if let about = person.about {
+                Text(about).font(.nahCaption).foregroundStyle(person.header == nil ? .text2 : .text1).padding(.top, 8)  // Text 2 is too faint on a photo
+            }
             if let first { Text("\u{201C}\(first)\u{201D}").font(.moment).lineSpacing(3).foregroundStyle(.text1).padding(.top, 24) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, Lane.content).padding(.trailing, 16).padding(.top, 52).padding(.bottom, 24)
+        .padding(.leading, Lane.content).padding(.trailing, 16).padding(.bottom, 24)
+        .modifier(OnPhoto(on: person.header != nil))
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { wordsHeight = $0 })
+        .padding(.top, 52)
+        // With a photo the head is at least 400pt from the screen's top edge.
+        .frame(minHeight: person.header == nil ? nil : max(0, 400 - scroll.inset), alignment: .bottom)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { headHeight = $0 })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([person.name, person.about?.replacingOccurrences(of: " · ", with: ", "), first].compactMap { $0 }.joined(separator: ". "))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("page.head")
+        // Outside the element: the uncropped picture would otherwise set the head's VoiceOver frame.
+        .background(alignment: .bottom) { if let header = person.header { photo(header) } }
+    }
+}
+
+/// How far a page has scrolled from rest (negative when pulled down) and the status bar's height.
+private struct HeadScroll: Equatable { var offset: CGFloat = 0, inset: CGFloat = 0 }
+
+/// The head's words over a photo: light in both modes, on an Ink fade that is measured (Theme.swift).
+private struct OnPhoto: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.environment(\.colorScheme, .dark).background {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .ink.opacity(HeaderFade.words)], startPoint: .top, endPoint: .bottom).frame(height: HeaderFade.rise)
+                    Color.ink.opacity(HeaderFade.words)
+                }
+            }
+        } else {
+            content
+        }
     }
 }
 
 /// A pushed page's way back, over a hidden navigation bar.
 struct BackButton: View {
+    /// A header photo lies under it: it stands on focus's disc instead of the lane's ground.
+    var onPhoto = false
+    /// The photo's foot, from the button's top: the ground covers only what is below it.
+    var photoFoot: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
-                .frame(width: 44, height: 44).contentShape(.rect)
+                .discTarget(onPhoto)
                 // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
-                .background(alignment: .leading) { Color.surface2.frame(width: Lane.rail - 8).offset(x: -10) }
+                .background(alignment: .bottomLeading) {
+                    Color.surface2.frame(width: Lane.rail - 8, height: 44 - photoFoot).offset(x: -10)
+                        .transaction { $0.animation = nil }  // it follows the scroll, not the disc's fade
+                }
         }
         .buttonStyle(PressStyle()).padding(.leading, 10)
         .accessibilityLabel("Back").accessibilityIdentifier("page.back")

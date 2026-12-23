@@ -226,6 +226,23 @@ final class NahUITests: XCTestCase {
     @MainActor
     func testReactChangeTakeBackAndFold() throws { try reactChangeTakeBackAndFold([]) }
 
+    /// Under Reduce Motion exactly one time on the feed carries its date, the one nearest the middle, and it moves on with the scroll.
+    @MainActor
+    func testOneTimeStandsOutUnderReduceMotion() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES", "-demoPlace", "", "-reduceMotionDemo", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["name.1"].waitForExistence(timeout: 5))
+        let dated = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{2}:[0-9]{2}, .*'"))
+        XCTAssertEqual(dated.count, 1)
+        let before = dated.firstMatch.label
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(dated.count, 1)
+        XCTAssertNotEqual(dated.firstMatch.label, before)
+        XCTAssertLessThan(abs(dated.firstMatch.frame.midY - app.frame.midY), 250)
+    }
+
     @MainActor
     func testReactUnderReduceMotion() throws { try reactChangeTakeBackAndFold(["-reduceMotionDemo", "YES"]) }
 

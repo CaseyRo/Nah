@@ -36,6 +36,8 @@ The views take plain people and moments, so a real client can replace the mocked
 
 Newest first.
 
+- **2026-12-23:** a person can have a header photo behind their name (Casey, after using the page). It reverses "no cover photo" of September; a page without one shows no stand-in, so it asks nothing of anyone (CDI-2475).
+- **2026-12-23:** a hundred friends was simulated before designing for it, and nothing was redesigned yet. What stops working is in CDI-2476: a day of 13 screens, reactions as a guest list, a wall with no way to find a name.
 - **2026-12-22:** your circle is a ring around you up to twelve people and a wall of faces after that (Casey, from four drawn directions, board 13D). One single ring, because a second one would read as "less close"; a wall after that, because a ring of 150 has to be dragged to find anyone (CDI-2468).
 - **2026-12-22:** ending a connection asks once and offers no undo, and the other person is not told: connecting again is the way back (CDI-2468, the `your-circle` spec of CDI-1883).
 - **2026-12-22:** the status bar steps aside only for listening (a song, a voice moment) and a tap brings it back; it stays while writing, because Apple's guidelines hide it for media only (CDI-2453, CDI-2459).
@@ -56,7 +58,8 @@ On cmbp, from a worktree of the branch and from `apps/ios`, the [app README](../
 - **Never put `accessibilityHidden(condition)` on an ancestor of something hidden.** While the condition is false it un-hides everything hidden inside, and the clock's invisible date then covers the feed for VoiceOver. What lies on top is made modal instead. XCUITest lists hidden elements too, so the UI tests read the app's own list, `-axDump` (2026-12-22).
 - **System callbacks arrive on background queues.** A closure that belongs to the main actor crashes there, on the phone and not in the simulator: that was the first crash of the voice composer (CDI-2448, 2026-12-22).
 - **Hiding the navigation bar switches off the swipe back** from the left edge; `EdgeSwipeBack` in `PersonPage.swift` turns it on again (2026-12-22).
-- **Your circle has a hidden way to try other sizes:** a long press on its title steps through 6, 9, 12, 13 and 40 people, in Release builds too. It goes when real circles arrive.
+- **Your circle has a hidden way to try other sizes:** a long press on its title steps through 6, 9, 12, 13, 40 and 100 people, in Release builds too, and the feed follows (`Nah/Hundred.swift`). It goes when real circles arrive.
+- **What changes on every scroll frame may not be `@State` of the feed:** it makes every row again, which a hundred friends turned into frames of 200 ms. The scroll position lives in an observable only the clock reads (`Scrolled` in `FeedView.swift`, 2026-12-23). A person's page still does it the old way, five moments at a time.
 - **Only a phone proves** on-device speech, Apple Music, other apps' audio resuming and 120Hz.
 - **2026-12-23: Apple's API does not show everything about a cloud workflow.** The post-action "TestFlight Internal Testing", which gives each build to the test group, exists only in App Store Connect and Xcode. Without it a build arrives in TestFlight as "ready to test" and no phone gets it, also when the group takes all builds. Make a new TestFlight workflow there, or copy it by hand.
 - **2026-12-23: a push can get no cloud run.** A pull request without a check on its last commit is not green; start the run in App Store Connect.
