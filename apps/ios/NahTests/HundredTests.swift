@@ -48,4 +48,17 @@ struct HundredTests {
             #expect(c.members(100).count == 98 && !c.has(chidi))
         }
     }
+
+    @Test func fromTheFourthReactorTheFootIsOneLine() {
+        let full = Circle.mocked(now: now).sized(100)
+        let all = full.moments.first { $0.id == 10 }!.reactions
+        #expect(ReactorLine(Array(all.prefix(1))) == nil && ReactorLine(Array(all.prefix(3))) == nil)
+        let spoken = "Reactions from Ana, Jonas, Lotte and others"
+        for (count, kinds) in [(4, [Reaction.smile, .wow, .love]), (5, [.smile, .wow, .love]), (25, [.smile, .wink, .wow, .love])] {
+            let line = ReactorLine(Array(all.prefix(count)))!
+            #expect(line.faces == all.prefix(min(count, 5)).map(\.0), "\(count)")
+            #expect(line.kinds == kinds, "\(count)")
+            #expect(line.spoken == spoken && !line.spoken.contains(where: \.isNumber))
+        }
+    }
 }

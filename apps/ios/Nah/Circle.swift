@@ -197,8 +197,19 @@ struct Circle {
         ]
         // The extras' one first moment each: pages only, never the feed.
         let firsts = extras.enumerated().map { i, p in text(201 + i, p, -150 - i, 12, 0, firstLines[i % firstLines.count]) }
+        var (feed, past) = (moments, (older + firsts).sorted { $0.at > $1.at })
+        #if DEBUG
+        // `-demoReacted 105`: that moment of yours gets five reactions, so the one line can be tried on a photo or a voice.
+        let reacted = UserDefaults.standard.integer(forKey: "demoReacted")
+        func demo(_ m: Moment) -> Moment {
+            var m = m
+            if m.id == reacted { m.reactions = [(maya, .smile), (sam, .love), (ana, .wow), (jonas, .love), (lotte, .smile)] }
+            return m
+        }
+        (feed, past) = (feed.map(demo), past.map(demo))
+        #endif
         let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
-        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving, earlier: (older + firsts).sorted { $0.at > $1.at },
+        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: feed, arriving: arriving, earlier: past,
                       others: Self.hundred(at: at, walk: anaWords))
     }
 }

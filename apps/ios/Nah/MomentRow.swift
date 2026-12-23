@@ -272,12 +272,43 @@ struct MomentRow: View {
     }
 }
 
-/// Who reacted to your own moment: a face, the reaction and a name each.
+/// From the fourth reactor on, your own moment's foot is one line (DESIGN.md, Your own moment); nil up to three.
+struct ReactorLine {
+    let faces: [Person], kinds: [Reaction], spoken: String
+
+    init?(_ reactions: [(Person, Reaction)]) {
+        guard reactions.count > 3 else { return nil }
+        faces = reactions.prefix(5).map(\.0)
+        kinds = Reaction.allCases.filter { kind in reactions.contains { $0.1 == kind } }
+        spoken = "Reactions from \(reactions.prefix(3).map(\.0.name).joined(separator: ", ")) and others"
+    }
+}
+
+/// Who reacted to your own moment: up to three a face, the reaction and a name each; more are one line that opens everyone.
 struct ReactorList: View {
     let moment: Moment
+    /// What the line lies on, for the ring around each face.
+    var ground: Color = .surface2
+    @State private var everyone = false
+    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
+    @Environment(Reacting.self) private var reacting
 
     var body: some View {
-        if !moment.reactions.isEmpty {
+        if let line = ReactorLine(moment.reactions) {
+            Button {
+                reacting.open = nil  // an open reaction row folds first
+                everyone = true
+            } label: {
+                // As large as the text asks for, or as one line allows.
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Array(stride(from: typeScale, through: min(typeScale, 0.8), by: -0.05)), id: \.self) { row(line, scale: $0) }
+                }
+                .padding(.vertical, 13).contentShape(.rect)
+            }
+            .buttonStyle(PressStyle()).padding(.vertical, -13)  // 44pt without moving a line
+            .accessibilityLabel(line.spoken).accessibilityHint("Shows everyone").accessibilityIdentifier("reactors.\(moment.id)")
+            .sheet(isPresented: $everyone) { Everyone(reactions: moment.reactions) { everyone = false } }
+        } else if !moment.reactions.isEmpty {
             FlowLayout(spacing: 16) {
                 ForEach(moment.reactions.indices, id: \.self) { i in
                     let (person, reaction) = moment.reactions[i]
@@ -290,6 +321,52 @@ struct ReactorList: View {
                 }
             }
         }
+    }
+
+    private func row(_ line: ReactorLine, scale: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            HStack(spacing: -8 * scale) {
+                ForEach(line.faces) { person in
+                    Avatar(person: person, size: 24 * scale, scales: false).overlay { SwiftUI.Circle().stroke(ground, lineWidth: 1.5) }
+                }
+            }
+            HStack(spacing: 1) {  // any wider and five faces with five kinds no longer fit at full size
+                ForEach(line.kinds, id: \.self) { ReactionFace(reaction: $0).scaleEffect(scale).frame(width: 22 * scale, height: 22 * scale) }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)  // an initial stays inside its face
+    }
+}
+
+/// Everyone who reacted, in the order they did. Nothing counts them, and a row does nothing.
+private struct Everyone: View {
+    let reactions: [(Person, Reaction)]
+    let close: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeader(title: "Reactions", titleID: "reactors.title", closeID: "reactors.close", close: close).padding(.top, 16)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(reactions.indices, id: \.self) { i in
+                        let (person, reaction) = reactions[i]
+                        HStack(spacing: 12) {
+                            Avatar(person: person, size: 40).dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // larger, the face leaves the name no room
+                            Text(person.name).font(.name).foregroundStyle(.text1)
+                            Spacer(minLength: 0)
+                            ReactionFace(reaction: reaction)
+                        }
+                        .padding(.horizontal, 20).padding(.vertical, 6).frame(minHeight: 60)
+                        .accessibilityElement(children: .ignore).accessibilityLabel("\(person.name), \(reaction.label.lowercased())")
+                    }
+                }
+            }
+        }
+        .accessibilityAction(.escape, close)
+        .presentationDetents([.medium, .large])
+        .presentationCornerRadius(12)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.surface1)
     }
 }
 

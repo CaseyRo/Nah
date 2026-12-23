@@ -223,19 +223,8 @@ struct Composer: View {
     // MARK: Chrome
 
     private var header: some View {
-        ZStack {
-            if kind != .text { Text(kind.name).font(.label).foregroundStyle(.text2).accessibilityIdentifier("composer.kind") }
-            HStack {
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
-                        .frame(width: 44, height: 44).contentShape(.circle)
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("Close").accessibilityIdentifier("composer.close")
-                Spacer()
-            }
-        }
-        .padding(.horizontal, 12).padding(.top, kind == .text ? 0 : 16).padding(.bottom, 4)
+        SheetHeader(title: kind == .text ? nil : kind.name, titleID: "composer.kind", closeID: "composer.close", close: close)
+            .padding(.top, kind == .text ? 0 : 16)
     }
 
     private var footer: some View {
@@ -589,6 +578,30 @@ struct Composer: View {
         TextField("", text: $draft.line, prompt: Text("Add a line (optional)").foregroundStyle(.text3), axis: .vertical)
             .font(.bodyLine).foregroundStyle(.text1).lineLimit(1...3).focused($field, equals: .line)
             .accessibilityLabel("Line").accessibilityIdentifier("composer.line")
+    }
+}
+
+/// The head of a sheet: the close mark at the leading edge and, where the sheet has a name, its name in the middle.
+struct SheetHeader: View {
+    let title: String?
+    let titleID: String
+    let closeID: String
+    let close: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let title { Text(title).font(.label).foregroundStyle(.text2).accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleID) }
+            HStack {
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
+                        .frame(width: 44, height: 44).contentShape(.circle)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Close").accessibilityIdentifier(closeID)
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 12).padding(.bottom, 4)
     }
 }
 
