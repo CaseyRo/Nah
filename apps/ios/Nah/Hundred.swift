@@ -21,7 +21,7 @@ extension Circle {
     private static let crowd: [Int: [Int]] = [2: (0..<13).map { $0 * 7 + 2 }, 10: (0..<22).map { $0 * 4 + 1 }]
 
     /// Three days of the extra people's moments, the same every launch and for every size: person by person, so a smaller circle is a part of a bigger one.
-    func hundred(at: (Int, Int, Int) -> Date, walk: String) -> [Moment] {
+    static func hundred(at: (Int, Int, Int) -> Date, walk: String) -> [Moment] {
         /// A day's hours: full in the morning and the evening, one in the night.
         let hours = [2, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 9, 9, 9, 10, 11, 12, 12, 13, 14, 15, 16, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 21, 21, 21]
         let kinds = Array("tptstptvtptstpdtptvt")  // text, photo, song, voice, deleted

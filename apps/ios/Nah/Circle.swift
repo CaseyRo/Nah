@@ -197,7 +197,7 @@ struct Circle {
         let firsts = extras.enumerated().map { i, p in text(201 + i, p, -150 - i, 12, 0, firstLines[i % firstLines.count]) }
         let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
         return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving, earlier: (older + firsts).sorted { $0.at > $1.at },
-                      others: hundred(at: at, walk: anaWords))
+                      others: Self.hundred(at: at, walk: anaWords))
     }
 }
 
