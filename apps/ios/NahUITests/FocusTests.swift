@@ -349,17 +349,17 @@ final class ReactorSheetTests: XCTestCase {
 
     override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
 
-    private func hittable(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
-        app.buttons.matching(identifier: id).allElementsBoundByIndex.first(where: \.isHittable)
+    @MainActor private func hittable(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
+        app.buttons.matching(identifier: id).allElementsBoundByIndex.first { $0.isHittable }
     }
 
-    private func scroll(_ app: XCUIApplication, to id: String) -> XCUIElement {
+    @MainActor private func scroll(_ app: XCUIApplication, to id: String) -> XCUIElement {
         for _ in 0..<60 where hittable(app, id) == nil { app.swipeUp(velocity: .slow) }
         Thread.sleep(forTimeInterval: 1)
         return app.buttons[id]
     }
 
-    private func row(_ app: XCUIApplication, _ label: String) -> XCUIElement { app.descendants(matching: .any)[label].firstMatch }
+    @MainActor private func row(_ app: XCUIApplication, _ label: String) -> XCUIElement { app.descendants(matching: .any)[label].firstMatch }
 
     private func keep(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -369,7 +369,7 @@ final class ReactorSheetTests: XCTestCase {
     }
 
     /// Pulls the sheet down by its head until it has gone.
-    private func dragAway(_ app: XCUIApplication) {
+    @MainActor private func dragAway(_ app: XCUIApplication) {
         let title = app.staticTexts["reactors.title"]
         let from = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 600)), withVelocity: .fast, thenHoldForDuration: 0)
