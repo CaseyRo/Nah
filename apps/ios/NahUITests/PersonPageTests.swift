@@ -124,4 +124,156 @@ final class PersonPageTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(next.frame.minY - times[0].frame.minY, 75)
         XCTAssertFalse(app.buttons["plus"].isHittable)
     }
+
+    @MainActor
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        (shot.name, shot.lifetime) = (name, .keepAlways)
+        add(shot)
+    }
+
+    /// From the name on the feed to the question, by the menu.
+    @MainActor
+    private func ask(_ app: XCUIApplication, from name: String) {
+        app.buttons[name].tap()
+        XCTAssertTrue(head(app).waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let more = app.buttons["page.more"]
+        XCTAssertEqual(more.label, "More")
+        XCTAssertEqual(more.frame.height, 44, accuracy: 1)
+        XCTAssertEqual(more.frame.midY, app.buttons["page.back"].frame.midY, accuracy: 1)
+        more.tap()
+        XCTAssertTrue(app.buttons["End connection"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "menu")
+        app.buttons["End connection"].tap()
+        XCTAssertTrue(app.buttons["page.stay"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "question")
+    }
+
+    @MainActor
+    private func end(_ app: XCUIApplication) {
+        app.buttons["page.end"].tap()
+        XCTAssertTrue(head(app).waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// Scrolled past two of Sam's rows: their rows and reactions go, and what was on screen stays where it was.
+    @MainActor
+    func testEndingWithSamTakesEverythingOfTheirsAndKeepsThePlace() { endWithSam([]) }
+
+    @MainActor
+    func testEndingWithSamUnderReduceMotion() { endWithSam(["-reduceMotionDemo", "YES"]) }
+
+    @MainActor
+    private func endWithSam(_ args: [String]) {
+        let app = launch(args + ["-demoScrollTo", "11"])
+        Thread.sleep(forTimeInterval: 3)
+        let name = app.buttons["name.11"], below = app.buttons["name.12"]
+        XCTAssertTrue(name.isHittable)
+        ask(app, from: "name.11")
+        app.buttons["page.stay"].tap()
+        app.buttons["page.back"].tap()
+        XCTAssertTrue(head(app).waitForNonExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let y = below.frame.minY, gone = name.frame.minY
+        keep(app, "feed before")
+        ask(app, from: "name.11")
+        end(app)
+        keep(app, "feed after")
+        XCTAssertFalse(app.buttons["name.11"].exists)
+        XCTAssertFalse(app.buttons["name.3"].exists)
+        XCTAssertFalse(app.staticTexts["Last light on the pier."].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["Sam, Love"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Maya, Smile"].exists)
+        // The row under Sam's takes its place or stays put; the feed is nowhere near the top.
+        XCTAssertGreaterThanOrEqual(below.frame.minY, gone - 30)
+        XCTAssertLessThanOrEqual(below.frame.minY, y + 30)
+        XCTAssertFalse(app.buttons["name.1"].isHittable)
+    }
+
+    @MainActor
+    func testAfterEndingWithSamThePullFindsNothingNew() {
+        let app = launch(["-lineSeconds", "6"])
+        ask(app, from: "name.3")
+        end(app)
+        keep(app, "feed without Sam")
+        XCTAssertFalse(app.buttons["name.3"].exists)
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 450)))
+        let line = app.staticTexts["refresh.line"]
+        XCTAssertTrue(line.waitForExistence(timeout: 6))
+        XCTAssertEqual(line.label, "Tomorrow isn't here yet.")
+        XCTAssertFalse(app.staticTexts["Kettle's on. Anyone still up?"].exists)
+    }
+
+    @MainActor
+    func testStayingConnectedChangesNothing() {
+        let app = launch()
+        let y = app.buttons["name.3"].frame.minY
+        ask(app, from: "name.3")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "End your connection with Sam?")).firstMatch.exists)
+        app.buttons["page.stay"].tap()
+        XCTAssertTrue(app.buttons["page.stay"].waitForNonExistence(timeout: 3))
+        // A swipe down, then a tap outside.
+        for swipe in [true, false] {
+            Thread.sleep(forTimeInterval: 1)
+            app.buttons["page.more"].tap()
+            app.buttons["End connection"].tap()
+            XCTAssertTrue(app.buttons["page.stay"].waitForExistence(timeout: 3))
+            Thread.sleep(forTimeInterval: 1)
+            if swipe {
+                let from = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'End your connection'")).firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+                from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            }
+            XCTAssertTrue(app.buttons["page.stay"].waitForNonExistence(timeout: 3), "swipe: \(swipe)")
+            XCTAssertTrue(head(app).exists)
+        }
+        app.buttons["page.back"].tap()
+        XCTAssertTrue(head(app).waitForNonExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(app.buttons["name.3"].frame.minY, y, accuracy: 1)
+    }
+
+    @MainActor
+    func testYourOwnPageHasNoMore() {
+        let app = launch()
+        app.buttons["header.you"].tap()
+        XCTAssertTrue(head(app).waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["page.more"].exists)
+    }
+
+    /// The question at the largest text: the buttons take a line each and can be reached.
+    @MainActor
+    func testTheQuestionAtTheLargestTextSize() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-demoPerson", "2"])
+        XCTAssertTrue(head(app).waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["page.more"].tap()
+        app.buttons["End connection"].tap()
+        let stay = app.buttons["page.stay"], end = app.buttons["page.end"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "question largest")
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "question largest, scrolled")
+        XCTAssertLessThanOrEqual(end.frame.maxY, stay.frame.minY)
+        XCTAssertTrue(stay.isHittable)
+    }
+
+    @MainActor
+    func testTheQuestionStill() {
+        let app = launch(["-demoPerson", "2"])
+        XCTAssertTrue(head(app).waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["page.more"].tap()
+        app.buttons["End connection"].tap()
+        XCTAssertTrue(app.buttons["page.stay"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "question still")
+    }
 }

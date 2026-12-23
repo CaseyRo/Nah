@@ -53,14 +53,22 @@ struct Circle {
     let me: Person
     let people: [Person]
     let moments: [Moment]  // newest first
-    /// What the first pull to refresh brings: newer than every moment above.
-    let arriving: Moment
+    /// What the first pull to refresh brings: newer than every moment above. Nil once its poster's connection ended.
+    let arriving: Moment?
     /// Older than the feed: only a person's page shows these. Newest first.
     let earlier: [Moment]
 
     /// Everything on one person's page, newest first; `added` is what was posted or pulled since launch.
     func moments(of person: Person, added: [Moment] = []) -> [Moment] {
         (added + moments + earlier).filter { $0.by == person }
+    }
+
+    /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments included.
+    func without(_ person: Person) -> Circle {
+        func kept(_ all: [Moment]) -> [Moment] {
+            all.filter { $0.by != person }.map { var m = $0; m.reactions.removeAll { $0.0 == person }; return m }
+        }
+        return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier))
     }
 
     static func mocked(now: Date) -> Circle {
