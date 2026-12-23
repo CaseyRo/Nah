@@ -362,7 +362,7 @@ final class ReactorSheetTests: XCTestCase {
     @MainActor private func row(_ app: XCUIApplication, _ label: String) -> XCUIElement { app.descendants(matching: .any)[label].firstMatch }
 
     private func keep(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())  // the app's own is cropped when turned
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
@@ -378,7 +378,7 @@ final class ReactorSheetTests: XCTestCase {
 
     @MainActor
     func testAtAHundredTheLineOpensEveryoneAndTheFeedStays() {
-        let app = launch(["-demoCircle", "100"])
+        let app = launch(["-demoCircle", "100", "-demoScrollTo", "10"])
         let line = scroll(app, to: "reactors.10")
         XCTAssertEqual(line.label, "Reactions from Ana, Jonas, Lotte and others")
         XCTAssertGreaterThanOrEqual(line.frame.height, 44)
@@ -403,9 +403,9 @@ final class ReactorSheetTests: XCTestCase {
 
     @MainActor
     private func fromYourSong(_ args: [String]) {
-        let app = launch(["-demoCircle", "100"] + args)
+        let app = launch(["-demoCircle", "100", "-demoScrollTo", "2"] + args)
         let song = app.buttons["song.2"]
-        for _ in 0..<40 where !song.isHittable { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 2)
         Thread.sleep(forTimeInterval: 1)
         song.tap()
         XCTAssertTrue(app.buttons["focus.close"].waitForExistence(timeout: 3))
