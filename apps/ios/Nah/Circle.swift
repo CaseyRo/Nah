@@ -52,15 +52,28 @@ struct Moment: Identifiable {
 struct Circle {
     let me: Person
     let people: [Person]
-    let moments: [Moment]  // newest first
-    /// What the first pull to refresh brings: newer than every moment above.
-    let arriving: Moment
+    var moments: [Moment]  // newest first
+    /// What the first pull to refresh brings: newer than every moment above. Nil once its poster's connection ended.
+    let arriving: Moment?
     /// Older than the feed: only a person's page shows these. Newest first.
     let earlier: [Moment]
+    /// Whose connection ended, so an extra person (below) does not come back.
+    var gone: Set<Int> = []
 
     /// Everything on one person's page, newest first; `added` is what was posted or pulled since launch.
     func moments(of person: Person, added: [Moment] = []) -> [Moment] {
         (added + moments + earlier).filter { $0.by == person }
+    }
+
+    /// Whether the connection still stands; you always have yourself.
+    func has(_ person: Person) -> Bool { !gone.contains(person.id) }
+
+    /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments included.
+    func without(_ person: Person) -> Circle {
+        func kept(_ all: [Moment]) -> [Moment] {
+            all.filter { $0.by != person }.map { var m = $0; m.reactions.removeAll { $0.0 == person }; return m }
+        }
+        return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier), gone: gone.union([person.id]))
     }
 
     static func mocked(now: Date) -> Circle {
@@ -203,7 +216,7 @@ extension Circle {
 
     /// Everyone in a circle of `size`, without you, in order of name.
     func members(_ size: Int) -> [Person] {
-        (people.filter { $0 != me } + Self.extras.prefix(max(0, size - (people.count - 1))))
+        (people.filter { $0 != me } + Self.extras.prefix(max(0, size - 6)).filter { !gone.contains($0.id) })
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }

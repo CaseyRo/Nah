@@ -49,6 +49,10 @@ struct CircleRingTests {
         #expect(circle.members(6).map(\.name) == ["Ana", "Bram", "Jonas", "Lotte", "Maya", "Sam"])
         #expect(circle.members(13).count == 13 && circle.members(40).count == 40 && !circle.members(40).contains(circle.me))
         #expect(Set(circle.members(40).map(\.name)).count == 40)
+        // Whoever leaves is not replaced, be they in the mock or one of the extra people.
+        let ada = Circle.extras[0], left = circle.without(circle.people[2]).without(ada)
+        #expect(left.members(6).map(\.name) == ["Ana", "Bram", "Jonas", "Lotte", "Maya"])
+        #expect(left.members(13).count == 11 && !left.members(13).contains(ada) && !left.has(ada) && left.has(left.me))
         #expect(Circle.extras.compactMap(\.face).count == 10)
         #expect(Circle.extras.allSatisfy { circle.moments(of: $0).count == 1 && !circle.moments.map(\.by).contains($0) })
     }

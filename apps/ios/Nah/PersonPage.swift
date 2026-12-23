@@ -7,6 +7,13 @@ struct PersonPage: View {
     let moments: [Moment]
     let isMine: Bool
     let focus: FocusLink
+    /// Ends the connection with them; nil on your own page.
+    var end: (() -> Void)? = nil
+    @State private var asking = false
+    /// "End connection" was chosen; it happens once the question has left.
+    @State private var ending = false
+    @State private var askHeight: CGFloat = 240
+    @AccessibilityFocusState private var questionFocused: Bool
     @State private var pages = 1
     @State private var labelYs: [Int: CGFloat] = [:]
     @State private var middleY: CGFloat = 0
@@ -66,6 +73,8 @@ struct PersonPage: View {
         // The page scrolls under the status bar and under the back control; both stand on solid ground.
         .overlay(alignment: .top) { Color.clear.frame(height: 0).background(.surface2, ignoresSafeAreaEdges: .top) }
         .overlay(alignment: .topLeading) { BackButton() }
+        .overlay(alignment: .topTrailing) { if end != nil { more } }
+        .sheet(isPresented: $asking, onDismiss: { if ending { end?() } }) { question }
         .background(Color.surface2.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .environment(\.onPage, true)
@@ -75,6 +84,47 @@ struct PersonPage: View {
             if moments.contains(where: { $0.id == id }) { pages = 10; try? await Task.sleep(for: .seconds(1)); position.scrollTo(id: id, anchor: .center) }
         }
         #endif
+    }
+
+    private var more: some View {
+        Menu {
+            Button("End connection", role: .destructive) { asking = true }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
+                .frame(width: 44, height: 44).contentShape(.circle)
+                .background(.surface2, in: .circle)  // solid, as photos pass under it
+        }
+        .padding(.trailing, 10)
+        .accessibilityLabel("More").accessibilityIdentifier("page.more")
+        .accessibilitySortPriority(1)
+    }
+
+    private var question: some View {
+        ScrollView {
+            Question(yes: "End connection", yesID: "page.end", onYes: { ending = true; asking = false },
+                     no: "Stay connected", noID: "page.stay", onNo: { asking = false }, lines: true) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("End your connection with \(person.name)?").font(.marker).foregroundStyle(.text1)
+                        .accessibilityAddTraits(.isHeader).accessibilityIdentifier("page.question")
+                    Text("You leave each other's circle, and neither of you sees the other's moments. Nah? doesn't tell \(person.name).")
+                        .font(.marker).foregroundStyle(.text2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine).accessibilityFocused($questionFocused)
+            }
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { askHeight = $0 })
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .padding(.top, 24)  // scrolled words stay clear of the handle
+        .presentationDetents([.height(askHeight + 24)])
+        .presentationCornerRadius(12)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.surface1)
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))  // once the sheet has arrived
+            questionFocused = true
+        }
     }
 
     private var head: some View {

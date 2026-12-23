@@ -393,7 +393,7 @@ Every moment is name, body, foot inside the content column. The four types diffe
 
 ### Ending a connection
 
-*(2026-12-22.)* On someone else's page, an ellipsis in Text 1 (44pt, "More") top trailing, level with the back control, opens a menu with one item, "End connection". It asks once, in the composer's discard question style: "End your connection with Sam?", under it "You leave each other's circle, and neither of you sees the other's moments. Nah? doesn't tell Sam.", then "End connection" (Destructive) and "Stay connected". Then you are back where you came from, and their moments, reactions and face are gone. No toast, no undo: connecting again is the way back.
+*(2026-12-22.)* On someone else's page, an ellipsis in Text 1 (44pt, "More") top trailing, level with the back control, opens a menu with one item, "End connection". It asks once, in the composer's discard question style: "End your connection with Sam?", under it "You leave each other's circle, and neither of you sees the other's moments. Nah? doesn't tell Sam.", then "End connection" (Destructive) and "Stay connected", a line each at every size, as side by side they do not fit (2026-12-22). The question is in Marker Text 1, the sentence under it in Marker Text 2, on a Surface 1 sheet as high as they are. On the feed the rows close up on the settle spring and what you were looking at stays put (a fade under Reduce Motion); VoiceOver hears "Connection ended." (2026-12-22). Then you are back where you came from, and their moments, reactions and face are gone. No toast, no undo: connecting again is the way back.
 
 ### Chips
 
