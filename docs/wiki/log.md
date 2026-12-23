@@ -70,3 +70,5 @@
 **New topics:** none
 **Sources scanned:** 1
 **Sources changed:** 1: apps/ios/README.md, for Xcode Cloud, which now tests pull requests and sends merges to TestFlight. The page also said cmbp was the only place the app builds; corrected.
+
+Later the same day: three gotchas from the first cloud runs, by hand (COS-873).
