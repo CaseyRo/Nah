@@ -123,8 +123,8 @@ Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's
 ## 16. Round of 23 December
 
 - [x] 16.1 The date under a time is a footnote to it (CDI-2475); verify stills at normal and the largest standard text, 4.5:1 in light and dark, and that VoiceOver still says the weekday
-- [ ] 16.2 A header photo behind the name on a person's page (CDI-2475); verify the words keep 4.5:1 on a white photo, stills in light, dark and the largest text sizes, and a page without one unchanged
-- [ ] 16.3 A hundred friends (CDI-2476): your circle and the feed follow a long press on "Your circle"; verify scrolling stays smooth and write the findings in the issue
+- [x] 16.2 A header photo behind the name on a person's page (CDI-2475); verify the words keep 4.5:1 on a white photo, stills in light, dark and the largest text sizes, and a page without one unchanged
+- [x] 16.3 A hundred friends (CDI-2476): your circle and the feed follow a long press on "Your circle"; verify scrolling stays smooth and write the findings in the issue
 - [ ] 16.4 Both together, the full suites, and a build on Casey's phone
 
 ## Later slices
