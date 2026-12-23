@@ -114,8 +114,8 @@ Casey, 2026-12-22, from his [App Prototype Feedback](https://supercut.ai/share/4
 
 Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's page), and the `person-page` and `your-circle` specs of CDI-1884 and CDI-1883.
 
-- [ ] 15.1 A person's page: opened from a name or face on the feed and from your avatar in the header, with the head, their first moment quoted, their moments in the feed's two lanes and "Show earlier moments"; verify UI tests for opening, going back, earlier moments and your own page, and stills in light, dark and the largest text size
-- [ ] 15.2 Your circle drawn on a board and chosen by Casey; verify the choice stands in `DESIGN.md` with its date
+- [x] 15.1 A person's page: opened from a name or face on the feed and from your avatar in the header, with the head, their first moment quoted, their moments in the feed's two lanes and "Show earlier moments"; verify UI tests for opening, going back, earlier moments and your own page, and stills in light, dark and the largest text size
+- [x] 15.2 Your circle drawn on a board and chosen by Casey; verify the choice stands in `DESIGN.md` with its date
 - [ ] 15.3 Your circle: opened from the faces in the header, everyone by name, no count and no ranking, each opening their page; verify a UI test and an accessibility dump
 - [ ] 15.4 Ending a connection from a person's page, confirmed once and told to nobody; verify a UI test that the person leaves the feed and the circle
 - [ ] 15.5 The slice checked as a whole and the full suites run; verify Casey has it on his phone

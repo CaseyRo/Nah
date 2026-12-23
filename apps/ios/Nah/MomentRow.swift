@@ -96,22 +96,22 @@ struct MomentRow: View {
                     .offset(x: Lane.rail - Lane.content - 17)
             }
             Text(clock24(moment.at))
-                .font(.nahCaption).foregroundStyle(.text2)
+                .font(emphasis && onPage ? .footnote.weight(.semibold).monospacedDigit() : .nahCaption).foregroundStyle(emphasis && onPage ? .text1 : .text2)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)  // the lane is a fixed width
-                .opacity(emphasis ? 0 : 1)
+                .opacity(emphasis && !onPage ? 0 : 1)
                 .rising(motion, lead: 8, landed: wordsIn)
                 .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
                 .overlay(alignment: .bottom) {  // hung from a zero-height strip on the time's lower edge
                     // 4pt narrower than the lane, to stay clear of the screen's edge
-                    if dated && !emphasis { Color.clear.frame(height: 0).overlay(alignment: .topTrailing) { day.frame(width: Lane.width - 26, alignment: .trailing) } }
+                    if dated { Color.clear.frame(height: 0).overlay(alignment: .topTrailing) { day.frame(width: Lane.width - 26, alignment: .trailing) } }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if emphasis { VStack(alignment: .trailing, spacing: 0) {
+                    if emphasis && !onPage { VStack(alignment: .trailing, spacing: 0) {  // a page keeps its own date where it stands
                         Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
                         Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2)
-                            .lineLimit(1).minimumScaleFactor(0.7)  // one line, right-aligned to the same edge, a little smaller before it wraps
+                            .lineLimit(1).minimumScaleFactor(Lane.pullDateScale)  // one line, right-aligned to the same edge, a little smaller before it wraps
                     }
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
@@ -120,7 +120,7 @@ struct MomentRow: View {
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
                 // One element, so the day is heard with its time and before what it dates.
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(([clock24(moment.at)] + (dated || emphasis ? [dateLines.joined(separator: " ")] : [])).joined(separator: ", "))
+                .accessibilityLabel(([clock24(moment.at)] + (dated || emphasis && !onPage ? [dateLines.joined(separator: " ")] : [])).joined(separator: ", "))
                 .accessibilityAddTraits(.isStaticText)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
                 .offset(x: -Lane.content)

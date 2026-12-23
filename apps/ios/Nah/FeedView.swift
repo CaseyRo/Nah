@@ -18,6 +18,9 @@ struct Wordmark: View {
     }
 }
 
+/// Where the feed's header, names and faces lead.
+enum Route: Hashable { case person(Person) }
+
 struct FeedView: View {
     let circle: Circle
     @AppStorage("leftHand") private var leftHand = false
@@ -30,7 +33,7 @@ struct FeedView: View {
     @Namespace private var zoom
     /// The page's rows are their own zoom sources: the feed behind it has the same moments.
     @Namespace private var pageZoom
-    @State private var path: [Person] = []
+    @State private var path: [Route] = []
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
@@ -126,9 +129,12 @@ struct FeedView: View {
                 home
                     .toolbar(.hidden, for: .navigationBar)
                     .background(EdgeSwipeBack())
-                    .navigationDestination(for: Person.self) { p in
-                        PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
-                                   focus: FocusLink(space: pageZoom, open: open))
+                    .navigationDestination(for: Route.self) { route in
+                        switch route {
+                        case .person(let p):
+                            PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
+                                       focus: FocusLink(space: pageZoom, open: open))
+                        }
                     }
             }
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
@@ -168,7 +174,8 @@ struct FeedView: View {
 
     private func openPage(_ person: Person) {
         reacting.open = nil
-        if path.isEmpty { path = [person] }  // a second tap during the push adds nothing
+        if case .person = path.last { return }  // a second tap during the push adds nothing
+        path.append(.person(person))
     }
 
     private func open(_ f: Focus) {

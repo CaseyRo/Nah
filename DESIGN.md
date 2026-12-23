@@ -318,7 +318,7 @@ Warm and considered. Soft corners, generous padding, handmade-adjacent geometry.
 - **Shape:** pill (`rounded-full`, 9999px) for text buttons, circle for glyph buttons. Pill rather than rectangle because Nah? is a place, not a console.
 - **Primary:** a 48px Pomegranate circle carrying a white 20px glyph, with its label beside it in Label typography and Text 1. No text is ever set on Pomegranate: white on `#EE3423` measures 4.08:1, under WCAG AA's 4.5:1 for text, while a glyph needs only 3:1. Pressed swaps the circle to Pomegranate Hover with a 150ms ease-out transition. The radial FAB and the send button are this component at their own sizes. The composer's Post is the one exception to the order: the word, then the circle, whose trailing edge sits on the sheet's content margin, under the thumb; other primary buttons keep the circle first (2026-12-22).
 - **Ghost:** Surface 1 background, Text 1 text, same shape and padding. Used for secondary actions in composer and onboarding. Pressed state shifts background to Surface 2.
-- **Destructive:** the primary shape with an Error circle, because white on `#EF4444` measures 3.76:1 and the same rule applies. Used only for "Discard" and "Leave Nah?" confirmations. At accessibility text sizes the composer's "Discard" and "Keep writing" take a line each (2026-12-22).
+- **Destructive:** the primary shape with an Error circle, because white on `#EF4444` measures 3.76:1 and the same rule applies. Used only for the "Discard", "End connection" (2026-12-22) and "Leave Nah?" confirmations. At accessibility text sizes the composer's "Discard" and "Keep writing" take a line each (2026-12-22).
 - **Focus:** 2px Pomegranate outline at 4px offset from the button edge. Visible only on keyboard focus.
 
 ### Floating Action Button (Radial FAB)
@@ -380,6 +380,19 @@ Every moment is name, body, foot inside the content column. The four types diffe
 - **Opening it** *(2026-12-22)*: a name or a face on the feed, or your avatar in the header (a 44pt button, "You"). A push from the trailing side; back by the control or a swipe from the left edge, to the feed as it was. The deleted marker's name opens nothing.
 - **Rows** *(2026-12-22)*: no name and no face, which would repeat the head (a deleted moment keeps its bead). The time is level with the content's first line, and the first moment of each day carries its date under it in Caption, a line each, right-aligned with the time ("Mon" over "21 Dec", the year below when it is another one), 4pt clear of the screen's edge and never under 11pt; a row shorter than that grows to hold it. VoiceOver hears it with the time. The scrolling clock runs here as on the feed; no pull to refresh and no +.
 - **Back control** *(2026-12-22)*: a chevron in Text 1 on solid Surface 2 as wide as the time lane, pinned while the head scrolls away; the status bar stands on Surface 2 too.
+
+### Your circle
+
+*(2026-12-22, board 13D, chosen by Casey from four.)* Everyone close to you, opened from the three faces in the header: a ring around you while everyone fits on one screen, a wall of faces from then on. By first name, with no number, no ranking, no last seen and no search. "Your circle" in Headline at the 24pt margin under the back control of a person's page.
+
+- **Ring, up to twelve people:** you in the middle (96pt, "You"), everyone else on one single ring, so nobody stands further away than anybody else; clockwise from the top. Up to six it is a circle with 80pt faces; with more it stretches to an oval as tall as the screen allows with 68pt faces, spaced evenly along its length. The ring is a 1pt Surface 4 line behind the faces, each on a 4pt ring of the ground. Names in 14px/600 under the faces, on the ground, never crossed by the line.
+- **Wall, from the thirteenth:** three across, 98pt faces flush with the 24pt margins, the middle column 34pt lower, names in 16px/600 centred below, 22pt between rows; it scrolls. You are not on it. At the largest standard text size and above, two across. When the ring does not fit (a small phone, large text), it is the wall whatever the number.
+- **The one move:** the first time it opens as a wall after having been a ring, it opens as the ring and people leave it one by one, in order of name, on the bloom spring for their places on the wall, once ever. A crossfade under Reduce Motion.
+- **Tap:** a face with its name is one button and opens the person's page; you in the middle opens yours.
+
+### Ending a connection
+
+*(2026-12-22.)* On someone else's page, an ellipsis in Text 1 (44pt, "More") top trailing, level with the back control, opens a menu with one item, "End connection". It asks once, in the composer's discard question style: "End your connection with Sam?", under it "You leave each other's circle, and neither of you sees the other's moments. Nah? doesn't tell Sam.", then "End connection" (Destructive) and "Stay connected". Then you are back where you came from, and their moments, reactions and face are gone. No toast, no undo: connecting again is the way back.
 
 ### Chips
 

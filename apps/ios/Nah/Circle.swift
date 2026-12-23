@@ -174,7 +174,7 @@ struct Circle {
             song(152, lotte, -35, 18, 10, "Bohemian Rhapsody", "Queen", "cover-bohemian-rhapsody"),
             text(153, lotte, -112, 20, 0, "That there is always a pot on, so come by"),
             photo(161, bram, -13, 16, 20, "photo-pier", "Low tide. Nobody for a mile."),
-            blackbird(162, bram, -33, 7, 30, "Somebody is pleased about spring."),
+            blackbird(162, bram, -33, 7, 30, "Somebody is pleased about the morning."),
             text(163, bram, -67, 22, 50, "Night shift done. The bakery on the corner let me in early."),
             text(164, bram, -125, 11, 45, "That I still can't whistle, and I've stopped pretending"),
         ]
