@@ -26,6 +26,7 @@ struct HundredTests {
         #expect(circle.sized(9).moments.count > circle.moments.count)
         #expect(full.moments.first { $0.id == 2 }?.reactions.count == 15 && full.moments.first { $0.id == 10 }?.reactions.count == 25)
         #expect(full.moments.first { $0.id == 10 }?.reactions.contains { $0.1 == .sad } == false)
+        #expect(Set(full.moments.first { $0.id == 10 }!.reactions.map(\.1)).count == 4)
         let said = full.moments.compactMap { m -> String? in
             let words: String? = switch m.body {
             case .text(_, let words): words

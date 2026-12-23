@@ -10,7 +10,7 @@ extension Circle {
             .map { m in
                 var m = m
                 m.reactions.removeAll { $0.0.id >= 100 }
-                let faces = m.id == 10 ? Reaction.allCases.filter { $0 != .sad } : Reaction.allCases  // 10 is good news
+                let faces: [Reaction] = m.id == 10 ? [.love, .wow, .smile, .wink, .love] : Reaction.allCases  // 10 is good news; five, as its people step by four
                 m.reactions += (Self.crowd[m.id] ?? []).map { (Self.extras[$0], faces[$0 % faces.count]) }.filter { joined.contains($0.0.id) }
                 return m
             }
