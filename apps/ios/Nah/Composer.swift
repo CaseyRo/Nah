@@ -243,20 +243,10 @@ struct Composer: View {
         let stacked = typeSize.isAccessibilitySize
         return Group {
             if asking {
-                VStack(alignment: .leading, spacing: 12) {
+                Question(yes: "Discard", yesID: "composer.discard", onYes: { player.pause(); onClose() },
+                         no: kind == .voice ? "Keep it" : "Keep writing", noID: "composer.keep", onNo: { asking = false; if kind == .text { field = .text } }) {
                     Text("Discard this moment?").font(.marker).foregroundStyle(.text2)
-                    let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-                    row {
-                        Button { player.pause(); onClose() } label: { Text("Discard").font(.label).foregroundStyle(.text1) }
-                            .buttonStyle(PrimaryStyle(glyph: "xmark", fill: .destructive, pressed: .destructive.opacity(0.85)))
-                            .accessibilityIdentifier("composer.discard")
-                        if !stacked { Spacer(minLength: 8) }
-                        Button { asking = false; if kind == .text { field = .text } } label: { Text(kind == .voice ? "Keep it" : "Keep writing").font(.label).foregroundStyle(.text1) }
-                            .buttonStyle(GhostStyle()).accessibilityIdentifier("composer.keep")
-                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .contain)
             } else {
                 let row = stacked ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
                 row {
@@ -599,6 +589,38 @@ struct Composer: View {
         TextField("", text: $draft.line, prompt: Text("Add a line (optional)").foregroundStyle(.text3), axis: .vertical)
             .font(.bodyLine).foregroundStyle(.text1).lineLimit(1...3).focused($field, equals: .line)
             .accessibilityLabel("Line").accessibilityIdentifier("composer.line")
+    }
+}
+
+/// A question asked once before something is undone: the words, then the destructive button and the way out; at accessibility sizes a line each.
+struct Question<Words: View>: View {
+    let yes: String
+    let yesID: String
+    let onYes: () -> Void
+    let no: String
+    let noID: String
+    let onNo: () -> Void
+    /// Words too long to share a row.
+    var lines = false
+    @ViewBuilder let words: Words
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let stacked = lines || typeSize.isAccessibilitySize
+        let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        VStack(alignment: .leading, spacing: 12) {
+            words
+            row {
+                Button(action: onYes) { Text(yes).font(.label).foregroundStyle(.text1) }
+                    .buttonStyle(PrimaryStyle(glyph: "xmark", fill: .destructive, pressed: .destructive.opacity(0.85)))
+                    .accessibilityIdentifier(yesID)
+                if !stacked { Spacer(minLength: 8) }
+                Button(action: onNo) { Text(no).font(.label).foregroundStyle(.text1) }
+                    .buttonStyle(GhostStyle()).accessibilityIdentifier(noID)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
     }
 }
 

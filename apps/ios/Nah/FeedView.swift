@@ -18,16 +18,29 @@ struct Wordmark: View {
     }
 }
 
+/// Where the feed's header, names and faces lead.
+enum Route: Hashable { case person(Person), circle }
+
 struct FeedView: View {
-    let circle: Circle
+    /// State, as ending a connection takes someone out of it.
+    @State var circle: Circle
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
     @State private var splash = !Splash.skipped
     /// Where the screen's middle and the header's wordmark are, for the opening screen's glide.
     @State private var screenMid: CGFloat = 0
     @State private var wordMid: CGFloat = 0
-    @AccessibilityFocusState private var firstFocused: Bool
+    /// The row VoiceOver is put on, by moment id.
+    @AccessibilityFocusState private var focused: Int?
+    /// The person whose connection just ended, until their page has left.
+    @State private var leaving: Person?
+    /// Reduce Motion: the feed fades back in without them.
+    @State private var feedShown = true
     @Namespace private var zoom
+    /// The page's rows are their own zoom sources: the feed behind it has the same moments.
+    @Namespace private var pageZoom
+    @State private var path: [Route] = []
+    @State private var circleSize = CirclePage.startSize
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
@@ -72,13 +85,15 @@ struct FeedView: View {
     private var gap: CGFloat { hold > 0 && line != nil ? max(hold, lineHeight + 28) : hold }
     private var reduced: Bool { reduceMotion || demoReduce }
     private let pullAt: CGFloat = 72
+    /// The pull still has its moment to bring.
+    private var waiting: Bool { !arrived && circle.arriving != nil }
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
     private var nearest: Int? { reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil }
     private var clockLabels: [ClockLabel] {
         (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
     }
 
-    var body: some View {
+    private var home: some View {
         ZStack {
             Color.surface2
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }, action: { screenMid = $0 })  // inside ignoresSafeArea: the whole screen's middle
@@ -114,6 +129,27 @@ struct FeedView: View {
             .onChange(of: plusOpen) { reacting.open = nil }
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post)
                 .opacity(splash ? 0 : 1)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            NavigationStack(path: $path) {
+                home
+                    .toolbar(.hidden, for: .navigationBar)
+                    .background(EdgeSwipeBack())
+                    .navigationDestination(for: Route.self) { route in
+                        switch route {
+                        case .person(let p):
+                            PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
+                                       focus: FocusLink(space: pageZoom, open: open),
+                                       end: p == circle.me ? nil : { leaving = p; path.removeLast() })
+                                .onDisappear { if leaving == p { end(p) } }  // the page has gone, so the rows are seen to close up
+                        case .circle:
+                            CirclePage(circle: circle, size: $circleSize, open: openPage)
+                        }
+                    }
+            }
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
                 FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } }, isMine: focus.moment.by == circle.me)
@@ -126,11 +162,16 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        .onChange(of: path) { (reacting.open, reacting.paged) = (nil, !path.isEmpty) }
         #if DEBUG
+        .task {  // `-demoPerson 1`: open that person's page, for stills
+            if UserDefaults.standard.object(forKey: "demoPerson") != nil, let p = circle.people.first(where: { $0.id == UserDefaults.standard.integer(forKey: "demoPerson") }) { openPage(p) }
+        }
+        .task { if UserDefaults.standard.bool(forKey: "openCircle") { openCircle() } }  // for stills
         .task { await AXDump.run() }
         #endif
         .fullScreenCover(item: Binding(get: { reduced ? nil : focus }, set: { focus = $0 })) { f in
-            FocusView(focus: f, isMine: f.moment.by == circle.me).navigationTransition(.zoom(sourceID: f, in: zoom))
+            FocusView(focus: f, isMine: f.moment.by == circle.me).navigationTransition(.zoom(sourceID: f, in: path.isEmpty ? zoom : pageZoom))
                 .environment(reacting).environment(\.reducedMotion, reduced)  // a cover does not inherit the feed's environment
         }
     }
@@ -141,11 +182,56 @@ struct FeedView: View {
         withAnimation(reduced ? .easeInOut(duration: 0.5) : .settle) { splash = false }
         Task {
             try? await Task.sleep(for: .milliseconds(600))
-            firstFocused = true
+            focused = circle.moments.first?.id
+        }
+    }
+
+    private func openPage(_ person: Person) {
+        reacting.open = nil
+        if case .person = path.last { return }  // a second tap during the push adds nothing
+        if person == leaving || !circle.has(person) { return }  // a tap on a row still fading out
+        path.append(.person(person))
+    }
+
+    private func openCircle() {
+        reacting.open = nil
+        if path.isEmpty { path = [.circle] }
+    }
+
+    /// Takes them out of everything. What is on screen stays where it was: first their rows wholly above it go, unseen,
+    /// and the scroll gives up their height without animation, as an animated scroll does not keep step with the layout.
+    private func end(_ person: Person) {
+        let rows = added + circle.moments
+        let offset = middleY - clockMid
+        let tops = rows.map { (labelYs[$0.id] ?? 0) - 27 }  // a row's top is this far above its time's middle
+        let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] <= offset }
+        let height = above.reduce(0) { $0 + tops[$1 + 1] - tops[$1] }
+        let ids = Set(above.map { rows[$0].id })
+        let landing = rows.indices.first { rows[$0].by != person && tops[$0] >= offset }.map { rows[$0].id }
+        withTransaction(Transaction(animation: nil)) {
+            circle.moments.removeAll { ids.contains($0.id) }
+            added.removeAll { ids.contains($0.id) }
+            if height > 0 { position.scrollTo(y: max(0, offset - height)) }
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(50))  // the unseen step is on screen before the seen one starts
+            leaving = nil
+            reacting.open = nil
+            if reduced { feedShown = false }
+            withAnimation(reduced ? nil : .settle) {
+                circle = circle.without(person)
+                added.removeAll { $0.by == person }
+            }
+            if reduced { withAnimation(.easeOut(duration: 0.25)) { feedShown = true } }
+            if path.isEmpty { focused = landing ?? circle.moments.last?.id }  // back on the circle, VoiceOver stays there
+            var done = AttributedString("Connection ended.")
+            done.accessibilitySpeechAnnouncementPriority = .high  // not to be cut off by the row VoiceOver lands on
+            AccessibilityNotification.Announcement(done).post()
         }
     }
 
     private func open(_ f: Focus) {
+        if f.moment.by == leaving || !circle.has(f.moment.by) { return }
         reacting.open = nil  // an open reaction row folds first
         if reduced { withAnimation(.easeInOut(duration: 0.25)) { focus = f } } else { focus = f }
     }
@@ -153,13 +239,20 @@ struct FeedView: View {
     private var header: some View {
         ZStack {
             HStack {
-                HStack(spacing: -8) {
-                    ForEach(circle.people.dropFirst().prefix(3)) { p in
-                        Avatar(person: p, size: 24).overlay { SwiftUI.Circle().stroke(Color.surface2, lineWidth: 1.5) }
+                Button(action: openCircle) {
+                    HStack(spacing: -8) {
+                        ForEach(circle.people.dropFirst().prefix(3)) { p in
+                            Avatar(person: p, size: 24).overlay { SwiftUI.Circle().stroke(Color.surface2, lineWidth: 1.5) }
+                        }
                     }
+                    .padding(.vertical, 10).contentShape(.rect)  // 44pt
                 }
+                .buttonStyle(PressStyle()).padding(.vertical, -10).accessibilityLabel("Your circle").accessibilityIdentifier("header.circle")
                 Spacer()
-                Avatar(person: circle.me, size: 32)
+                Button { openPage(circle.me) } label: {
+                    Avatar(person: circle.me, size: 32).padding(6).contentShape(.rect)  // 44pt
+                }
+                .buttonStyle(PressStyle()).padding(-6).accessibilityLabel("You").accessibilityIdentifier("header.you")
             }
             .opacity(splash ? 0 : 1)
             Wordmark().hidden()  // the header keeps the small one's size
@@ -181,13 +274,11 @@ struct FeedView: View {
                     refreshLine(line).padding(.top, 12).transition(.opacity)
                 }
                 ForEach(added) { m in
-                    row(m, arriving: true).opacity(m.id == circle.arriving.id && !arrivedShown ? 0 : 1)
+                    row(m, arriving: true).opacity(m.id == circle.arriving?.id && !arrivedShown ? 0 : 1)
                         .transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
                 }
                 VStack(spacing: 0) {
-                    ForEach(circle.moments) { m in
-                        if m.id == circle.moments.first?.id { row(m).accessibilityFocused($firstFocused) } else { row(m) }
-                    }
+                    ForEach(circle.moments) { row($0) }
                     VStack(alignment: .leading, spacing: 12) {
                         EndOfFeedSprig(still: reduced)
                         Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
@@ -202,6 +293,7 @@ struct FeedView: View {
             }
             .coordinateSpace(.named(feedSpace))
             .padding(.bottom, 104)  // clears the 56pt + 24pt above the safe area, with room
+            .opacity(feedShown ? 1 : 0)
         }
         .scrollDisabled(plusOpen)
         .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded {  // a tap anywhere else folds the open row
@@ -255,9 +347,10 @@ struct FeedView: View {
     }
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
-        MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving,
+        MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: m.id == nearest, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
                   clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                   labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0 }))
+            .accessibilityFocused($focused, equals: m.id)
     }
 
     /// The sheet has left: the moment lands at the top on the arrival motion, or crossfades in place under Reduce Motion.
@@ -269,7 +362,7 @@ struct FeedView: View {
 
     /// The moment the pull brings, timed at the pull and above everything already there.
     private func bringArriving() {
-        var m = circle.arriving
+        guard var m = circle.arriving else { return }
         m.at = .now
         arrived = true
         added.insert(m, at: 0)
@@ -305,13 +398,13 @@ struct FeedView: View {
     }
 
     private func refreshReduced() async {
-        let nag = countPull() && arrived  // a moment still waiting comes first
+        let nag = countPull() && !waiting  // a moment still waiting comes first
         refreshing?.cancel()
         withAnimation(.easeOut(duration: 0.25)) { line = nil }
         // SwiftUI cancels a refresh task whenever the view updates, and a cancelled sleep returns at once.
         await Task { try? await Task.sleep(for: .milliseconds(1200)) }.value
         // Both wait for the spinner to have retracted.
-        if !nag && !arrived { arrivalPending = true } else { pendingLine = nag ? Self.relax : Self.nothingNew }
+        if !nag && waiting { arrivalPending = true } else { pendingLine = nag ? Self.relax : Self.nothingNew }
     }
 
     private func showReduced(_ text: String) async {
@@ -324,7 +417,7 @@ struct FeedView: View {
     /// Released past the line: the gap is pinned at 72pt and the clock's hands race a day ahead. The first pull of a launch comes back with one moment;
     /// later ones find nothing and say so. The third within a minute does not jump at all.
     private func refresh() async {
-        let nag = countPull() && arrived  // a moment still waiting comes first
+        let nag = countPull() && !waiting  // a moment still waiting comes first
         (hold, holding, line, fading) = (pullAt, true, nil, false)
         jumpStart = nag ? nil : .now
         debugFlag(0, true)
@@ -333,7 +426,7 @@ struct FeedView: View {
             guard !Task.isCancelled else { return }
         }
         debugFlag(1, true)
-        if !arrived {
+        if waiting {
             debugFlag(2, true)
             jumpStart = nil
             withAnimation(.easeOut(duration: 0.25)) { fading = true }

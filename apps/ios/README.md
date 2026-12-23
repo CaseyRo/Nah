@@ -17,7 +17,15 @@ On the Mac that has Xcode (cMBP), from this folder:
 
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
-A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too).
+A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too). `-demoCircle 13` starts Your circle with that many people (6, 9, 12, 13 or 40), and `-openCircle YES` opens it. `-demoPerson 1` opens that person's page (0 is yours); with it, `-demoScrollTo 107` shows every moment and puts that one in the middle.
+
+## A person's page
+
+A tap on a name or a face, or on your avatar in the header, pushes the page (`PersonPage.swift`). Its navigation bar is hidden, so `EdgeSwipeBack` turns the swipe from the left edge back on. Older moments than the feed's are in `Circle.earlier` and show on pages only. "End connection" (the ellipsis on someone else's page) takes them out of the mock with `Circle.without` until the next launch. The name is set in Nunito Bold, bundled with its licence (`Nah/Nunito-OFL.txt`).
+
+## Your circle
+
+The three faces in the header push it (`CirclePage.swift`): a ring around you up to twelve people, a wall of faces from then on or when the ring does not fit. The mock has six people; in every build a long press on the title "Your circle" steps through 6, 9, 12, 13 and 40 and back, to try it until real circles arrive. From 12 to 13 the ring's one move to the wall plays.
 
 ## TestFlight
 
@@ -41,4 +49,4 @@ Voice (`Voice.swift`) records up to 60 seconds with a live waveform and the time
 
 ## Not built yet
 
-A person's page, your circle and the first run.
+The first run.

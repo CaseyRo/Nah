@@ -45,6 +45,11 @@ struct MomentRow: View {
     let motion: Bool
     /// The moment a pull to refresh brings: its face lands on the bloom spring, its words follow 120ms later.
     var arriving = false
+    /// On a person's page: no name and no face (the head says who), and `dated` puts the day under the time.
+    var onPage = false
+    var dated = false
+    /// Opens the poster's page from the name or the face; nil where there is nowhere to go.
+    var openPerson: (() -> Void)?
     /// The scrolling clock's dial centre in the scroll view and how visible it is (0 or 1): the lane time labels fade out of its way.
     var clockMid: CGFloat = 0
     var clockAmount: CGFloat = 0
@@ -58,8 +63,13 @@ struct MomentRow: View {
     private var wordsIn: Bool { !arriving || wordsDone }
 
     var body: some View {
-        content
-            .padding(.leading, Lane.content).padding(.top, 16).padding(.bottom, 20)
+        ZStack(alignment: .topLeading) {
+            content.padding(.leading, Lane.content)
+            if dated {  // the date hangs from the lane and takes no room there: a short row is held at least this tall
+                VStack(spacing: 0) { Text(clock24(moment.at)).font(.nahCaption); day }.padding(.top, 3).hidden()
+            }
+        }
+            .padding(.top, 16).padding(.bottom, 20)
             .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
             .task {
                 guard arriving, motion else { return }
@@ -76,36 +86,84 @@ struct MomentRow: View {
             if case .deleted = moment.body {
                 SwiftUI.Circle().fill(.surface2).overlay { SwiftUI.Circle().strokeBorder(Color.surface4, lineWidth: 1.5) }
                     .frame(width: 8, height: 8).landing(motion, landed: faceIn).offset(x: Lane.rail - Lane.content - 4)
-            } else {
+            } else if !onPage {
                 Avatar(person: moment.by, size: 28, scales: false)
                     .padding(3).background(.surface2, in: .circle)
+                    .contentShape(.interaction, SwiftUI.Circle().inset(by: -5))  // 44pt
+                    .onTapGesture { openPerson?() }
+                    .accessibilityHidden(true)  // the name is the way in
                     .landing(motion, landed: faceIn)
                     .offset(x: Lane.rail - Lane.content - 17)
             }
             Text(clock24(moment.at))
-                .font(.nahCaption).foregroundStyle(.text2)
+                .font(emphasis && onPage ? .footnote.weight(.semibold).monospacedDigit() : .nahCaption).foregroundStyle(emphasis && onPage ? .text1 : .text2)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)  // the lane is a fixed width
-                .opacity(emphasis ? 0 : 1)
+                .opacity(emphasis && !onPage ? 0 : 1)
                 .rising(motion, lead: 8, landed: wordsIn)
-                .visualEffect { [clockMid, clockAmount] c, p in  // out of the clock's way: its dial and the date under it
-                    let y = p.frame(in: .scrollView).midY, h = p.size.height / 2
-                    return c.opacity(labelOpacity(label: y - h...y + h, band: clockMid - 22...clockMid + 22 + 4 + 16, amount: clockAmount))
-                }
+                .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
                 .frame(width: Lane.width - 22, alignment: .trailing)  // its right edge 22pt left of the rail
+                .overlay(alignment: .bottom) {  // hung from a zero-height strip on the time's lower edge
+                    // 4pt narrower than the lane, to stay clear of the screen's edge
+                    if dated { Color.clear.frame(height: 0).overlay(alignment: .topTrailing) { day.frame(width: Lane.width - 26, alignment: .trailing) } }
+                }
                 .overlay(alignment: .topTrailing) {
-                    if emphasis { VStack(alignment: .trailing, spacing: 0) {
+                    if emphasis && !onPage { VStack(alignment: .trailing, spacing: 0) {  // a page keeps its own date where it stands
                         Text(clock24(moment.at)).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.text1)
                         Text(clockDate(moment.at)).font(.caption.weight(.medium)).foregroundStyle(.text2)
-                            .lineLimit(1).minimumScaleFactor(0.7)  // one line, right-aligned to the same edge, a little smaller before it wraps
+                            .lineLimit(1).minimumScaleFactor(Lane.pullDateScale)  // one line, right-aligned to the same edge, a little smaller before it wraps
                     }
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .frame(width: Lane.width - 22, alignment: .trailing)  // the lane's full width left of that edge
                     .fixedSize(horizontal: false, vertical: true).transition(.opacity) }
                 }
                 .animation(.easeInOut(duration: 0.15), value: emphasis)
+                // One element, so the day is heard with its time and before what it dates.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(([clock24(moment.at)] + (dated || emphasis && !onPage ? [dateLines.joined(separator: " ")] : [])).joined(separator: ", "))
+                .accessibilityAddTraits(.isStaticText)
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(feedSpace)).midY }, action: { labelY = $0 })
                 .offset(x: -Lane.content)
+        }
+    }
+
+    /// "Mon", "21 Dec", and the year when it is another one.
+    private var dateLines: [String] {
+        var lines = clockDate(moment.at).split(separator: " ", maxSplits: 1).map(String.init)
+        if !Calendar.current.isDate(moment.at, equalTo: .now, toGranularity: .year) { lines.append(moment.at.formatted(.dateTime.year())) }
+        return lines
+    }
+
+    /// The date under the time, a line each, as one line does not fit the lane at a readable size.
+    private var day: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            ForEach(dateLines, id: \.self) { Text($0) }
+        }
+        .font(.nahCaption).foregroundStyle(.text2)
+        .lineLimit(1).minimumScaleFactor(0.85)  // never under 11pt
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .modifier(StepAside(clockMid: clockMid, clockAmount: clockAmount))
+        .rising(motion, lead: 8, landed: wordsIn)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// An unseen stand-in for the content's first line, which the time is level with on a person's page.
+    @ViewBuilder private var firstLine: some View {
+        switch moment.body {
+        case .text(let title, _): Text(" ").font(title == nil ? .moment : .momentTitle)
+        case .voice, .music: Text(" ").font(.name).frame(minHeight: 40)  // the player's middle; the song's title
+        default: Text(" ").font(.name)
+        }
+    }
+
+    @ViewBuilder private var name: some View {
+        let text = Text(moment.by.name).font(.name).foregroundStyle(.text1)
+        if let openPerson {
+            Button(action: openPerson) { text.frame(minWidth: 44, alignment: .leading).padding(.top, 16).padding(.bottom, 9).contentShape(.rect) }
+                .buttonStyle(PressStyle()).padding(.top, -16).padding(.bottom, -9)  // 44pt without moving a line
+                .accessibilityHint("Opens their page").accessibilityIdentifier("name.\(moment.id)")
+        } else {
+            text
         }
     }
 
@@ -115,9 +173,17 @@ struct MomentRow: View {
                 .rising(motion, lead: 10, landed: wordsIn)
                 .padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .leading) { lane }
+        } else if onPage {
+            VStack(alignment: .leading, spacing: 8) {
+                momentBody
+                foot
+            }
+            .rising(motion, lead: 10, landed: wordsIn)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .topLeading) { firstLine.hidden().overlay(alignment: .leading) { lane } }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text(moment.by.name).font(.name).foregroundStyle(.text1)
+                name
                 momentBody
                 foot
             }
@@ -223,6 +289,18 @@ struct ReactorList: View {
                     .accessibilityElement(children: .ignore).accessibilityLabel("\(person.name), \(reaction.label)")
                 }
             }
+        }
+    }
+}
+
+/// Fades a lane label out of the scrolling clock's way: its dial and the date under it.
+private struct StepAside: ViewModifier {
+    let clockMid: CGFloat, clockAmount: CGFloat
+
+    func body(content: Content) -> some View {
+        content.visualEffect { [clockMid, clockAmount] c, p in
+            let y = p.frame(in: .scrollView).midY, h = p.size.height / 2
+            return c.opacity(labelOpacity(label: y - h...y + h, band: clockMid - 22...clockMid + 22 + 4 + 16, amount: clockAmount))
         }
     }
 }

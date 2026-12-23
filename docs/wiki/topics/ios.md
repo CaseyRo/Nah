@@ -6,7 +6,7 @@ Sources span 2026-12-19 to 2026-12-23. The app is the interface prototype for Na
 
 It does not replace the Flutter [app](mobile.md), which stays as the M1 walking skeleton and is not extended. Whether the MVP is native, and what that means for Android, is decided once the prototype has been used. Until then both exist, and only the Flutter app talks to the [server](server.md).
 
-What is built is the opening screen, the feed with its clock, the +, focus for every kind of moment, and the text, photo, music and voice composers. It reaches phones through TestFlight. A person's page, your circle and the first run are not built. The [app README](../../../apps/ios/README.md) keeps that list current.
+What is built is the opening screen, the feed with its clock, the +, focus for every kind of moment, the text, photo, music and voice composers, a person's page, your circle, and ending a connection. It reaches phones through TestFlight. The first run is not built, nor is Edit on your own page, which shares its screens. The [app README](../../../apps/ios/README.md) keeps that list current.
 
 ## Architecture [coverage: medium -- 3 sources]
 
@@ -21,6 +21,7 @@ The views take plain people and moments, so a real client can replace the mocked
 - [`Nah/TimelineClock.swift`](../../../apps/ios/Nah/TimelineClock.swift): the clock in the lane, and the one that jumps ahead on a pull.
 - [`Nah/Focus.swift`](../../../apps/ios/Nah/Focus.swift): a moment opened on its own, with [`FocusSong.swift`](../../../apps/ios/Nah/FocusSong.swift) for songs and [`FocusAudio.swift`](../../../apps/ios/Nah/FocusAudio.swift), the one player behind focus and the composers. [`Orientation.swift`](../../../apps/ios/Nah/Orientation.swift) lets only a landscape photo turn.
 - [`Nah/Crop.swift`](../../../apps/ios/Nah/Crop.swift) and [`Nah/AppleMusic.swift`](../../../apps/ios/Nah/AppleMusic.swift): cropping a picked photo, and the one song Apple Music offers.
+- [`Nah/PersonPage.swift`](../../../apps/ios/Nah/PersonPage.swift): one person's moments in the feed's own rows, and the question that ends a connection. [`Nah/CirclePage.swift`](../../../apps/ios/Nah/CirclePage.swift): your circle, whose places come from pure functions the unit tests check. Both are pushed from the feed, which owns the mocked circle, so an ended connection leaves every screen at once.
 - [`Nah/Splash.swift`](../../../apps/ios/Nah/Splash.swift): the opening screen, on a fresh start only.
 - [`Nah/StandIns.swift`](../../../apps/ios/Nah/StandIns.swift) and [`Nah/Theme.swift`](../../../apps/ios/Nah/Theme.swift): the drawn stand-ins and the design tokens from [`DESIGN.md`](../../../DESIGN.md).
 - [`project.yml`](../../../apps/ios/project.yml): the xcodegen definition. The Xcode project is generated and never edited by hand.
@@ -35,6 +36,8 @@ The views take plain people and moments, so a real client can replace the mocked
 
 Newest first.
 
+- **2026-12-22:** your circle is a ring around you up to twelve people and a wall of faces after that (Casey, from four drawn directions, board 13D). One single ring, because a second one would read as "less close"; a wall after that, because a ring of 150 has to be dragged to find anyone (CDI-2468).
+- **2026-12-22:** ending a connection asks once and offers no undo, and the other person is not told: connecting again is the way back (CDI-2468, the `your-circle` spec of CDI-1883).
 - **2026-12-22:** the status bar steps aside only for listening (a song, a voice moment) and a tap brings it back; it stays while writing, because Apple's guidelines hide it for media only (CDI-2453, CDI-2459).
 - **2026-12-22:** the opening screen is the app's own, after a plain launch screen, and a tap skips it, because Apple's guidelines want no logo on the launch screen and nobody kept waiting (CDI-2452).
 - **2026-12-22:** Apple Music permission is asked only on a tap on its own row, and only the one song is kept, so opening the composer never raises an alert (CDI-2456).
@@ -52,6 +55,8 @@ On cmbp, from a worktree of the branch and from `apps/ios`, the [app README](../
 - **Faces, photos and covers are stand-ins**, and the five reactions are simple drawings, not the real illustrations; the [app README](../../../apps/ios/README.md) lists them.
 - **Never put `accessibilityHidden(condition)` on an ancestor of something hidden.** While the condition is false it un-hides everything hidden inside, and the clock's invisible date then covers the feed for VoiceOver. What lies on top is made modal instead. XCUITest lists hidden elements too, so the UI tests read the app's own list, `-axDump` (2026-12-22).
 - **System callbacks arrive on background queues.** A closure that belongs to the main actor crashes there, on the phone and not in the simulator: that was the first crash of the voice composer (CDI-2448, 2026-12-22).
+- **Hiding the navigation bar switches off the swipe back** from the left edge; `EdgeSwipeBack` in `PersonPage.swift` turns it on again (2026-12-22).
+- **Your circle has a hidden way to try other sizes:** a long press on its title steps through 6, 9, 12, 13 and 40 people, in Release builds too. It goes when real circles arrive.
 - **Only a phone proves** on-device speech, Apple Music, other apps' audio resuming and 120Hz.
 - **2026-12-23: Apple's API does not show everything about a cloud workflow.** The post-action "TestFlight Internal Testing", which gives each build to the test group, exists only in App Store Connect and Xcode. Without it a build arrives in TestFlight as "ready to test" and no phone gets it, also when the group takes all builds. Make a new TestFlight workflow there, or copy it by hand.
 - **2026-12-23: a push can get no cloud run.** A pull request without a check on its last commit is not green; start the run in App Store Connect.

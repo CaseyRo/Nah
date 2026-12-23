@@ -11,4 +11,17 @@ These are mock photos for the prototype's invented people and moments, used unde
 - face-lotte: amin naderloei, <https://unsplash.com/photos/6rgL7nQjW0o>
 - face-you: Juan Encalada, <https://unsplash.com/photos/WC7KIHo13Fc>
 
+The extra people Your circle can be tried with:
+
+- face-carla: Igor Rodrigues, <https://unsplash.com/photos/6IGd3-F3Cao>
+- face-chidi: Divine Effiong, <https://unsplash.com/photos/ZoaWz5lst00>
+- face-greta: Raymond Petrik, <https://unsplash.com/photos/M3MZ3NRpvPk>
+- face-ingrid: Ravi Patel, <https://unsplash.com/photos/VMGAbeeJTKo>
+- face-kwame: Elizeu Dias, <https://unsplash.com/photos/2EGNqazbAMk>
+- face-lakshmi: Amrutha V M, <https://unsplash.com/photos/KVYM1K4KqQM>
+- face-leila: Vitaly Gariev, <https://unsplash.com/photos/oo0X1RT8b0k>
+- face-rosa: Daniel Lara, <https://unsplash.com/photos/t9tDSXN2U2E>
+- face-thiago: Marcos Paulo Prado, <https://unsplash.com/photos/0pOlBhSsF80>
+- face-yusuf: Vitaly Gariev, <https://unsplash.com/photos/4HNK1yce-Vg>
+
 Song covers (the three real songs) are fetched at build time by `fetch-songs.sh` from the iTunes Search API and are not in the repo.

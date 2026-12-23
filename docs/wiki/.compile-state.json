@@ -46,9 +46,9 @@
     "docs/decisions/0016-the-moment-envelope.md": "97bc4788b66586577acdd6d9770c7c2201890cd7",
     "docs/decisions/0017-one-network-of-a-hundred-and-fifty.md": "874b3a3260e2159029adbcc09e86b27771a7dcfe",
     "docs/decisions/0018-reactions-the-poster-sees.md": "2aba0d83c26ebac908bcca958f10037154235dee",
-    "DESIGN.md": "138f11b353b7c133a18a2099e6d2bec2a6135680",
+    "DESIGN.md": "a2e66caa3c4baa96e3a2c50b1eac310aba27559e",
     "PRODUCT.md": "d8c9fcd9367a922307e81f94c9c13ac6e5062ca7",
     "apps/server/compose.yaml": "199be894fa584c98e397d4c3d62a1fe50b41466b",
-    "apps/ios/README.md": "41d6304f13d686ea2a829a9e763c39fcb7890b8c"
+    "apps/ios/README.md": "91f5815b1815661a6bff493d85f41e42b5b72fd8"
   }
 }
