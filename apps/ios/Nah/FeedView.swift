@@ -191,26 +191,14 @@ struct FeedView: View {
                 home
                     .toolbar(.hidden, for: .navigationBar)
                     .background(EdgeSwipeBack())
-                    .navigationDestination(for: Route.self) { route in
-                        switch route {
-                        case .person(let pushed):
-                            let p = pushed.id == circle.me.id ? circle.me : pushed  // yours may have been edited since the push
-                            PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
-                                       focus: FocusLink(space: pageZoom, open: open),
-                                       end: p == circle.me ? nil : { leaving = p; path.removeLast() },
-                                       edit: p == circle.me ? { reacting.open = nil; editing = true } : nil)
-                                .onDisappear { if leaving == p { end(p) } }  // the page has gone, so the rows are seen to close up
-                        case .circle:
-                            CirclePage(circle: circle, size: $circleSize, open: openPage)
-                        }
-                    }
+                    .navigationDestination(for: Route.self, destination: destination)
             }
             .fullScreenCover(isPresented: $editing) {
                 EditPage(profile: you ?? Profile(circle.me), done: save, close: { editing = false }, again: runAgain)
             }
             if let profile = firstRun {
                 // Someone with a profile has arrived before: this is the run from Edit, which can be left.
-                FirstRun(profile: profile, travelling: flight != nil, arrive: arrive, close: you == nil ? nil : closeRun)
+                FirstRun(profile: profile, travelling: flight != nil, arrive: arrive, close: leaveRun)
                     .opacity(faded ? 0 : 1)  // the question fades while the face is on its way
                     .allowsHitTesting(flight == nil)
                     .transition(.opacity).zIndex(20)
@@ -295,6 +283,24 @@ struct FeedView: View {
     private func closeRun() {
         try? FileManager.default.removeItem(at: ProfileStore().again.folder)
         withAnimation(.easeOut(duration: 0.25)) { (firstRun, arrival) = (nil, nil) }
+    }
+
+    private var leaveRun: (() -> Void)? { you == nil ? nil : closeRun }
+
+    @ViewBuilder private func destination(_ route: Route) -> some View {
+        switch route {
+        case .person(let pushed): page(pushed.id == circle.me.id ? circle.me : pushed)  // yours may have been edited since the push
+        case .circle: CirclePage(circle: circle, size: $circleSize, open: openPage)
+        }
+    }
+
+    private func page(_ p: Person) -> some View {
+        let mine = p == circle.me
+        let end: (() -> Void)? = mine ? nil : { leaving = p; path.removeLast() }
+        let edit: (() -> Void)? = mine ? { reacting.open = nil; editing = true } : nil
+        return PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: mine,
+                          focus: FocusLink(space: pageZoom, open: open), end: end, edit: edit)
+            .onDisappear { if leaving == p { self.end(p) } }  // the page has gone, so the rows are seen to close up
     }
 
     /// The first run is over: `from` is where your face stands on the photo screen.
