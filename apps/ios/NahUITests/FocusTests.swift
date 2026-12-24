@@ -238,7 +238,10 @@ final class FocusTests: XCTestCase {
         XCTAssertFalse(app.buttons["focus.react"].exists)
         XCTAssertEqual(listen.frame.width, screen.width - 48, accuracy: 0.5)
         XCTAssertEqual(app.images["Cover of Heroes"].frame.height, screen.height / 2, accuracy: 0.5)
-        add(XCTAttachment(screenshot: XCUIScreen.main.screenshot()))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "no-sample"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// With one to three reactors your song's left pill shows them and opens the sheet too.
