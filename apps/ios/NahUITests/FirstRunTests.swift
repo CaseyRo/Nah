@@ -238,4 +238,26 @@ final class FirstRunTests: XCTestCase {
         XCTAssertFalse(again.buttons["first.photo.skip"].exists)
         XCTAssertFalse(again.buttons["first.photo.use"].exists)
     }
+
+    /// One, three and ten lines on the real question stay above the button; the pictures show whether the first line is whole.
+    @MainActor
+    func testTheWordsStayAboveTheButton() {
+        for (size, lines) in [("XXXL", 1), ("XXXL", 3), ("XXXL", 10)] {
+            let app = launch(["-firstRunStep", "6", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + size])
+            let words = app.descendants(matching: .any)["first.words"].firstMatch
+            XCTAssertTrue(words.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1)
+            // The demo's words are three lines; the cursor stands at their end.
+            if lines == 1 { words.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40)) }
+            if lines == 10 { words.typeText(String(repeating: "\nThen more.", count: 7)) }
+            if lines == 3 { words.typeText(" Yes.") }
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertLessThanOrEqual(words.frame.maxY, app.buttons["first.go"].frame.minY, "\(lines)")
+            print("CHK words", lines, words.frame, app.buttons["first.go"].frame, app.keyboards.firstMatch.frame)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            (shot.name, shot.lifetime) = ("words-\(lines)", .keepAlways)
+            add(shot)
+            app.terminate()
+        }
+    }
 }
