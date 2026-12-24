@@ -89,6 +89,7 @@ struct SongFocus: View {
     @State private var player = FocusPlayer()
     @State private var asking = false
     @State private var links: SongLinks?
+    @Environment(Reacting.self) private var reacting
     @Environment(\.reducedMotion) private var reduced
     @Environment(\.focusMine) private var mine
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -201,6 +202,7 @@ struct SongFocus: View {
                 }
                 .pickerStyle(.inline)
             }
+            .allowsHitTesting(reacting.open != moment.id)  // the context menu's platform view would otherwise take taps from the row over it
             .accessibilityLabel("Listen in \(service.rawValue)").accessibilityIdentifier("focus.listen")
             .accessibilityActions {
                 ForEach(MusicService.allCases) { s in Button("Use \(s.rawValue)") { chosen = s.rawValue } }
