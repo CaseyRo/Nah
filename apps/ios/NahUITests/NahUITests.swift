@@ -40,7 +40,7 @@ final class NahUITests: XCTestCase {
         XCTAssertEqual(title.label, "Audio")
         // Drag from the sheet's own title well below it: an element swipe only travels inside the element's small frame.
         let from = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: app.frame.height * 0.7)))
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
 
         plus.tapMiddle()
