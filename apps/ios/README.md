@@ -25,6 +25,10 @@ On a new installation, in place of the opening screen (`FirstRun.swift`, `Profil
 
 DEBUG builds show it, and apply a saved profile, **only with `-firstRun YES`**, so no test, still or recording meets it by accident: `./run.sh standard -firstRun YES -firstRunReset YES` starts it afresh. For stills and films: `-firstRunStep 0...7` opens that screen with a sample profile (0 invited, 1 name, 2 gender, 3 pronouns, 4 sexuality, 6 the real question, 7 photo), `-demoFace face-maya` is the photo "Choose a photo" picks, `-demoPick broken` a pick that does not load, `-demoArrive YES` leaves the photo screen by itself, `-demoQuiet YES` arrives where nobody has posted, with Maya as the inviter.
 
+## Days
+
+Every day on the feed starts with its name (`Days.swift`, DESIGN.md, Days), named again at midnight and when the app comes back. A person's page has dates under the times instead.
+
 ## A person's page
 
 A tap on a name or a face, or on your avatar in the header, pushes the page (`PersonPage.swift`). Its navigation bar is hidden, so `EdgeSwipeBack` turns the swipe from the left edge back on. You, Maya, Sam and Jonas have a header photo behind their head; Ana, Bram and Lotte have none. Older moments than the feed's are in `Circle.earlier` and show on pages only. "End connection" (the ellipsis on someone else's page) takes them out of the mock with `Circle.without` until the next launch. The name is set in Nunito Bold, bundled with its licence (`Nah/Nunito-OFL.txt`).

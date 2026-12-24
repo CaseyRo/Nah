@@ -122,8 +122,8 @@ final class CirclePageTests: XCTestCase {
         app.buttons["page.back"].tap()
         XCTAssertTrue(app.staticTexts["circle.title"].waitForNonExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
-        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'name.'")).firstMatch
-        XCTAssertEqual(first.frame.minY, app.buttons["header.you"].frame.maxY, accuracy: 40)
+        let day = app.staticTexts.matching(identifier: "day").firstMatch  // the first day's name is the top of the feed
+        XCTAssertEqual(day.frame.minY, app.buttons["header.you"].frame.maxY, accuracy: 40)
     }
 
     /// What VoiceOver reads, from the app's own list: you, then everyone by name, and nothing for the ring's line.
