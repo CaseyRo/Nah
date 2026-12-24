@@ -76,6 +76,10 @@ struct ReactionButton: View {
     var wide: (pill: CGFloat, row: CGFloat)?
     /// The pill's glyph, from its leading edge: where the chosen one lands.
     @State private var glyph: CGFloat = 16
+    /// The height of the button under the row: a wide row is never lower than the pill it covers.
+    @State private var tall: CGFloat = 56
+    /// A wide row lies over its button, so it is switched on and off whole, never faded: on before it grows, off after it has folded.
+    @State private var solid = false
     @Environment(Reacting.self) private var feed
     /// The pill is out; false is folded behind the disc. The pill is opaque the whole way, so nothing shows through it.
     @State private var pill = false
@@ -99,7 +103,7 @@ struct ReactionButton: View {
     private var isOpen: Bool { feed.open == id && feed.focusing == inFocus && (inFocus || feed.paged == onPage) }
     private var mine: Reaction? { feed.mine[id] }
     private var width: CGFloat { wide?.row ?? 228 }
-    private var height: CGFloat { wide == nil ? 44 : 56 }
+    private var height: CGFloat { wide == nil ? 44 : tall }
     private var step: CGFloat { (width - 8) / 5 }
     /// From the button's leading edge: its middle, where its glyph rests, and each reaction's place in the row.
     private var middle: CGFloat { wide.map { $0.pill / 2 } ?? 16 }
@@ -134,6 +138,7 @@ struct ReactionButton: View {
             }
         })
         .coordinateSpace(.named("react"))
+        .onGeometryChange(for: CGFloat.self, of: { max(56, $0.size.height) }) { tall = $0 }
         .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
         .accessibilityFocused($onDisc)
         .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
@@ -163,7 +168,7 @@ struct ReactionButton: View {
                 .shadow(color: pill ? Color.clockShadow : .clear, radius: 8, y: 4)
                 .frame(width: pill ? width : wide?.pill ?? 32, height: pill || wide != nil ? height : 32)  // the button's size, then the pill
                 .offset(x: pill || wide != nil ? 0 : -36)
-                .opacity(pill || wide == nil ? 1 : 0)
+                .animation(nil) { $0.opacity(solid || wide == nil ? 1 : 0) }
             HStack(spacing: 0) {
                 ForEach(Array(Reaction.allCases.enumerated()), id: \.offset) { item($0.offset, $0.element) }
             }
@@ -217,7 +222,7 @@ struct ReactionButton: View {
                     withAnimation(.easeOut(duration: 0.125)) { grow = 22 / 26 }
                     try? await Task.sleep(for: .milliseconds(125))
                 }
-                unseen { feed.mine[id] = r; flying = nil; shown = nil; outgoing = false }
+                unseen { feed.mine[id] = r; flying = nil; shown = nil; outgoing = false; solid = false }
                 landed += 1
             }
             try? await Task.sleep(for: .milliseconds(200))  // the pill has folded
@@ -230,6 +235,7 @@ struct ReactionButton: View {
 
     /// The pill grows from the disc on the bloom spring; the reactions follow it out one by one, 30ms apart, Smile first.
     private func unfold() {
+        solid = true
         animate(.bloomScale) { pill = true }
         Task {
             for i in 0..<5 {
@@ -241,7 +247,7 @@ struct ReactionButton: View {
     }
 
     private func fold() {
-        animate(.easeInOut(duration: 0.25)) { pill = false }
+        withAnimation(motion ? .easeInOut(duration: 0.25) : nil) { pill = false } completion: { if !pill { solid = false } }
         animate(.easeOut(duration: 0.25)) { out = [] }
     }
 

@@ -202,7 +202,7 @@ struct SongFocus: View {
                 }
                 .pickerStyle(.inline)
             }
-            .accessibilityHidden(reacting.open == moment.id)  // under the open row, VoiceOver would still find it by touch
+            .accessibilityHidden(!stacked && reacting.open == moment.id)  // side by side it is under the open row, VoiceOver would still find it by touch
             .accessibilityLabel("Listen in \(service.rawValue)").accessibilityIdentifier("focus.listen")
             .accessibilityActions {
                 ForEach(MusicService.allCases) { s in Button("Use \(s.rawValue)") { chosen = s.rawValue } }

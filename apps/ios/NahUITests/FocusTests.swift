@@ -212,6 +212,24 @@ final class FocusTests: XCTestCase {
         XCTAssertLessThan(app.buttons["focus.disc"].frame.maxY, listen.frame.minY)
     }
 
+    /// Stacked at the largest text size the React pill grows, and the open row covers all of it.
+    @MainActor
+    func testTheOpenRowCoversTheTallPillAtTheLargestSize() throws {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        tap(app, "song.8")
+        let react = app.buttons["focus.react"]
+        XCTAssertTrue(react.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        for _ in 0..<6 where !react.isHittable { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1)
+        let pill = react.frame.height
+        XCTAssertGreaterThan(pill, 56)
+        react.tap()
+        Thread.sleep(forTimeInterval: 1)
+        let rows = app.otherElements.matching(identifier: "Reactions").allElementsBoundByIndex
+        XCTAssertGreaterThanOrEqual(rows.map(\.frame.height).max() ?? 0, pill - 0.5)
+    }
+
     /// A song of your own with no sample and nobody's reaction yet: the cover keeps its half and the one action takes the width.
     @MainActor
     func testYourOwnSongWithNoSampleAndNoReactions() throws {
