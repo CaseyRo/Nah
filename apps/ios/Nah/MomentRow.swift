@@ -312,7 +312,7 @@ private struct SpotWords: View {
                     let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
                     row {
                         HStack(spacing: -8) { ForEach(with.prefix(3)) { Avatar(person: $0, size: 24, scales: false) } }
-                        Text(people).font(.label).foregroundStyle(.text2).lineLimit(nil)
+                        Text(people).font(.label).foregroundStyle(.text2).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.top, 6)
                 }

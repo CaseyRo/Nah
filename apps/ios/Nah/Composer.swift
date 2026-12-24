@@ -470,7 +470,7 @@ struct Composer: View {
         return Button { field = nil; draft.spot = on ? nil : spot } label: {
             HStack(spacing: 12) {
                 Image(systemName: "mappin").font(.system(size: 18)).foregroundStyle(on ? Color.ink : .text1)
-                    .frame(width: 40, height: 40).background(on ? Color.surface1 : .surface3, in: .circle)
+                    .frame(width: 40, height: 40).background(on ? Color.onPomegranate : .surface3, in: .circle)  // the tint is light in both modes
                 VStack(alignment: .leading, spacing: 2) {
                     Text(spot.name).font(.name).foregroundStyle(on ? Color.ink : .text1)
                     if let area = spot.area { Text(area).font(.label).foregroundStyle(on ? Color.ink : .text2) }
