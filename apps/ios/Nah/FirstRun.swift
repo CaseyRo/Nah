@@ -310,8 +310,8 @@ private struct RealQuestion: View {
         let question = "What do you want to share with the ones closest to you right now?"
         QuestionScreen(question: question) { room in
             TextField("", text: $words, axis: .vertical)
-                // Not lineSpacing: a field that grows counts it once however many lines, so the first was cut.
-                .font(.moment).lineHeight(.exact(points: line)).foregroundStyle(.text1).tint(.pomegranate).focused($focused)
+                // No extra line spacing: a field that grows leaves no room for it and cuts into the first line.
+                .font(.moment).foregroundStyle(.text1).tint(.pomegranate).focused($focused)
                 .lineLimit(max(2, Int(room / line)))
                 .accessibilityLabel("Your first moment").accessibilityHint(question).accessibilityIdentifier("first.words")
                 .onChange(of: words) { if words.count > ProfileLimit.words { words = String(words.prefix(ProfileLimit.words)) } }
