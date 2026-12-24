@@ -70,7 +70,7 @@ final class NahUITests: XCTestCase {
         app.launchArguments = ["-noSplash", "YES"]
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
-        app.buttons["plus"].tap()
+        app.buttons["plus"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         Thread.sleep(forTimeInterval: 1)  // the labels have faded in
         // 52pt left of the disc's middle is on the word.
         app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
