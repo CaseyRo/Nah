@@ -494,10 +494,10 @@ struct FeedView: View {
     /// `feed` is what is laid out, `new` what was posted or pulled.
     private func day(_ item: FeedItem, in feed: [FeedItem], new: Set<Int>) -> some View {
         // The day's newest moment, which the name arrives with.
-        let top = feed.first { $0.day == item.day && $0.moment != nil }?.id ?? 0
+        let ids = feed.filter { $0.day == item.day }.compactMap(\.moment?.id), top = ids.first ?? 0
         return DayLine(name: dayName(item.day, now: now), first: item.id == feed.first?.id, motion: !reduced, arriving: new.contains(top))
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(feedSpace)) }, action: { dayFrames[item.day] = $0 })
-            .opacity(arrival != nil || top == circle.arriving?.id && !arrivedShown ? 0 : 1)
+            .opacity(arrival != nil || ids == [circle.arriving?.id] && !arrivedShown ? 0 : 1)  // a day that already stands stays
     }
 
     private func emphasise() {

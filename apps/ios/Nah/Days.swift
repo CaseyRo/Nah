@@ -84,7 +84,8 @@ struct DayLine: View {
         }
         .rising(motion, lead: 10)
         .opacity(arriving && motion && !shown ? 0 : 1)
-        .task { if arriving, motion { withAnimation(.bloom.delay(0.2)) { shown = true } } }
+        // Set for every line, so a day that already stands is not hidden when a newer moment joins it.
+        .task { withAnimation(arriving && motion ? .bloom.delay(0.2) : nil) { shown = true } }
     }
 
     @ViewBuilder private var words: some View {
