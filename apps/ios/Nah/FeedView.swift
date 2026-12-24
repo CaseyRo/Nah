@@ -154,7 +154,8 @@ struct FeedView: View {
                 Rectangle().fill(.surface4).frame(height: 1).opacity(splash || arrival != nil ? 0 : 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
-                        Watching { TimelineClockLayer(labels: clockLabels(items, labelYs: labelYs, lineYs: dayFrames), middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
+                        let days = items  // split here, not on every frame of the scroll
+                        Watching { TimelineClockLayer(labels: clockLabels(days, labelYs: labelYs, lineYs: dayFrames), middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
                             .opacity(pulling ? 0 : 1)  // the pull has its own clock
                     }
                 }
@@ -500,8 +501,7 @@ struct FeedView: View {
     }
 
     private func emphasise() {
-        let moments = items.compactMap(\.moment)  // a day's line is no time of its own
-        let labels = moments.compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
+        let labels = (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
         let id = reduced ? nearestLabelID(labels: labels, middleY: scrolled.middleY) : nil
         guard id != emphases.id else { return }
         if let old = emphases.id { emphases[old].on = false }
