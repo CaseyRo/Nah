@@ -67,7 +67,7 @@ final class NahUITests: XCTestCase {
     /// A tap where an item will be, while it is still on its way there, opens it.
     @MainActor
     func testATapDuringTheBloomChooses() {
-        for (kind, dx, dy) in [("Audio", 0.0, -120.0), ("Image", -60, -104)] {
+        for (kind, dx, dy) in [("Audio", 0.0, -120.0), ("Image", -104, -60)] {
             let app = XCUIApplication()
             app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]
             app.launch()
