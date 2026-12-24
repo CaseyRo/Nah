@@ -129,11 +129,16 @@ Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's
 
 ## 17. Reactions that do not take over
 
-- [ ] 17.1 From the fourth person on, reactions under your moment are one line, with everyone in a sheet after a tap (CDI-2477); verify unit and UI tests at 3, 4 and 25, no number anywhere, and stills on the feed, in focus and over a turned photo
+- [x] 17.1 From the fourth person on, reactions under your moment are one line, with everyone in a sheet after a tap (CDI-2477); verify unit and UI tests at 3, 4 and 25, no number anywhere, and stills on the feed, in focus and over a turned photo
 
-## Later slices
+## 18. The first run
 
-This joins the file as a task group when its turn comes: the first run, which also brings the screens behind "Edit" on your own page.
+To boards 14 to 16, the `joining` and `who-you-are` specs and `DESIGN.md` (The first run, Edit your page) (CDI-2478).
+
+- [x] 18.1 The missing screens drawn and approved by Casey; verify the rulings stand in `DESIGN.md`
+- [ ] 18.2 The first run from the invitation to the arrival on the feed; verify UI tests through all of it with answers, with "Rather not tell" everywhere and without a photo, a film of the arrival, and stills at every text size
+- [ ] 18.3 Edit on your own page, header photo and face included, and "See the first run again"; verify UI tests that a change shows on the feed, the page and your circle, and survives a restart
+- [ ] 18.4 The slice checked as a whole with the reactions, the full suites run, and a build on Casey's phone
 
 ## Workflow follow-up
 
