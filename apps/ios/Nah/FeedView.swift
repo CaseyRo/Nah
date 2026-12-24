@@ -382,7 +382,7 @@ struct FeedView: View {
             if reduced { feedShown = false }
             withAnimation(reduced ? nil : .settle) {
                 circle = circle.without(person)
-                added.removeAll { $0.by == person }
+                added = added.without(person)
             }
             if reduced { withAnimation(.easeOut(duration: 0.25)) { feedShown = true } }
             if path.isEmpty { focused = landing ?? circle.moments.last?.id }  // back on the circle, VoiceOver stays there

@@ -84,16 +84,9 @@ struct Circle {
     /// Whether the connection still stands; you always have yourself.
     func has(_ person: Person) -> Bool { !gone.contains(person.id) }
 
-    /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments included.
+    /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments and their name at a spot included.
     func without(_ person: Person) -> Circle {
-        func kept(_ all: [Moment]) -> [Moment] {
-            all.filter { $0.by != person }.map {
-                var m = $0
-                m.reactions.removeAll { $0.0 == person }
-                if case .spot(let name, let area, let with) = m.body { m.body = .spot(name: name, area: area, with: with.filter { $0 != person }) }
-                return m
-            }
-        }
+        func kept(_ all: [Moment]) -> [Moment] { all.without(person) }
         return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier), gone: gone.union([person.id]), others: kept(others))
     }
 
@@ -263,5 +256,17 @@ extension Circle {
     func members(_ size: Int) -> [Person] {
         (people.filter { $0 != me } + Self.extras.prefix(max(0, size - 6)).filter { !gone.contains($0.id) })
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+}
+
+extension [Moment] {
+    /// These moments with nothing of `person` in them.
+    func without(_ person: Person) -> [Moment] {
+        filter { $0.by != person }.map {
+            var m = $0
+            m.reactions.removeAll { $0.0 == person }
+            if case .spot(let name, let area, let with) = m.body { m.body = .spot(name: name, area: area, with: with.filter { $0 != person }) }
+            return m
+        }
     }
 }
