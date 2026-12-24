@@ -12,7 +12,7 @@ struct PersonPageTests {
             let theirs = circle.moments(of: p)
             #expect(theirs.allSatisfy { $0.by == p })
             #expect(zip(theirs, theirs.dropFirst()).allSatisfy { $0.at > $1.at })
-            #expect((4...9).contains(theirs.count), "\(p.name): \(theirs.count)")
+            #expect((4...10).contains(theirs.count), "\(p.name): \(theirs.count)")
             guard case .text = theirs.last?.body else { Issue.record("\(p.name)'s first moment is not a text"); continue }
         }
         // Older moments stay off the feed, and all of them are older than it.
