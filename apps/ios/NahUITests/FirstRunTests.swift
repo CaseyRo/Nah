@@ -217,7 +217,7 @@ final class FirstRunTests: XCTestCase {
         field.typeText(String(repeating: "x", count: 60))  // after the demo's "Kim"
         goOn(app)
         chip(app, "Woman")
-        for _ in 0..<2 { goOn(app) }
+        for _ in 0..<3 { goOn(app) }  // gender, pronouns, and the sexuality the demo declined
         let greeting = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Hey Kim'")).firstMatch
         XCTAssertTrue(greeting.waitForExistence(timeout: 3))
         XCTAssertEqual(greeting.label, "Hey Kim\(String(repeating: "x", count: 47)), great to have you here.")
