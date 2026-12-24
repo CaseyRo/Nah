@@ -327,11 +327,12 @@ private struct SpotWords: View {
 struct ReactorLine {
     let faces: [Person], kinds: [Reaction], spoken: String
 
-    init?(_ reactions: [(Person, Reaction)]) {
-        guard reactions.count > 3 else { return nil }
+    init?(_ reactions: [(Person, Reaction)], from: Int = 4) {
+        guard reactions.count >= from else { return nil }
         faces = reactions.prefix(5).map(\.0)
         kinds = Reaction.allCases.filter { kind in reactions.contains { $0.1 == kind } }
-        spoken = "Reactions from \(reactions.prefix(3).map(\.0.name).joined(separator: ", ")) and others"
+        spoken = "Reactions from " + (reactions.count > 3 ? "\(reactions.prefix(3).map(\.0.name).joined(separator: ", ")) and others"
+            : reactions.map { "\($0.0.name), \($0.1.label.lowercased())" }.joined(separator: ", "))
     }
 }
 
@@ -340,23 +341,30 @@ struct ReactorList: View {
     let moment: Moment
     /// What the line lies on, for the ring around each face.
     var ground: Color = .surface2
+    /// In a song's focus: the line in a pill of this width, from the first reaction.
+    var pill: CGFloat?
     @State private var everyone = false
     @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
     @Environment(Reacting.self) private var reacting
 
     var body: some View {
-        if let line = ReactorLine(moment.reactions) {
-            Button {
+        if let line = ReactorLine(moment.reactions, from: pill == nil ? 4 : 1) {
+            let open = Button {
                 reacting.open = nil  // an open reaction row folds first
                 everyone = true
             } label: {
-                // As large as the text asks for, or as one line allows.
+                // As large as the text asks for, or as one line allows; a pill too narrow for all the faces shows fewer.
                 ViewThatFits(in: .horizontal) {
-                    ForEach(Array(stride(from: typeScale, through: min(typeScale, 0.8), by: -0.05)), id: \.self) { row(line, scale: $0) }
+                    // One flat list: ViewThatFits traps on a ForEach inside a ForEach.
+                    let scales = Array(stride(from: typeScale, through: min(typeScale, 0.8), by: -0.05))
+                    let options = stride(from: line.faces.count, through: pill == nil ? line.faces.count : 1, by: -1).flatMap { n in scales.map { (faces: n, scale: $0) } }
+                    ForEach(options.indices, id: \.self) { row(line, faces: options[$0].faces, scale: options[$0].scale) }
                 }
-                .padding(.vertical, 13).contentShape(.rect)
+                .padding(.vertical, pill == nil ? 13 : 0).contentShape(.rect)
             }
-            .buttonStyle(PressStyle()).padding(.vertical, -13)  // 44pt without moving a line
+            Group {
+                if let pill { open.buttonStyle(PillStyle(width: pill)) } else { open.buttonStyle(PressStyle()).padding(.vertical, -13) }  // 44pt without moving a line
+            }
             .accessibilityLabel(line.spoken).accessibilityHint("Shows everyone").accessibilityIdentifier("reactors.\(moment.id)")
             .sheet(isPresented: $everyone) { Everyone(reactions: moment.reactions) { everyone = false } }
         } else if !moment.reactions.isEmpty {
@@ -374,10 +382,10 @@ struct ReactorList: View {
         }
     }
 
-    private func row(_ line: ReactorLine, scale: CGFloat) -> some View {
-        HStack(spacing: 12) {
+    private func row(_ line: ReactorLine, faces: Int, scale: CGFloat) -> some View {
+        HStack(spacing: pill == nil ? 12 : 8) {
             HStack(spacing: -8 * scale) {
-                ForEach(line.faces) { person in
+                ForEach(line.faces.prefix(faces)) { person in
                     Avatar(person: person, size: 24 * scale, scales: false).overlay { SwiftUI.Circle().stroke(ground, lineWidth: 1.5) }
                 }
             }
