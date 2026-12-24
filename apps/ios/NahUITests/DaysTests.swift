@@ -60,7 +60,7 @@ final class DaysTests: XCTestCase {
 
     /// In a zone where it is past 22:00 the mock's newest day is already Today, whenever the test runs: its name stays.
     @MainActor
-    func testPostingOnATodayThatStandsKeepsItsName() {
+    func testPostingOrPullingOnATodayThatStandsKeepsItsName() {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = .gmt
         var east = 22 - utc.component(.hour, from: .now)
@@ -77,18 +77,27 @@ final class DaysTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(days(app).first, name)
         keep(app, "posted on today")
+        let pulled = launch(zone: zone)
+        pull(pulled)
+        XCTAssertEqual(days(pulled).first, name)
+        keep(pulled, "pulled on today")
     }
 
     @MainActor
     func testThePullBringsToday() {
         for args in [[], ["-reduceMotionDemo", "YES"]] {
             let app = launch(args)
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)
-            XCTAssertTrue(app.staticTexts["Kettle's on. Anyone still up?"].waitForExistence(timeout: 6))
-            Thread.sleep(forTimeInterval: 1.5)
+            pull(app)
             XCTAssertEqual(days(app), mock[0] == today ? mock : [today] + mock)
         }
+    }
+
+    @MainActor
+    private func pull(_ app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.3))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(app.staticTexts["Kettle's on. Anyone still up?"].waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1.5)
     }
 
     /// Maya and Lotte are all there is two days back. Ending the second of them from the bottom of the feed takes the day along,
