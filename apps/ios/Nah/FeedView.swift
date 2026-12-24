@@ -57,6 +57,8 @@ struct FeedView: View {
     /// Your face on its way from the photo screen to its bead: who, where and how large.
     @State private var flight: (person: Person, at: CGPoint, size: CGFloat)?
     @State private var bead = CGPoint.zero
+    /// The questions behind the travelling face have gone.
+    @State private var faded = false
     @State private var landings = 0
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
@@ -198,7 +200,7 @@ struct FeedView: View {
             }
             if let profile = firstRun {
                 FirstRun(profile: profile, travelling: flight != nil, arrive: arrive)
-                    .opacity(flight == nil ? 1 : 0)  // the question fades while the face is on its way
+                    .opacity(faded ? 0 : 1)  // the question fades while the face is on its way
                     .allowsHitTesting(flight == nil)
                     .transition(.opacity).zIndex(20)
             }
@@ -264,7 +266,9 @@ struct FeedView: View {
             focusFirst(after: 600)
             return
         }
-        withAnimation(.easeOut(duration: 0.25)) { flight = (next.me, CGPoint(x: from.midX, y: from.midY), from.width) }
+        // The face takes its own place in one frame, unanimated: faded in, it would blink.
+        withTransaction(Transaction(animation: nil)) { flight = (next.me, CGPoint(x: from.midX, y: from.midY), from.width) }
+        withAnimation(.easeOut(duration: 0.25)) { faded = true }
         Task {
             func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
             await wait(80)  // the row underneath has been laid out and says where its bead is
