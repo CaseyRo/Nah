@@ -58,7 +58,7 @@ final class FirstRunTests: XCTestCase {
         app.tap()
         app.swipeLeft()
         XCTAssertTrue(text(app, "Hey Kim, great to have you here.").exists)
-        let words = app.textViews["first.words"]
+        let words = app.descendants(matching: .any)["first.words"].firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: 8))
         Thread.sleep(forTimeInterval: 0.8)
         words.typeText("I start on Monday.")
@@ -161,7 +161,7 @@ final class FirstRunTests: XCTestCase {
         XCTAssertTrue(text(again, "Hey Kim, great to have you here.").waitForExistence(timeout: 3))
         again.terminate()
         let third = launch(reset: false)  // from the slow beat on it is the real question
-        XCTAssertTrue(third.textViews["first.words"].waitForExistence(timeout: 3))
+        XCTAssertTrue(third.descendants(matching: .any)["first.words"].firstMatch.waitForExistence(timeout: 3))
     }
 
     @MainActor
