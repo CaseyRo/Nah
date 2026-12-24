@@ -50,6 +50,19 @@ final class NahUITests: XCTestCase {
         XCTAssertFalse(app.buttons["plus.text"].isHittable)
     }
 
+    /// DESIGN.md, Room: 64pt from the foot of one moment to the name of the next.
+    @MainActor
+    func testTheRoomBetweenTwoMoments() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-noSplash", "YES"]
+        app.launch()
+        let foot = app.buttons["React"].firstMatch, name = app.buttons["name.2"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        // The 32pt disc sits in a 44pt target (6pt each way); the name's target starts 16pt above its line.
+        XCTAssertEqual((name.frame.minY + 16) - (foot.frame.maxY - 6), 64, accuracy: 1)
+    }
+
     /// The word beside a disc is part of its button.
     @MainActor
     func testTappingALabelsWordChooses() {

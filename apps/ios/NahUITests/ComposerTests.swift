@@ -632,6 +632,22 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(transcript.label.contains("That's him"))
     }
 
+    /// "Read it" borrows its target from above, where the disc is when there is no line.
+    @MainActor
+    func testWithoutALineTheFootOfTheDiscStillPlays() {
+        let app = launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""])
+        openComposer(app, "voice")
+        app.buttons["voice.record"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["voice.record"].tap()
+        XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 2)  // the moment arrives
+        firstButton(app, "play.").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+        XCTAssertTrue(app.buttons["focus.readit"].waitForExistence(timeout: 3))  // only the listening layout has it
+    }
+
     @MainActor
     func testAtTheLargestTextSizeATakesTimeStaysOnOneLine() {
         let app = launchAtTheLargestTextSize(["-demoVoice", "YES"])
