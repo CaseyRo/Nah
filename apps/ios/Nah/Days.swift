@@ -81,8 +81,6 @@ struct DayLine: View {
             }
             .padding(.leading, Lane.content).padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 20).padding(.bottom, 24 - Lane.top)  // the first moment's name starts 24pt under the day's
-            .accessibilityElement(children: .ignore).accessibilityLabel(name.spoken)
-            .accessibilityAddTraits(.isHeader).accessibilityIdentifier("day")
         }
         .rising(motion, lead: 10)
         .opacity(arriving && motion && !shown ? 0 : 1)
@@ -90,7 +88,9 @@ struct DayLine: View {
     }
 
     @ViewBuilder private var words: some View {
+        // The name carries the whole day for VoiceOver: an element made of both has no text size of its own, which the audit flags.
         Text(name.title).font(.day).foregroundStyle(.text1).fixedSize(horizontal: false, vertical: true)
-        if let date = name.date { Text(date).font(.nahCaption).foregroundStyle(.text2) }
+            .accessibilityLabel(name.spoken).accessibilityAddTraits(.isHeader).accessibilityIdentifier("day")
+        if let date = name.date { Text(date).font(.nahCaption).foregroundStyle(.text2).accessibilityHidden(true) }
     }
 }
