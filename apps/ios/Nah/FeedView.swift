@@ -285,7 +285,10 @@ struct FeedView: View {
         withAnimation(.easeOut(duration: 0.25)) { (firstRun, arrival) = (nil, nil) }
     }
 
-    private var leaveRun: (() -> Void)? { you == nil ? nil : closeRun }
+    private var leaveRun: (() -> Void)? {
+        if you == nil { return nil }
+        return { closeRun() }
+    }
 
     @ViewBuilder private func destination(_ route: Route) -> some View {
         switch route {
