@@ -1,13 +1,13 @@
 import SwiftUI
 
 enum MomentKind: CaseIterable, Identifiable {
-    case text, voice, photo, music
+    case text, photo, spot, audio
     var id: Self { self }
     var name: String {
-        switch self { case .text: "Text"; case .voice: "Voice"; case .photo: "Photo"; case .music: "Music" }
+        switch self { case .text: "Text"; case .photo: "Image"; case .spot: "Spot"; case .audio: "Audio" }
     }
     var symbol: String {
-        switch self { case .text: "text.alignleft"; case .voice: "mic"; case .photo: "camera"; case .music: "music.note" }
+        switch self { case .text: "text.alignleft"; case .photo: "camera"; case .spot: "mappin"; case .audio: "waveform" }
     }
     var slot: Int { Self.allCases.firstIndex(of: self)! }  // 0, 30, 60, 90 degrees from straight out
 }
@@ -29,12 +29,14 @@ struct PlusMenu: View {
     @Binding var isOpen: Bool
     let leftHand: Bool
     let me: Person
+    /// Your circle, for who is with you at a spot.
+    let people: [Person]
     /// A posted moment, handed over once the composer has left.
     let onPost: (Moment) -> Void
     @State private var chosen: MomentKind?
     @State private var posting: Moment?
     @State private var landed = 0
-    @State private var musicWidth: CGFloat = 0
+    @State private var topWidth: CGFloat = 0  // the label straight up
     @Environment(\.accessibilityReduceMotion) private var systemReduce
     @AccessibilityFocusState private var focus: MomentKind?
     @AccessibilityFocusState private var plusFocused: Bool
@@ -91,7 +93,7 @@ struct PlusMenu: View {
     }
 
     private func compose(_ kind: MomentKind) -> some View {
-        Composer(kind: kind, me: me, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
+        Composer(kind: kind, me: me, people: people, onPost: { posting = $0; chosen = nil }, onClose: { chosen = nil })
             .task { try? await Task.sleep(for: .milliseconds(400)); landed += 1 }  // when it lands
     }
 
@@ -148,12 +150,12 @@ struct PlusMenu: View {
     /// The label turns around its disc with the disc's place on the arc, its near edge or corner 36pt from the disc's centre (12pt off the disc).
     @ViewBuilder private func label(_ kind: MomentKind, out: Bool) -> some View {
         let reach: CGFloat = 36
-        // How far the label's lower edge sits above the disc's centre: Voice a little, Photo more. Anchored there, it clears the disc at any text size.
-        let low: CGFloat = kind == .voice ? 9 : kind == .photo ? 22 : 0
+        // How far the label's lower edge sits above the disc's centre: Image a little, Spot more. Anchored there, it clears the disc at any text size.
+        let low: CGFloat = kind == .photo ? 9 : kind == .spot ? 22 : 0
         let across = (reach * reach - low * low).squareRoot()
-        let anchor: Alignment = kind == .music ? .bottom : kind == .text ? (leftHand ? .leading : .trailing) : (leftHand ? .bottomLeading : .bottomTrailing)
-        // At the largest text sizes "Music" is wider than the room to the screen's edge: it moves inwards, and up to stay clear of "Photo".
-        let inward = max(0, musicWidth / 2 - 44)
+        let anchor: Alignment = kind == .audio ? .bottom : kind == .text ? (leftHand ? .leading : .trailing) : (leftHand ? .bottomLeading : .bottomTrailing)
+        // At the largest text sizes "Audio" is wider than the room to the screen's edge: it moves inwards, and up to stay clear of "Spot".
+        let inward = max(0, topWidth / 2 - 44)
         // A zero-size frame at the anchor point, the label hanging out of it away from the disc.
         Color.clear.frame(width: 0, height: 0)
             .overlay(alignment: anchor) {
@@ -161,13 +163,13 @@ struct PlusMenu: View {
                 if out {
                     Text(kind.name).font(.label).foregroundStyle(Color.onPomegranate).fixedSize()
                         .contentShape(Rectangle().inset(by: -6))
-                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { if kind == .music { musicWidth = $0 } })
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { if kind == .audio { topWidth = $0 } })
                         .transition(.opacity)
                         .accessibilityHidden(true)
                 }
             }
-            .offset(x: kind == .music ? (leftHand ? inward : -inward) : leftHand ? across : -across,
-                    y: kind == .music ? -reach - (inward > 0 ? 32 : 0) : -low)
+            .offset(x: kind == .audio ? (leftHand ? inward : -inward) : leftHand ? across : -across,
+                    y: kind == .audio ? -reach - (inward > 0 ? 32 : 0) : -low)
     }
 
     private func choose(_ kind: MomentKind) {
@@ -176,10 +178,10 @@ struct PlusMenu: View {
     }
 
     #if DEBUG
-    /// `-demoPlus YES`: open, hold, close, open, choose Voice, dismiss, for recordings.
+    /// `-demoPlus YES`: open, hold, close, open, choose Audio, dismiss, for recordings.
     private func demo() async {
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
-        // `-demoComposer text|photo|music` opens that composer; `-demoPosted YES` posts a moment of mine, for stills.
+        // `-demoComposer text|image|spot|audio` opens that composer; `-demoPosted YES` posts a moment of mine, for stills.
         if let k = UserDefaults.standard.string(forKey: "demoComposer"), let kind = MomentKind.allCases.first(where: { $0.name.lowercased() == k }) {
             await wait(1); choose(kind)
         }
@@ -191,7 +193,7 @@ struct PlusMenu: View {
         await wait(1.5); open()
         await wait(2); close()
         await wait(1.5); open()
-        await wait(1.5); choose(.voice)
+        await wait(1.5); choose(.audio)
         await wait(3); chosen = nil
     }
     #endif

@@ -34,10 +34,10 @@ final class NahUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)  // the bloom, the dim and the labels have settled
         try audit(app, menuOpen: true)
 
-        app.buttons["plus.voice"].tap()
+        app.buttons["plus.audio"].tap()
         let title = app.staticTexts["composer.kind"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
-        XCTAssertEqual(title.label, "Voice")
+        XCTAssertEqual(title.label, "Audio")
         // Drag from the sheet's own title well below it: an element swipe only travels inside the element's small frame.
         let from = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
@@ -67,7 +67,7 @@ final class NahUITests: XCTestCase {
     /// A tap where an item will be, while it is still on its way there, opens it.
     @MainActor
     func testATapDuringTheBloomChooses() {
-        for (kind, dx, dy) in [("Music", 0.0, -120.0), ("Photo", -60, -104)] {
+        for (kind, dx, dy) in [("Audio", 0.0, -120.0), ("Image", -60, -104)] {
             let app = XCUIApplication()
             app.launchArguments = ["-noSplash", "YES", "-demoPlace", ""]
             app.launch()
@@ -299,7 +299,7 @@ final class NahUITests: XCTestCase {
         launchDumped(app, ["-noSplash", "YES"])
         assertNoStrays(reachable())
         app.buttons["plus"].tap()
-        XCTAssertEqual(Set(reachable()), ["Text", "Voice", "Photo", "Music", "New moment"])
+        XCTAssertEqual(Set(reachable()), ["Text", "Image", "Spot", "Audio", "New moment"])
         app.buttons["plus"].tap()
         assertNoStrays(reachable())
 
@@ -331,7 +331,7 @@ final class NahUITests: XCTestCase {
         launchDumped(app, ["-noSplash", "YES", "-demoPlace", "", "-demoPhoto", "YES"])
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1)
-        app.buttons["plus.photo"].tap()
+        app.buttons["plus.image"].tap()
         XCTAssertTrue(app.buttons["composer.post"].waitForExistence(timeout: 3))
         app.buttons["composer.post"].tap()
         XCTAssertTrue(app.buttons["Photo by You"].waitForExistence(timeout: 4))

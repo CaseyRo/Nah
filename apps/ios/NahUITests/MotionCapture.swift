@@ -182,7 +182,7 @@ final class MotionCapture: XCTestCase {
         app.buttons["focus.close"].tap()
         Thread.sleep(forTimeInterval: 2)
         app.terminate()
-        let posting = try launch(["-demoComposer", "photo", "-demoPhoto", "YES"])
+        let posting = try launch(["-demoComposer", "image", "-demoPhoto", "YES"])
         XCTAssertTrue(posting.buttons["composer.post"].waitForExistence(timeout: 8))
         posting.buttons["composer.post"].tap()
         Thread.sleep(forTimeInterval: 3)
@@ -299,7 +299,7 @@ final class MotionCapture: XCTestCase {
     func testPostVoiceReduced() throws { try postVoice(reduced) }
     private func postVoice(_ extra: [String]) throws {
         let app = try launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""] + extra)
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         let record = app.buttons["voice.record"]
         record.tap()
         Thread.sleep(forTimeInterval: 5)

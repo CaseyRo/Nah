@@ -196,6 +196,7 @@ struct FocusView: View {
         case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
         case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
         case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
+        case .spot: EmptyView()  // a spot has no focus: its row holds everything
         case .deleted: EmptyView()
         }
     }

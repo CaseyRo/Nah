@@ -38,13 +38,15 @@ struct Moment: Identifiable {
         case photo(image: String, line: String?)
         case voice(seconds: Int, line: String?)
         case music(title: String, artist: String, art: String)
+        /// Where someone is, and who is there with them; a short line is `line`.
+        case spot(name: String, area: String?, with: [Person])
         case deleted
     }
 
     let id: Int
     var by: Person
     var at: Date
-    let body: Body
+    var body: Body
     var place: String?
     /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.
     var audio: String? = nil
@@ -85,7 +87,12 @@ struct Circle {
     /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments included.
     func without(_ person: Person) -> Circle {
         func kept(_ all: [Moment]) -> [Moment] {
-            all.filter { $0.by != person }.map { var m = $0; m.reactions.removeAll { $0.0 == person }; return m }
+            all.filter { $0.by != person }.map {
+                var m = $0
+                m.reactions.removeAll { $0.0 == person }
+                if case .spot(let name, let area, let with) = m.body { m.body = .spot(name: name, area: area, with: with.filter { $0 != person }) }
+                return m
+            }
         }
         return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier), gone: gone.union([person.id]), others: kept(others))
     }
@@ -138,6 +145,7 @@ struct Circle {
             Moment(id: 8, by: bram, at: at(-1, 22, 31), body: .music(title: "Harvest Moon", artist: "Neil Young", art: "cover-harvest-moon")),
             Moment(id: 9, by: ana, at: at(-1, 18, 47), body: .photo(image: "photo-craft", line: "She built it herself. I only held the glue."), place: "Kitchen table"),
             Moment(id: 10, by: me, at: at(-1, 13, 10), body: .text(title: nil, "Passed. First try."), reactions: [(ana, .wow), (jonas, .love), (lotte, .smile)]),
+            Moment(id: 17, by: sam, at: at(-1, 11, 50), body: .spot(name: "The pier", area: "Scheveningen", with: [me]), line: "Come and find us."),
             Moment(id: 11, by: sam, at: at(-1, 9, 15), body: .voice(seconds: 18, line: "Listen to this blackbird."), audio: "voice-sam", transcript: "Listen. That's him. Same branch every morning.\n[a blackbird sings]"),
             Moment(id: 12, by: lotte, at: at(-2, 20, 5), body: .photo(image: "photo-soup", line: "Tuesday soup club, week nine.")),
             Moment(id: 13, by: maya, at: at(-2, 12, 0), body: .text(title: nil, "Told my boss today. It went better than every version I rehearsed.")),
@@ -194,6 +202,7 @@ struct Circle {
             song(131, ana, -17, 20, 45, "Here Comes the Sun", "The Beatles", "cover-here-comes-the-sun"),
             schoolWalk(132, ana, -52, 8, 20, "Our walk, for when you miss the neighbourhood."),
             text(133, ana, -105, 21, 30, "That she lost her first tooth and put it in my coat pocket"),
+            Moment(id: 144, by: jonas, at: at(-8, 14, 0), body: .spot(name: "Volkspark Rehberge", area: "Wedding, Berlin", with: [maya, lotte])),
             photo(141, jonas, -21, 19, 0, "photo-craft", "Built a shelf. It is nearly level."),
             song(142, jonas, -49, 22, 35, "Take On Me", "a-ha", "cover-take-on-me"),
             text(143, jonas, -88, 13, 25, "That I'm looking for a window that gets the afternoon"),

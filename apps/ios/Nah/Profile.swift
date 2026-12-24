@@ -166,6 +166,7 @@ extension Circle {
             var m = m
             if m.by == me { m.by = you }
             m.reactions = m.reactions.map { ($0.0 == me ? you : $0.0, $0.1) }
+            if case .spot(let name, let area, let with) = m.body { m.body = .spot(name: name, area: area, with: with.map { $0 == me ? you : $0 }) }
             return m
         }
         let dropped = Set((moments + earlier).filter { $0.by == me }.sorted { $0.at > $1.at }.map(\.id).suffix(new ? .max : 1))

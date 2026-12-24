@@ -157,6 +157,7 @@ struct MomentRow: View {
     @ViewBuilder private var firstLine: some View {
         switch moment.body {
         case .text(let title, _): Text(" ").font(title == nil ? .moment : .momentTitle)
+        case .spot: Text(" ").font(.momentTitle)
         case .voice, .music: Text(" ").font(.name).frame(minHeight: 40)  // the player's middle; the song's title
         default: Text(" ").font(.name)
         }
@@ -243,6 +244,11 @@ struct MomentRow: View {
             }
             .buttonStyle(PressStyle()).padding(.trailing, 16).accessibilityIdentifier("song.\(moment.id)")
             caption(moment.line)
+        case .spot(let name, let area, let with):
+            SpotWords(by: moment.by, name: name, area: area, with: with)
+                .lineLimit(onPage ? nil : 2).padding(.trailing, 16)
+                .accessibilityIdentifier("spot.\(moment.id)")
+            caption(moment.line)
         case .deleted:
             EmptyView()
         }
@@ -275,6 +281,45 @@ struct MomentRow: View {
             }
             .padding(.trailing, 16)
         }
+    }
+}
+
+/// "with Maya and Jonas": up to three names, then "and others", never a number. Nil with nobody.
+nonisolated func withWords(_ names: [String]) -> String? {
+    guard let last = names.last else { return nil }
+    if names.count > 3 { return "with \(names.prefix(3).joined(separator: ", ")) and others" }
+    return names.count == 1 ? "with \(last)" : "with \(names.dropLast().joined(separator: ", ")) and \(last)"
+}
+
+/// A spot's words (DESIGN.md, Moments in the feed, Spot): the pin and the name, the area, and who is there. One element for VoiceOver.
+private struct SpotWords: View {
+    let by: Person
+    let name: String
+    let area: String?
+    let with: [Person]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var people: String? { withWords(with.map { $0.id == 0 ? "you" : $0.name }) }  // 0 is you
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "mappin.circle.fill").symbolRenderingMode(.palette).foregroundStyle(Color.onPomegranate, .pomegranate)
+                .font(.system(size: 22)).frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.momentTitle).foregroundStyle(.text1)
+                if let area { Text(area).font(.label).foregroundStyle(.text2) }
+                if let people {
+                    let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+                    row {
+                        HStack(spacing: -8) { ForEach(with.prefix(3)) { Avatar(person: $0, size: 24, scales: false) } }
+                        Text(people).font(.label).foregroundStyle(.text2).lineLimit(nil)
+                    }
+                    .padding(.top, 6)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([by.id == 0 ? "You are at \(name)" : "\(by.name) is at \(name)", area, people].compactMap { $0 }.joined(separator: ", "))
     }
 }
 

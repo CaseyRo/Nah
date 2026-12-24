@@ -15,10 +15,11 @@ struct CircleTests {
             case .photo: kinds.insert("photo")
             case .voice: kinds.insert("voice")
             case .music: kinds.insert("music")
+            case .spot: kinds.insert("spot")
             case .deleted: kinds.insert("deleted")
             }
         }
-        #expect(kinds.count == 5)
+        #expect(kinds.count == 6)
         #expect(zip(moments, moments.dropFirst()).allSatisfy { $0.at > $1.at })
         #expect(moments.allSatisfy { $0.at <= now })
         #expect(moments.filter { if case .voice = $0.body { true } else { false } }.allSatisfy { $0.audio != nil && $0.transcript != nil })

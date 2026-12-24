@@ -175,7 +175,7 @@ struct FeedView: View {
             // No accessibilityHidden on an ancestor of the feed: while false it un-hides what is hidden inside. What lies on top is modal instead.
             .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
-            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post)
+            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, people: circle.members(circleSize), onPost: post)
                 .opacity(splash || arrival != nil ? 0 : 1)
         }
     }

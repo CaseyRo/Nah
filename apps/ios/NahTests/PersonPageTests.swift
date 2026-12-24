@@ -38,6 +38,16 @@ struct PersonPageTests {
         #expect(circle.without(circle.people[1]).arriving?.id == circle.arriving?.id)
     }
 
+    @Test func endingAConnectionTakesTheirNameOutOfSpots() {
+        let circle = Circle.mocked(now: .now)
+        let maya = circle.people[1], lotte = circle.people[5]
+        func names(_ c: Circle, _ id: Int) -> [String] {
+            if case .spot(_, _, let with) = (c.moments + c.earlier).first(where: { $0.id == id })?.body { with.map(\.name) } else { [] }
+        }
+        #expect(names(circle, 17) == ["You"] && names(circle, 144) == [maya.name, lotte.name])
+        #expect(names(circle.without(maya), 144) == [lotte.name])
+    }
+
     @Test func theCaptionLineDropsWhatIsDeclined() {
         #expect(Person(id: 1, name: "A", gender: "Woman", pronouns: "she/her", orientation: "Bisexual").about == "Woman · she/her · Bisexual")
         #expect(Person(id: 1, name: "A", gender: "Man", orientation: "Gay").about == "Man · Gay")

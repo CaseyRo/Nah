@@ -237,7 +237,7 @@ final class PhotoFocusTests: XCTestCase {
         let app = launch(["-demoPhoto", "portrait"])
         app.buttons["plus"].tap()
         Thread.sleep(forTimeInterval: 1)
-        app.buttons["plus.photo"].tap()
+        app.buttons["plus.image"].tap()
         let post = app.buttons["composer.post"]
         XCTAssertTrue(post.waitForExistence(timeout: 3))
         post.tap()
