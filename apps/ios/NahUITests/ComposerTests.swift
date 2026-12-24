@@ -615,6 +615,26 @@ final class ComposerTests: XCTestCase {
     }
 
     @MainActor
+    func testAtTheLargestTextSizeASpotWithInitialsStandsOnTheFeed() {
+        let app = launchAtTheLargestTextSize(["-demoSpots", "YES"])
+        openComposer(app, "spot")
+        let row = app.buttons["spot.row.Plötzensee"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let ana = app.buttons["spot.with.Ana"], bram = app.buttons["spot.with.Bram"]
+        XCTAssertTrue(ana.waitForExistence(timeout: 3))
+        for person in [ana, bram] {
+            for _ in 0..<6 where !person.isHittable { app.buttons["spot.with.Maya"].swipeLeft() }
+            person.tap()
+        }
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'You are at Plötzensee, Wedding, Berlin, with Ana and Bram'")).firstMatch.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "spot initials at the largest size")
+    }
+
+    @MainActor
     func testATypedSpotWithNothingFoundCanBeShared() {
         let app = launch()
         openComposer(app, "spot")
@@ -629,6 +649,7 @@ final class ComposerTests: XCTestCase {
         XCTAssertFalse(app.buttons["composer.post"].isEnabled, "typed, not chosen")
         field.typeText(String(repeating: "a", count: 90))
         XCTAssertEqual((field.value as? String)?.count, 80, "the field shows what is shared")
+        keep(app, "spot typed long")
         app.buttons["spot.search.clear"].tap()
         XCTAssertTrue(app.staticTexts["Type where you are."].waitForExistence(timeout: 3))
         field.tap()
