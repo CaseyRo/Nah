@@ -249,7 +249,7 @@ final class FocusTests: XCTestCase {
         let music = app.buttons["plus.audio"]
         XCTAssertTrue(music.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
-        music.tap()
+        music.tapMiddle()
         let row = app.buttons["composer.song.apple-music"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         row.tap()

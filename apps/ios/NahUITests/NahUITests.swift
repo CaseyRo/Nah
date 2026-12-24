@@ -34,7 +34,7 @@ final class NahUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)  // the bloom, the dim and the labels have settled
         try audit(app, menuOpen: true)
 
-        app.buttons["plus.audio"].tap()
+        app.buttons["plus.audio"].tapMiddle()
         let title = app.staticTexts["composer.kind"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
         XCTAssertEqual(title.label, "Audio")
@@ -344,7 +344,7 @@ final class NahUITests: XCTestCase {
         launchDumped(app, ["-noSplash", "YES", "-demoPlace", "", "-demoPhoto", "YES"])
         app.buttons["plus"].tapMiddle()
         Thread.sleep(forTimeInterval: 1)
-        app.buttons["plus.image"].tap()
+        app.buttons["plus.image"].tapMiddle()
         XCTAssertTrue(app.buttons["composer.post"].waitForExistence(timeout: 3))
         app.buttons["composer.post"].tap()
         XCTAssertTrue(app.buttons["Photo by You"].waitForExistence(timeout: 4))

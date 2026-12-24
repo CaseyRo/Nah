@@ -15,7 +15,7 @@ final class ComposerTests: XCTestCase {
         // In the centre, as a finger does. In Xcode Cloud, at large text sizes, tap() picks a corner of its frame, outside the round button.
         app.buttons["plus"].tapMiddle()
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled; a tap on an item still travelling misses it
-        app.buttons["plus.\(kind)"].tap()
+        app.buttons["plus.\(kind)"].tapMiddle()
         XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))
     }
 
@@ -745,7 +745,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testWithoutALineTheFootOfTheDiscStillPlays() {
         let app = launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""])
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         app.buttons["voice.record"].tap()
         Thread.sleep(forTimeInterval: 2)
         app.buttons["voice.record"].tap()
