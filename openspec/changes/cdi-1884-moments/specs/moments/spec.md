@@ -1,6 +1,6 @@
 ## Purpose
 
-What a moment is: one of four types, with an optional short line and place, prepared and sealed on the phone, never edited, and deletable by the person who posted it.
+What a moment is: a text, a photo, a voice recording, a song or a spot (2026-12-24, ADR-0006), with an optional short line and place, prepared and sealed on the phone, never edited, and deletable by the person who posted it.
 
 ## ADDED Requirements
 
@@ -169,3 +169,22 @@ A moment posted without a connection SHALL be kept on the phone and sent when a 
 
 - **WHEN** the app is closed and reopened before a waiting moment is sent
 - **THEN** the moment is still waiting, and is sent once the phone is online
+
+### Requirement: A spot says where somebody is
+
+A person SHALL be able to share where they are as a moment of its own: the name of a place and the area around it, as words, with an optional line (ruled 2026-12-24, ADR-0006). The app SHALL offer places close by from the operating system's lookup and SHALL always let the person type a place instead, also without location access. The moment SHALL carry no coordinates and no map. The person MAY name people from their own circle who are there too; a reader SHALL see a name only when that person is in the reader's circle as well.
+
+#### Scenario: Picking a place close by
+
+- **WHEN** a person shares a spot and picks Plötzensee
+- **THEN** their circle reads the name and the area, and nothing in the moment says where exactly
+
+#### Scenario: Without location access
+
+- **WHEN** a person has refused location access
+- **THEN** they type the place, and it posts like any other
+
+#### Scenario: Somebody the reader does not know
+
+- **WHEN** Sam names Maya and Kim, and Lotte has only Maya in her circle
+- **THEN** Lotte reads that Sam is there with Maya, and nothing tells her that somebody else was named

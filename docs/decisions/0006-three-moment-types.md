@@ -16,6 +16,8 @@ Accepted (2026-04-26). Acknowledged most-expensive MVP option.
 
 **Amended 2026-12-22.** The place is filled in with where the person is when a composer opens, and they can change or remove it, instead of asking for it first (Casey, after posting from the iPhone prototype, COS-829). It names the neighbourhood, or else the district or the city, never a street. Everything else about a place stands: no coordinates are kept, typing is always possible, and refusing location access leaves the place to be typed. The detail is in the `cdi-1884-moments` OpenSpec change.
 
+**Amended 2026-12-24.** Where somebody is becomes a moment of its own, a *spot*, after Casey and Emma used the prototype. It is words only: the name of a place and the area around it, picked from what is close by or typed, with an optional line and, as an experiment, the people from the poster's circle who are there too. Still no map and no coordinates: the phone asks Apple's lookup what is around it, and only the chosen words travel. To stay at four items in the +, music and voice share one, *audio*; they remain two kinds of moment inside. The items are text, image, spot and audio. Naming who is with you touches circles that differ from person to person, so a reader sees a name only when that person is in their own circle too, and otherwise nothing in its place. Whether somebody can be named without being asked is open until the experiment has been used.
+
 ## Context
 
 A moment is the fundamental unit of Nah?. What types of moments can a user share? The earlier nah-vision spec listed five (photo/video, text, music, location, sleep/wake). The April session re-cut this down to MVP scale.
