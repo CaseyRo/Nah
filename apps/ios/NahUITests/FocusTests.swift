@@ -184,13 +184,24 @@ final class FocusTests: XCTestCase {
         for _ in 0..<30 where listen.label != "Listen in Spotify" { Thread.sleep(forTimeInterval: 0.1) }
         XCTAssertEqual(listen.label, "Listen in Spotify")
         XCTAssertFalse(app.buttons["Change"].exists)
+        app.terminate()
+        // Again without the launch argument, which outranks what is stored, so a later choice would only show by chance.
+        app.launchArguments = ["-noSplash", "YES", "-noLinks", "YES"]
+        app.launch()
+        XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
+        tap(app, "song.8")
+        XCTAssertTrue(listen.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
-        listen.press(forDuration: 1.2)  // the services again
-        let tidal = app.buttons["Tidal"]
-        XCTAssertTrue(tidal.waitForExistence(timeout: 3))
-        tidal.tap()
-        for _ in 0..<30 where listen.label != "Listen in Tidal" { Thread.sleep(forTimeInterval: 0.1) }
-        XCTAssertEqual(listen.label, "Listen in Tidal")
+        if app.buttons["focus.disc"].label == "Pause" { app.buttons["focus.disc"].tap() }  // nothing else redraws the pill
+        for service in ["Tidal", "Spotify"] {
+            listen.press(forDuration: 1.2)  // the services again
+            let choice = app.buttons[service]
+            XCTAssertTrue(choice.waitForExistence(timeout: 3))
+            choice.tap()
+            for _ in 0..<30 where listen.label != "Listen in \(service)" { Thread.sleep(forTimeInterval: 0.1) }
+            XCTAssertEqual(listen.label, "Listen in \(service)")
+            Thread.sleep(forTimeInterval: 1)
+        }
     }
 
     /// The cover has exactly the upper half; the two actions are one size, at the foot, clear of the home indicator.
