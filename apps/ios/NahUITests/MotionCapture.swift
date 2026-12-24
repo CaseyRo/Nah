@@ -272,7 +272,7 @@ final class MotionCapture: XCTestCase {
     }
 
     private func openComposer(_ app: XCUIApplication, _ kind: String) {
-        app.buttons["plus"].tapMiddle()
+        app.buttons["plus"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         Thread.sleep(forTimeInterval: 1.2)
         app.buttons["plus.\(kind)"].tap()
         XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))
