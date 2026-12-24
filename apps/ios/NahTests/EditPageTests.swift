@@ -54,4 +54,14 @@ struct EditPageTests {
         store.replace(with: p)
         #expect(store.again.load() == nil && store.load() != nil)
     }
+
+    @Test(arguments: [Answer.declined, .chosen("Woman")]) func goingThroughItAgainKeepsYourPronouns(gender: Answer) {
+        var p = Profile(name: "Kim", gender: gender, pronouns: .chosen("they/them")).again
+        p.suggestPronouns()
+        #expect(p.pronouns == .chosen("they/them"))
+        p = Profile(name: "Kim", gender: .chosen("Woman"), pronouns: .chosen("she/her")).again
+        p.gender = .chosen("Man")
+        p.suggestPronouns()
+        #expect(p.pronouns == .chosen("he/him"))  // only ever suggested: it follows
+    }
 }
