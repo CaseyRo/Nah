@@ -310,7 +310,7 @@ struct FeedView: View {
     private func end(_ person: Person) {
         let rows = added + circle.moments
         let offset = scrolled.middleY - clockMid
-        let tops = rows.map { (labelYs[$0.id] ?? 0) - 27 }  // a row's top is this far above its time's middle
+        let tops = rows.map { (labelYs[$0.id] ?? 0) - Lane.top - 11 }  // a row's top is this far above its time's middle
         let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] <= offset }
         let height = above.reduce(0) { $0 + tops[$1 + 1] - tops[$1] }
         let ids = Set(above.map { rows[$0].id })
