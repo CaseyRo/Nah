@@ -183,7 +183,7 @@ The feed (designed 2026-09-15) is a day read down a time axis, not a stack of po
 - One display font (Nunito) for brand voice, platform default for everything else
 - Glassmorphism scoped to one surface, the radial menu backdrop, and forbidden elsewhere
 - Two-lane feed: a 64pt time lane with a 1pt rail, and four moment treatments set directly on the ground
-- 48px analog timeline clock riding the time lane as a signature element
+- 44px analog timeline clock riding the time lane as a signature element
 
 ## 2. Colors
 
@@ -490,7 +490,7 @@ There is no tab bar. The feed is the whole screen, and your circle and you open 
 - **Do** set feed moments directly on the ground in the two-lane structure: 72pt time lane, 1pt rail, a 28pt face on the rail, content column padded 16pt on the right. No box around a moment on the feed.
 - **Do** use 8px corner radius on the left corners of feed photos, 6px on album artwork, 12px on bottom sheets, full-radius pills on buttons and chips. Never sharp 90° corners on touchable surfaces.
 - **Do** ship spring physics on every entrance, press, and dismiss. 400ms with overshoot for entrances, 250ms ease-out for exits.
-- **Do** use the 48px timeline clock fixed at the middle of the time lane as the signature scroll companion, its hands turning through the time between moments as the feed moves under it. It is the single most recognizable Nah element.
+- **Do** use the 44px timeline clock fixed at the middle of the time lane as the signature scroll companion, its hands turning through the time between moments as the feed moves under it. It is the single most recognizable Nah element.
 - **Do** put Pomegranate on a waveform only while it plays in focus. On the feed nothing plays and no waveform is red.
 - **Do** treat the limit of 150 as a designed boundary, never a limitation. If it is ever drawn, draw faces, never something that fills towards a number.
 - **Do** keep the Feed chronological, full stop. The visual hierarchy must never imply algorithmic ranking, suggestions, or "you might like."

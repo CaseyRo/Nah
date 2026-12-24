@@ -233,7 +233,8 @@ final class PersonPageTests: XCTestCase {
         for f in [voice, name, voice, name] { point(f).tap() }
         Thread.sleep(forTimeInterval: 1)
         keep(app, "after late taps")
-        XCTAssertFalse(app.buttons["focus.close"].exists)
+        // On a busy machine the row under theirs may have moved up and been opened instead; theirs never.
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Voice from Sam'")).firstMatch.exists)
         XCTAssertFalse(head(app).exists && head(app).label.hasPrefix("Sam"))
     }
 

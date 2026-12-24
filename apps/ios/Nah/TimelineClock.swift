@@ -137,7 +137,7 @@ struct PullClock: View {
     static let jumpTime = 1.2
 
     var body: some View {
-        // Every frame only for the jump; otherwise once a second keeps the minute right.
+        // Every frame while a jump is on show; otherwise once a second keeps the minute right.
         TimelineView(.animation(minimumInterval: jumpStart == nil ? 1 : nil)) { ctx in
             let t = jumpStart.map { min(max(ctx.date.timeIntervalSince($0) / Self.jumpTime, 0), 1) } ?? 0
             let jump = t * t * (3 - 2 * t)
