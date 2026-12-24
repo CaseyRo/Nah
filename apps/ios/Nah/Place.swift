@@ -78,7 +78,7 @@ enum Place {
     nonisolated static func name(short: String?, full: String? = nil, city: String?, street: String?, district: String?, precise: Bool) -> String? {
         let parts = (short ?? "").components(separatedBy: ", ")
         let long = (full ?? "").components(separatedBy: ", ")
-        let post = city.flatMap { city in long.firstIndex { $0.contains(city) && $0.contains(where: \.isNumber) } } ?? 0
+        let post = city.flatMap { city in long.lastIndex { $0.contains(city) && $0.contains(where: \.isNumber) } } ?? 0
         let hoods = [parts.count >= 3 && parts.last == city ? parts[parts.count - 2] : nil, post >= 2 ? long[post - 1] : nil]
         if precise, let hood = hoods.compactMap({ $0 }).first(where: { $0 != street && $0 != city && !$0.contains(where: \.isNumber) }) { return hood }
         return (precise ? district : nil) ?? city
@@ -115,7 +115,7 @@ enum Place {
             return Place.unique((await hood).map { [$0] + close.filter { [name = $0.name] in $0.name != name } } ?? close)
         }
 
-        /// Further than what is around, biased to where the person is, or nowhere when that is unknown. A newer search cancels the one under way.
+        /// Further than what is around: the city and its edge, or anywhere when the person's position is unknown. A newer search cancels the one under way.
         func search(_ words: String) async -> [Spot] {
             running?.cancel()
             #if DEBUG
@@ -123,7 +123,10 @@ enum Place {
             #endif
             let request = MKLocalSearch.Request()
             request.naturalLanguageQuery = words
-            if let position { request.region = MKCoordinateRegion(center: position.coordinate, latitudinalMeters: 2000, longitudinalMeters: 2000) }
+            if let position {  // a region alone is only a hint, and "cafe" in Prenzlauer Berg then finds Potsdam
+                request.region = MKCoordinateRegion(center: position.coordinate, latitudinalMeters: 30_000, longitudinalMeters: 30_000)
+                request.regionPriority = .required
+            }
             let search = MKLocalSearch(request: request)
             running = search
             return Place.unique(((try? await search.start().mapItems) ?? []).compactMap(Place.spot), limit: 8)

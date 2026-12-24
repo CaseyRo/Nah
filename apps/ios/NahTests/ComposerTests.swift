@@ -319,6 +319,7 @@ struct ComposerTests {
             Place.name(short: short, full: full, city: "Berlin", street: street, district: "Pankow", precise: true)
         }
         #expect(poi("Prenzlauer Allee 193, Berlin", "Prenzlauer Allee 193, Prenzlauer Berg, 10405 Berlin, Germany", street: "Prenzlauer Allee") == "Prenzlauer Berg")
+        #expect(poi("Berliner Allee 127, Berlin", "Berliner Allee 127, Weißensee, 13088 Berlin, Germany", street: "Berliner Allee") == "Weißensee")  // the city is in the street's name
         #expect(poi("Columbiadamm, Berlin", "Tempelhofer Feld, Columbiadamm, 10965 Berlin, Germany", street: "Columbiadamm") == "Pankow")
         #expect(poi("Prenzlauer Allee 193, Berlin", "Prenzlauer Allee 193, 10405 Berlin, Germany", street: "Prenzlauer Allee") == "Pankow")
     }

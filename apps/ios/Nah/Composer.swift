@@ -448,7 +448,7 @@ struct Composer: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.text2).accessibilityHidden(true)
                 TextField("", text: $typed, prompt: Text("Search or type a place").foregroundStyle(.text3))
                     .font(.moment).foregroundStyle(.text1).focused($field, equals: .spot).submitLabel(.done).autocorrectionDisabled()
-                    .onSubmit { if !draft.query.trimmed.isEmpty { draft.spot = Place.rows(typed: draft.query, around: around, found: found).first } }
+                    .onSubmit { if draft.spot == nil, !draft.query.trimmed.isEmpty { draft.spot = Place.rows(typed: draft.query, around: around, found: found).first } }
                     .accessibilityLabel("Search or type a place").accessibilityIdentifier("spot.search")
                     // The field has its own words: cut in the draft alone, it would go on showing what is not shared.
                     .onChange(of: typed) { typed = String($1.prefix(Limit.spot)); draft.query = typed }

@@ -593,8 +593,13 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         keep(app, "spot around")
+        app.textFields["spot.search"].tap()
+        app.typeText("pl")
         row.tap()
         XCTAssertTrue(post.isEnabled)
+        app.textFields["spot.search"].tap()
+        app.typeText("\n")  // Done keeps what was chosen
+        XCTAssertTrue(row.isSelected)
         let maya = app.buttons["spot.with.Maya"], jonas = app.buttons["spot.with.Jonas"]
         XCTAssertTrue(maya.waitForExistence(timeout: 3))
         maya.tap()
