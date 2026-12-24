@@ -140,7 +140,7 @@ struct Circle {
             Moment(id: 9, by: ana, at: at(-1, 18, 47), body: .photo(image: "photo-craft", line: "She built it herself. I only held the glue."), place: "Kitchen table"),
             Moment(id: 10, by: me, at: at(-1, 13, 10), body: .text(title: nil, "Passed. First try."), reactions: [(ana, .wow), (jonas, .love), (lotte, .smile)]),
             Moment(id: 11, by: sam, at: at(-1, 9, 15), body: .voice(seconds: 18, line: "Listen to this blackbird."), audio: "voice-sam", transcript: "Listen. That's him. Same branch every morning.\n[a blackbird sings]"),
-            Moment(id: 12, by: lotte, at: at(-2, 20, 5), body: .photo(image: "photo-soup", line: "Tuesday soup club, week nine.")),
+            Moment(id: 12, by: lotte, at: at(-2, 20, 5), body: .photo(image: "photo-soup", line: "Soup club, week nine.")),
             Moment(id: 13, by: maya, at: at(-2, 12, 0), body: .text(title: nil, "Told my boss today. It went better than every version I rehearsed.")),
             Moment(id: 14, by: jonas, at: at(-6, 17, 25), body: .text(title: nil, "Flat viewing number fourteen. This one has a window.")),
             Moment(id: 15, by: ana, at: at(-6, 10, 40), body: .music(title: "Lovesong", artist: "The Cure", art: "cover-lovesong")),
