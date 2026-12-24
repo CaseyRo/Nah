@@ -106,8 +106,10 @@ final class EditPageTests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
         tap(app, "page.back")
         XCTAssertTrue(app.buttons["Name, Kim"].waitForExistence(timeout: 3))
-        // The pronouns you already have, tapped again, are no change.
+        // The pronouns you already have, tapped again or come back to, are no change.
         tap(app, "edit.row.Pronouns")
+        tap(app, "they/them")
+        tap(app, "she/her")
         tap(app, "they/them")
         tap(app, "page.back")
         tap(app, "edit.cancel")

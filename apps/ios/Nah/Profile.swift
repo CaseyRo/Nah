@@ -92,6 +92,8 @@ extension Profile {
     var again: Profile {
         var p = self
         (p.step, p.words, p.at) = (.invited, "", nil)
+        // Not what the gender suggests, as after a change in Edit: passing the gender again must not replace them.
+        if p.pronouns != nil, p.pronouns != suggestedPronouns(for: p.gender) { p.ownPronouns = true }
         return p
     }
 }

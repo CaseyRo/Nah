@@ -94,7 +94,7 @@ struct AboutYou: View {
                            hint: !button || suggestedPronouns(for: profile.gender) == nil ? Self.circleOnly : "We suggested one from your answer. Change it if it isn't right.",
                            choices: ["she/her", "he/him", "they/them"],
                            answer: Binding(get: { profile.pronouns }, set: {
-                               if button || $0 != profile.pronouns { profile.ownPronouns = true }  // Edit: the same again is no change
+                               if button { profile.ownPronouns = true }  // Edit suggests nothing, so there it says nothing
                                profile.pronouns = $0
                            }), back: back, button: button, done: done)
         default:
