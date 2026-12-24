@@ -1,6 +1,6 @@
 # Nah? for iPhone
 
-The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing and keeps nothing. It looks up two things, both with Apple: the name of the place you are in, and the preview of a song chosen from Apple Music (see Composer). iOS 27, iPhone, portrait; only a landscape photo in focus turns with the phone (`Orientation.swift`).
+The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing, and keeps nothing but what the first run asks you (see The first run). It looks up two things, both with Apple: the name of the place you are in, and the preview of a song chosen from Apple Music (see Composer). iOS 27, iPhone, portrait; only a landscape photo in focus turns with the phone (`Orientation.swift`).
 
 ## Run it
 
@@ -18,6 +18,12 @@ On the Mac that has Xcode (cMBP), from this folder:
 It generates the Xcode project (`xcodegen`), builds into `build/`, and installs on its own simulators, `Nah standard`, `Nah small` and `Nah large`, which it creates on first use. It never touches another simulator.
 
 A fresh start of the app opens on the wordmark for about two seconds (`Splash.swift`); a tap skips it. DEBUG launch arguments: `-noSplash YES` starts on the feed (the UI tests and `capture.sh` use it), `-splashSeconds 30` keeps it up, `-demoOffline YES` shows the no-connection line, `-axDump <path>` writes the labels VoiceOver can reach to that file (the UI tests read it: XCUITest itself lists hidden elements too). `-demoCircle 13` starts the circle and its feed with that many people (6, 9, 12, 13, 40 or 100), and `-openCircle YES` opens it. `-demoPerson 1` opens that person's page (0 is yours); with it, `-demoScrollTo 107` shows every moment and puts that one in the middle.
+
+## The first run
+
+On a new installation, in place of the opening screen (`FirstRun.swift`, `Profile.swift`): the invitation, your name, gender, pronouns and sexuality, the slow beat, the one real question and a photo, then your face lands on the thread. Someone who updates the app never sees it: an installation counts as new when its data is no more than ten minutes older than the app's bundle. Leaving halfway resumes at the same question; from the slow beat on, at the real question. The answers, two JPEGs (face 600px, header 2000px at most) and your first moment are one profile in Application Support, with complete file protection and left out of backups; nothing is sent or logged. From the next start on the mock shows you as that profile says.
+
+DEBUG builds show it, and apply a saved profile, **only with `-firstRun YES`**, so no test, still or recording meets it by accident: `./run.sh standard -firstRun YES -firstRunReset YES` starts it afresh. For stills and films: `-firstRunStep 0...7` opens that screen with a sample profile (0 invited, 1 name, 2 gender, 3 pronouns, 4 sexuality, 6 the real question, 7 photo), `-demoFace face-maya` is the photo "Choose a photo" picks, `-demoPick broken` a pick that does not load, `-demoArrive YES` leaves the photo screen by itself, `-demoQuiet YES` arrives where nobody has posted, with Maya as the inviter.
 
 ## A person's page
 
@@ -49,4 +55,4 @@ Voice (`Voice.swift`) records up to 60 seconds with a live waveform and the time
 
 ## Not built yet
 
-The first run.
+Edit on your own page, which shares the first run's question screens (`NameQuestion`, `ChoiceQuestion`).
