@@ -228,11 +228,12 @@ extension Circle {
         return next
     }
 
-    /// `m` with you as you are now, as its poster and among its reactions.
+    /// `m` with you as you are now, as its poster, among its reactions and at its spot.
     func yours(_ m: Moment) -> Moment {
         var m = m
         if m.by.id == me.id { m.by = me }
         m.reactions = m.reactions.map { ($0.0.id == me.id ? me : $0.0, $0.1) }
+        if case .spot(let name, let area, let with) = m.body { m.body = .spot(name: name, area: area, with: with.map { $0.id == me.id ? me : $0 }) }
         return m
     }
 

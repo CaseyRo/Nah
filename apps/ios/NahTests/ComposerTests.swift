@@ -173,7 +173,7 @@ struct ComposerTests {
         #expect(found.title == "Heroes" && found.previewUrl == URL(string: "https://a.test/p.m4a") && found.trackViewUrl == URL(string: "https://a.test/t"))
         #expect(AppleMusic.links(Data(#"{"resultCount":0,"results":[]}"#.utf8), onto: now.song) == nil)
 
-        var d = Draft(kind: .music)
+        var d = Draft(kind: .audio)
         d.song = now.song
         let m = try #require(d.moment(id: 1, by: Person(id: 0, name: "You"), at: .now))
         #expect(m.picture === art && m.song?.previewUrl == nil && m.song?.title == "Heroes")
@@ -205,11 +205,11 @@ struct ComposerTests {
         photo.line = "A line"; #expect(!photo.canPost)
         photo.photo = UIImage(); #expect(photo.canPost)
 
-        var music = Draft(kind: .music)
+        var music = Draft(kind: .audio)
         #expect(!music.canPost)
         music.song = song(); #expect(music.canPost)
 
-        var voice = Draft(kind: .voice)
+        var voice = Draft(kind: .audio)
         voice.line = "A line"; voice.place = "Home"; #expect(!voice.canPost)  // a line is not a moment without the take
         voice.take = take(); #expect(voice.canPost)
     }
@@ -219,13 +219,13 @@ struct ComposerTests {
     }
 
     @Test func aTakeIsSomethingEntered() {
-        var d = Draft(kind: .voice)
+        var d = Draft(kind: .audio)
         #expect(d.isEmpty)
         d.take = take(); #expect(!d.isEmpty)
     }
 
     @Test func aPostedVoiceMomentCarriesTheTakeAndItsSealedWords() throws {
-        var d = Draft(kind: .voice)
+        var d = Draft(kind: .audio)
         d.take = take(); d.line = " Listen "
         let m = try #require(d.moment(id: 4, by: Person(id: 0, name: "You"), at: .now))
         guard case .voice(let seconds, let line) = m.body else { Issue.record("not voice"); return }
@@ -292,7 +292,7 @@ struct ComposerTests {
         #expect(d.isEmpty)
         d.place = "Home"; #expect(!d.isEmpty)
         d.place = ""; #expect(d.isEmpty)
-        var m = Draft(kind: .music)
+        var m = Draft(kind: .audio)
         m.song = song(); #expect(!m.isEmpty)
     }
 
@@ -314,6 +314,14 @@ struct ComposerTests {
         #expect(name("Haus 4, Hof 2, Berlin", "Berlin") == "Berlin")
         #expect(name("Prenzlauer Allee 194, Prenzlauer Berg, Berlin", "Berlin", district: "Pankow", precise: false) == "Berlin")
         #expect(name(nil, nil) == nil)
+        // A point of interest as MapKit gives it: the neighbourhood is in the full address alone.
+        func poi(_ short: String, _ full: String, street: String) -> String? {
+            Place.name(short: short, full: full, city: "Berlin", street: street, district: "Pankow", precise: true)
+        }
+        #expect(poi("Prenzlauer Allee 193, Berlin", "Prenzlauer Allee 193, Prenzlauer Berg, 10405 Berlin, Germany", street: "Prenzlauer Allee") == "Prenzlauer Berg")
+        #expect(poi("Berliner Allee 127, Berlin", "Berliner Allee 127, Weißensee, 13088 Berlin, Germany", street: "Berliner Allee") == "Weißensee")  // the city is in the street's name
+        #expect(poi("Columbiadamm, Berlin", "Tempelhofer Feld, Columbiadamm, 10965 Berlin, Germany", street: "Columbiadamm") == "Pankow")
+        #expect(poi("Prenzlauer Allee 193, Berlin", "Prenzlauer Allee 193, 10405 Berlin, Germany", street: "Prenzlauer Allee") == "Pankow")
     }
 
     @Test func aPostedMomentCarriesWhatWasEntered() throws {
@@ -324,7 +332,7 @@ struct ComposerTests {
         guard case .text(let title, let text) = tm.body else { Issue.record("not text"); return }
         #expect(title == nil && text == "Hello" && tm.place == "Home")
 
-        var m = Draft(kind: .music)
+        var m = Draft(kind: .audio)
         m.song = song(); m.line = "Road trip"
         let mm = try #require(m.moment(id: 2, by: me, at: .now))
         guard case .music(let name, let artist, let art) = mm.body else { Issue.record("not music"); return }
@@ -339,7 +347,7 @@ struct ComposerTests {
         var found = asked
         found.previewUrl = URL(string: "https://a.test/p.m4a")
 
-        var d = Draft(kind: .music)
+        var d = Draft(kind: .audio)
         d.song = next
         d.found(found, for: asked)
         #expect(d.song?.title == "Changes" && d.song?.previewUrl == nil)
@@ -405,6 +413,43 @@ struct ComposerTests {
         #expect(d.photo === photo, "the original is kept")
         d.photo = photo
         #expect(d.crop == nil && d.cropped == nil, "a new photo starts uncropped")
+    }
+
+    @Test func aSpotNeedsAChoiceAndCarriesWhoIsThere() throws {
+        let me = Person(id: 0, name: "You"), maya = Person(id: 1, name: "Maya"), jonas = Person(id: 4, name: "Jonas")
+        var d = Draft(kind: .spot)
+        #expect(!d.canPost && d.isEmpty)
+        d.toggle(maya); d.toggle(jonas); d.toggle(maya); d.toggle(maya)  // again takes one off
+        #expect(d.with == [jonas, maya] && !d.canPost && !d.isEmpty)
+        d.query = "  The roof "; #expect(!d.canPost)  // typed is not chosen
+        d.spot = Place.rows(typed: d.query, around: [], found: []).first
+        d.line = " Come up "
+        let m = try #require(d.moment(id: 6, by: me, at: .now))
+        guard case .spot(let name, let area, let with) = m.body else { Issue.record("not a spot"); return }
+        #expect(name == "The roof" && area == nil && with == [jonas, maya] && m.line == "Come up" && m.place == nil)
+        d.query = "The roo"; #expect(d.spot == nil)
+        d.query = String(repeating: "a", count: 90); #expect(d.query.count == Limit.spot)
+    }
+
+    @Test func theTypedWordsComeFirstThenWhatFits() {
+        let around = [Spot(name: "Wedding", area: "Berlin"), Spot(name: "Café Pförtner", area: "Wedding, Berlin")]
+        let further = [Spot(name: "Pförtnerhaus", area: "Weimar"), around[1]]
+        #expect(Place.rows(typed: "  ", around: around, found: further) == around)
+        #expect(Place.rows(typed: " pfor ", around: around, found: further) == [Spot(name: "pfor", area: nil), around[1], further[0]])
+    }
+
+    @Test func lookUpResultsAreNearestFirstOnceEachAndEightAtMost() {
+        let found = (1...10).reversed().map { (spot: Spot(name: "Spot \($0)", area: "Berlin"), distance: Double($0)) }
+        let twice = found + [(spot: Spot(name: "spot 1", area: "berlin"), distance: 0.5)]
+        #expect(Place.nearest(twice).map(\.name) == ["spot 1"] + (2...8).map { "Spot \($0)" })
+    }
+
+    @Test func theNamesAtASpotAreASentenceAndNeverANumber() {
+        #expect(withWords([]) == nil)
+        #expect(withWords(["you"]) == "with you")
+        #expect(withWords(["Maya", "Jonas"]) == "with Maya and Jonas")
+        #expect(withWords(["Maya", "Jonas", "you"]) == "with Maya, Jonas and you")
+        #expect(withWords(["Maya", "Jonas", "Lotte", "Ana"]) == "with Maya, Jonas, Lotte and others")
     }
 
     @Test func aPlaceHasNoLineBreaks() {
