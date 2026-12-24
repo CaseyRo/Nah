@@ -28,7 +28,7 @@ final class NahUITests: XCTestCase {
         try audit(app)
 
         let plus = app.buttons["plus"]
-        plus.tap()  // the items always exist, hidden from accessibility until the menu is open
+        plus.tapMiddle()  // the items always exist, hidden from accessibility until the menu is open
         XCTAssertEqual(plus.value as? String, "open")
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plus.'")).count, 4)
         Thread.sleep(forTimeInterval: 1)  // the bloom, the dim and the labels have settled
@@ -43,9 +43,9 @@ final class NahUITests: XCTestCase {
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 400)))
         XCTAssertTrue(title.waitForNonExistence(timeout: 3))
 
-        plus.tap()
+        plus.tapMiddle()
         XCTAssertTrue(app.buttons["plus.text"].isHittable)
-        plus.tap()  // the close mark
+        plus.tapMiddle()  // the close mark
         XCTAssertEqual(plus.value as? String, "closed")
         XCTAssertFalse(app.buttons["plus.text"].isHittable)
     }
@@ -70,7 +70,7 @@ final class NahUITests: XCTestCase {
         app.launchArguments = ["-noSplash", "YES"]
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
-        app.buttons["plus"].tap()
+        app.buttons["plus"].tapMiddle()
         Thread.sleep(forTimeInterval: 1)  // the labels have faded in
         // 52pt left of the disc's middle is on the word.
         app.buttons["plus.text"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
@@ -311,9 +311,9 @@ final class NahUITests: XCTestCase {
         let app = XCUIApplication()
         launchDumped(app, ["-noSplash", "YES"])
         assertNoStrays(reachable())
-        app.buttons["plus"].tap()
+        app.buttons["plus"].tapMiddle()
         XCTAssertEqual(Set(reachable()), ["Text", "Image", "Spot", "Audio", "New moment"])
-        app.buttons["plus"].tap()
+        app.buttons["plus"].tapMiddle()
         assertNoStrays(reachable())
 
         launchDumped(app, ["-noSplash", "YES", "-demoPosted", "YES"])
@@ -342,7 +342,7 @@ final class NahUITests: XCTestCase {
     func testYourOwnPhotoInFocusHasNoEmptyElement() {
         let app = XCUIApplication()
         launchDumped(app, ["-noSplash", "YES", "-demoPlace", "", "-demoPhoto", "YES"])
-        app.buttons["plus"].tap()
+        app.buttons["plus"].tapMiddle()
         Thread.sleep(forTimeInterval: 1)
         app.buttons["plus.image"].tap()
         XCTAssertTrue(app.buttons["composer.post"].waitForExistence(timeout: 3))
@@ -427,4 +427,9 @@ final class NahUITests: XCTestCase {
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
         for label in ["Maya, Smile", "Sam, Love"] { XCTAssertTrue(app.descendants(matching: .any)[label].firstMatch.exists, label) }
     }
+}
+
+extension XCUIElement {
+    /// A tap in the middle. `tap()` picks a corner of the +'s square frame when a row's photo lies under it, and the photo takes it.
+    @MainActor func tapMiddle() { coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
 }

@@ -19,6 +19,7 @@ struct Avatar: View {
             Text(person.ownName.prefix(1))
                 .font(size < 32 ? .caption2.weight(.semibold) : size < 64 ? .footnote.weight(.semibold) : .title.weight(.semibold))
                 .foregroundStyle(.ink)
+                .dynamicTypeSize(...(scales ? DynamicTypeSize.accessibility5 : .xxxLarge))  // larger, an initial outgrows a face of a fixed size
                 .frame(width: side, height: side)
                 .background(.pomegranateLight, in: .circle)
                 .accessibilityHidden(true)  // as the pictures: the name is beside it

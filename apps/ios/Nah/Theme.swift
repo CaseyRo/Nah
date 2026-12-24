@@ -54,6 +54,7 @@ extension Font {
     /// A person's name at the top of their page: DESIGN.md Headline (Nunito 24/700, bundled).
     static var headline24: Font { .custom("Nunito-Bold", size: 24, relativeTo: .title2) }
     static var name: Font { .callout.weight(.semibold) }
+    static var day: Font { .subheadline.weight(.semibold) }
     static var moment: Font { .body }
     static var momentTitle: Font { .title3.weight(.semibold) }
     static var bodyLine: Font { .callout }

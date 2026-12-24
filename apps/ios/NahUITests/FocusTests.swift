@@ -245,8 +245,8 @@ final class FocusTests: XCTestCase {
     @MainActor
     func testYourOwnSongWithNoSampleAndNoReactions() throws {
         let app = launch(["-demoMusic", "playing", "-demoPlace", ""])
-        app.buttons["plus"].tap()
-        let music = app.buttons["plus.music"]
+        app.buttons["plus"].tapMiddle()
+        let music = app.buttons["plus.audio"]
         XCTAssertTrue(music.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
         music.tap()

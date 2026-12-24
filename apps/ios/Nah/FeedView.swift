@@ -86,6 +86,11 @@ struct FeedView: View {
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
+    /// Where each day's line and name stand, by its midnight.
+    @State private var dayFrames: [Date: CGRect] = [:]
+    /// What the days are named against.
+    @State private var now = Date.now
+    @Environment(\.scenePhase) private var scenePhase
     @State private var scrolled = Scrolled()
     /// Reduce Motion: the moment whose time stands out, the one nearest the middle.
     @State private var emphases = Emphases()
@@ -141,9 +146,7 @@ struct FeedView: View {
     /// The pull still has its moment to bring.
     private var waiting: Bool { !arrived && circle.arriving != nil }
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
-    private var clockLabels: [ClockLabel] {
-        (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
-    }
+    private var items: [FeedItem] { feedItems(added + circle.moments) }
 
     private var home: some View {
         ZStack {
@@ -156,7 +159,8 @@ struct FeedView: View {
                 Rectangle().fill(.surface4).frame(height: 1).opacity(splash || arrival != nil ? 0 : 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
-                        Watching { TimelineClockLayer(labels: clockLabels, middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
+                        let days = items  // split here, not on every frame of the scroll
+                        Watching { TimelineClockLayer(labels: clockLabels(days, labelYs: labelYs, lineYs: dayFrames), middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
                             .opacity(pulling ? 0 : 1)  // the pull has its own clock
                     }
                 }
@@ -221,6 +225,9 @@ struct FeedView: View {
         .environment(\.reducedMotion, reduced)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landings)
         .onChange(of: reduced) { emphasise() }  // switched while the app is open
+        // Midnight with the app open, and coming back to it on another day: the days are named again.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = .now }
+        .onChange(of: scenePhase) { now = .now }
         .onChange(of: path) {
             (reacting.open, reacting.paged) = (nil, !path.isEmpty)
             if path.isEmpty, resized { resized = false; position.scrollTo(edge: .top) }  // asked while the circle covers it, it does not hold under Reduce Motion
@@ -368,8 +375,12 @@ struct FeedView: View {
         let rows = added + circle.moments
         let offset = scrolled.middleY - clockMid
         let tops = rows.map { (labelYs[$0.id] ?? 0) - Lane.top - 11 }  // a row's top is this far above its time's middle
-        let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] <= offset }
-        let height = above.reduce(0) { $0 + tops[$1 + 1] - tops[$1] }
+        let days = rows.map { Calendar.current.startOfDay(for: $0.at) }
+        let head = { (i: Int) in i == 0 || days[i] != days[i - 1] ? dayFrames[days[i]]?.height ?? 0 : 0 }  // a day's name above row i
+        let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] - head($0 + 1) <= offset }
+        // A day that empties up there takes its name along.
+        let emptied = Set(days).subtracting(rows.indices.filter { !above.contains($0) }.map { days[$0] })
+        let height = above.reduce(0) { $0 + tops[$1 + 1] - head($1 + 1) - tops[$1] } + emptied.reduce(0) { $0 + (dayFrames[$1]?.height ?? 0) }
         let ids = Set(above.map { rows[$0].id })
         let landing = rows.indices.first { rows[$0].by != person && tops[$0] >= offset }.map { rows[$0].id }
         withTransaction(Transaction(animation: nil)) {
@@ -437,14 +448,17 @@ struct FeedView: View {
                 if reduced, let line {
                     refreshLine(line).padding(.top, 12).transition(.opacity)
                 }
-                ForEach(added) { m in
-                    row(m, arriving: true).opacity(m.id == circle.arriving?.id && !arrivedShown ? 0 : 1)
-                        .transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
-                }
                 VStack(spacing: 0) {
-                    ForEach(circle.moments) { m in
-                        row(m).compositingGroup()  // fades as one picture, or the folded reactions show through their disc
-                            .opacity(arrival == nil || m.id == Moment.firstID ? 1 : 0)
+                    let feed = items, new = Set(added.map(\.id))
+                    ForEach(feed) { item in
+                        if let m = item.moment {
+                            let isNew = new.contains(m.id)
+                            row(m, arriving: isNew).compositingGroup()  // fades as one picture, or the folded reactions show through their disc
+                                .opacity(arrival != nil && m.id != Moment.firstID || m.id == circle.arriving?.id && !arrivedShown ? 0 : 1)
+                                .transition(!isNew ? .opacity : reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
+                        } else {
+                            day(item, in: feed, new: new)
+                        }
                     }
                     Group {
                         if let inviter = circle.quietInviter {
@@ -534,8 +548,17 @@ struct FeedView: View {
         .accessibilityFocused($focused, equals: m.id)
     }
 
+    /// `feed` is what is laid out, `new` what was posted or pulled.
+    private func day(_ item: FeedItem, in feed: [FeedItem], new: Set<Int>) -> some View {
+        // The day's newest moment, which the name arrives with.
+        let ids = feed.filter { $0.day == item.day }.compactMap(\.moment?.id), top = ids.first ?? 0
+        return DayLine(name: dayName(item.day, now: now), first: item.id == feed.first?.id, motion: !reduced, arriving: new.contains(top))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(feedSpace)) }, action: { dayFrames[item.day] = $0 })
+            .opacity(arrival != nil || ids == [circle.arriving?.id] && !arrivedShown ? 0 : 1)  // a day that already stands stays
+    }
+
     private func emphasise() {
-        let id = reduced ? nearestLabelID(labels: clockLabels, middleY: scrolled.middleY) : nil
+        let id = reduced ? nearestLabelID(labels: (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }, middleY: scrolled.middleY) : nil
         guard id != emphases.id else { return }
         if let old = emphases.id { emphases[old].on = false }
         if let id { emphases[id].on = true }
