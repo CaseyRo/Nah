@@ -83,7 +83,7 @@ nonisolated struct Profile: Codable, Equatable {
 
 extension Profile {
     /// Without a first run, you as the mock has you.
-    nonisolated init(_ me: Person) {
+    init(_ me: Person) {
         self.init(step: .done, name: me.ownName, gender: me.gender.map(Answer.chosen), pronouns: me.pronouns.map(Answer.chosen),
                   orientation: me.orientation.map(Answer.chosen), face: me.face.flatMap { UIImage(named: $0) }, header: me.header.flatMap { UIImage(named: $0) })
     }
