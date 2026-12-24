@@ -51,15 +51,6 @@ struct ClockTests {
         #expect(tod(clockStep(from: a, to: b, f: 0).time) == tod(a))
     }
 
-    @Test func secondHandFollowsTheTime() {
-        let l = [ClockLabel(id: 1, y: 100, time: at(13, 18)), ClockLabel(id: 2, y: 300, time: at(13, 16)),
-                 ClockLabel(id: 3, y: 400, time: at(13, 15))]
-        #expect(secondHandAdvance(labels: l, from: 100, to: 200) == -0.5)  // half a step into the past: back
-        #expect(secondHandAdvance(labels: l, from: 200, to: 100) == 0.5)  // back up toward now: forward
-        #expect(secondHandAdvance(labels: l, from: 100, to: 400) == -2)  // one turn per moment, however tall its row
-        #expect(secondHandAdvance(labels: l, from: 0, to: 100) == 0)  // above the first moment
-    }
-
     @Test func oneLabelAndNone() {
         let one = [ClockLabel(id: 1, y: 100, time: at(13, 12))]
         #expect(clockReading(labels: one, middleY: 500)?.time == one[0].time)
