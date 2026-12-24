@@ -66,7 +66,6 @@ struct PlusMenu: View {
                     .animation(noMotion ? nil : .easeOut(duration: raised ? 0.3 : 0.25), value: raised)
                 }
                 .buttonStyle(DiscStyle())
-                .contentShape(.accessibility, SwiftUI.Circle())  // its activation point stays on the disc with a row's photo under it
                 .accessibilityLabel("New moment")
                 .accessibilityValue(isOpen ? "open" : "closed")
                 .accessibilityIdentifier("plus")
