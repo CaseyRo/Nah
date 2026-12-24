@@ -656,6 +656,7 @@ struct DismissGuard: UIViewControllerRepresentable {
         var reach: CGFloat = 100
         var attempt: () -> Void = {}
         private var start = CGPoint.zero
+        private var armedAtStart = false
         private weak var hooked: UIView?
 
         override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); hook() }
@@ -673,10 +674,12 @@ struct DismissGuard: UIViewControllerRepresentable {
             guard let container = g.view else { return }
             switch g.state {
             case .began:
+                // By the end, a swipe that only scrolled a form back up has reached its top.
+                armedAtStart = armed
                 start = g.location(in: container)
                 start.y -= (parent?.view ?? view).convert(CGPoint.zero, to: nil).y  // from the sheet's top edge
             case .ended:
-                if armed, start.y < reach, g.translation(in: container).y > 60 { attempt() }
+                if armed, armedAtStart, start.y < reach, g.translation(in: container).y > 60 { attempt() }
             default: break
             }
         }

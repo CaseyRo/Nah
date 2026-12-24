@@ -275,7 +275,6 @@ struct FeedView: View {
         store.again.savePictures(now.again)
         withTransaction(Transaction(animation: nil)) {
             (you, firstRun, arrival, faded, path) = (now, now.again, .covered, false, [])
-            position.scrollTo(edge: .top)
         }
         editing = false
     }
@@ -314,7 +313,10 @@ struct FeedView: View {
         #endif
         you = profile
         added.removeAll { $0.by.id == next.me.id }  // as on a first arrival
-        withTransaction(Transaction(animation: nil)) { circle = next }
+        withTransaction(Transaction(animation: nil)) {
+            circle = next
+            position.scrollTo(edge: .top)  // run again from a feed scrolled down, the face lands there
+        }
         if reduced {
             landings += 1
             withAnimation(.easeInOut(duration: 0.5)) { (firstRun, arrival) = (nil, nil) }

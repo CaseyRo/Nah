@@ -93,7 +93,10 @@ struct AboutYou: View {
             ChoiceQuestion(question: "Which pronouns should people use for you?",
                            hint: !button || suggestedPronouns(for: profile.gender) == nil ? Self.circleOnly : "We suggested one from your answer. Change it if it isn't right.",
                            choices: ["she/her", "he/him", "they/them"],
-                           answer: Binding(get: { profile.pronouns }, set: { profile.pronouns = $0; profile.ownPronouns = true }), back: back, button: button, done: done)
+                           answer: Binding(get: { profile.pronouns }, set: {
+                               if button || $0 != profile.pronouns { profile.ownPronouns = true }  // Edit: the same again is no change
+                               profile.pronouns = $0
+                           }), back: back, button: button, done: done)
         default:
             ChoiceQuestion(question: "And your sexuality?", hint: Self.circleOnly,
                            choices: ["Straight", "Gay", "Lesbian", "Bisexual", "Pansexual", "Asexual", "Queer"], answer: $profile.orientation, back: back, button: button, done: done)

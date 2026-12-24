@@ -16,6 +16,8 @@ struct EditPage: View {
     @State private var asking: (() -> Void)?
     @State private var faceBusy = false
     @State private var headerBusy = false
+    /// The last pick for either picture did not load.
+    @State private var failed = false
     @State private var atTop = true
     @AccessibilityFocusState private var questionFocused: Bool
 
@@ -105,7 +107,7 @@ struct EditPage: View {
     /// The header photo's strip, and your face over its lower left edge; each is changed by tapping it.
     private var pictures: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PictureMenu(image: $draft.header, busy: $headerBusy, name: draft.header == nil ? "Add a header photo" : "Header photo", id: "edit.header", demo: "demoPhoto",
+            PictureMenu(image: $draft.header, busy: $headerBusy, failed: $failed, name: draft.header == nil ? "Add a header photo" : "Header photo", id: "edit.header", demo: "demoPhoto",
                         fitted: { $0.fitted(ProfileLimit.header) }) {
                 Color.surface3.frame(height: 150)
                     .overlay { if let header = draft.header { Image(uiImage: header).resizable().scaledToFill() } }
@@ -119,12 +121,17 @@ struct EditPage: View {
                     }
                     .contentShape(.rect)
             }
-            PictureMenu(image: $draft.face, busy: $faceBusy, name: draft.face == nil ? "Your initial" : "Your photo", id: "edit.face", demo: "demoFace",
+            PictureMenu(image: $draft.face, busy: $faceBusy, failed: $failed, name: draft.face == nil ? "Your initial" : "Your photo", id: "edit.face", demo: "demoFace",
                         fitted: { $0.fitted(ProfileLimit.face, square: true) }) {
                 Face(person: Person(id: 0, name: draft.name, picture: draft.face), size: 80)
                     .padding(4).background(.surface2, in: .circle).contentShape(.circle)
             }
             .padding(.top, -44).padding(.leading, 20)
+            // Under the face, which would cover it under the strip.
+            if failed {
+                Text("That photo did not load.").font(.marker).foregroundStyle(.text2)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 8).accessibilityIdentifier("edit.failed")
+            }
         }
         .padding(.bottom, 24)
     }
@@ -166,6 +173,7 @@ private struct PictureMenu<Label: View>: View {
     @Binding var image: UIImage?
     /// The picker is up or a photo is on its way.
     @Binding var busy: Bool
+    @Binding var failed: Bool
     let name: String
     let id: String
     /// DEBUG: the launch argument that stands in for the picker.
@@ -174,26 +182,20 @@ private struct PictureMenu<Label: View>: View {
     @ViewBuilder let label: Label
     @State private var picking = false
     @State private var picked: PhotosPickerItem?  // nil again once loaded, so it says whether a photo is on its way
-    @State private var failed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Menu {
-                Button("Choose a photo", systemImage: "photo", action: choose)
-                if image != nil { Button("Remove", systemImage: "trash", role: .destructive) { picked = nil; failed = false; image = nil } }
-            } label: {
-                label
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(name).accessibilityIdentifier(id)
-            .overlay {
-                if picked != nil {
-                    ProgressView().frame(width: 44, height: 44).background(.surface1, in: .circle)
-                        .allowsHitTesting(false).accessibilityLabel("Loading photo")
-                }
-            }
-            if failed {
-                Text("That photo did not load.").font(.marker).foregroundStyle(.text2).accessibilityIdentifier("\(id).failed")
+        Menu {
+            Button("Choose a photo", systemImage: "photo", action: choose)
+            if image != nil { Button("Remove", systemImage: "trash", role: .destructive) { picked = nil; failed = false; image = nil } }
+        } label: {
+            label
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(name).accessibilityIdentifier(id)
+        .overlay {
+            if picked != nil {
+                ProgressView().frame(width: 44, height: 44).background(.surface1, in: .circle)
+                    .allowsHitTesting(false).accessibilityLabel("Loading photo")
             }
         }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)

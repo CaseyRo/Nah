@@ -106,6 +106,10 @@ final class EditPageTests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
         tap(app, "page.back")
         XCTAssertTrue(app.buttons["Name, Kim"].waitForExistence(timeout: 3))
+        // The pronouns you already have, tapped again, are no change.
+        tap(app, "edit.row.Pronouns")
+        tap(app, "they/them")
+        tap(app, "page.back")
         tap(app, "edit.cancel")
         XCTAssertTrue(app.buttons["page.edit"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["edit.done"].exists)
@@ -134,8 +138,69 @@ final class EditPageTests: XCTestCase {
     }
 
     @MainActor
+    func testAHeaderPhotoThatDoesNotLoadSaysSoUnderTheFace() {
+        let app = launch(["-demoPick", "broken"])
+        openEdit(app)
+        tap(app, "edit.header")
+        tap(app, "Choose a photo")
+        let line = any(app, "edit.failed")
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(line.frame.minY, app.buttons["edit.face"].frame.maxY)
+        keep(app, "header-failed")
+    }
+
+    /// At a large text size the form scrolls: the swipe that brings it back to its top is not the one that closes it.
+    @MainActor
+    func testScrollingBackUpAtALargeSizeKeepsEditOpen() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openEdit(app)
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        let header = app.buttons["edit.header"]
+        let top = header.frame.minY
+        drag(0.6, 0.4)
+        XCTAssertLessThan(header.frame.minY, top, "the form scrolled")
+        drag(0.27, 0.75)
+        XCTAssertTrue(app.buttons["edit.done"].exists)
+        XCTAssertEqual(header.frame.minY, top, accuracy: 1)
+    }
+
+    /// Run again from a feed that was scrolled down, the face still lands at the top.
+    @MainActor
+    func testTheFirstRunAgainLandsFromAScrolledFeed() {
+        let app = launch(["-demoFace", "face-maya"])
+        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 10))
+        app.swipeUp()
+        app.swipeUp()
+        openEdit(app)
+        tap(app, "edit.again")
+        for _ in 0..<4 { tap(app, "first.go") }  // Join, name, gender, pronouns
+        tap(app, "first.go")  // sexuality
+        let words = any(app, "first.words")
+        XCTAssertTrue(words.waitForExistence(timeout: 12))
+        Thread.sleep(forTimeInterval: 0.8)
+        words.typeText("From further down.")
+        tap(app, "first.go")
+        tap(app, "first.photo.use")
+        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.staticTexts["From further down."].isHittable)
+        keep(app, "landed-from-scrolled")
+    }
+
+    @MainActor
     func testTheFirstRunAgainAndItsCloseMark() {
         let app = launch(["-demoFace", "face-maya"])
+        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 10))
+        app.swipeUp()
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 2)
+        // Whoever is in view now is where they were once the run is left.
+        let name = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'name.'")).allElementsBoundByIndex.first { $0.isHittable }!
+        let (id, y) = (name.identifier, name.frame.minY)
         openEdit(app)
         tap(app, "edit.again")
         XCTAssertTrue(app.staticTexts["Someone invited you to Nah?"].waitForExistence(timeout: 5))
@@ -144,6 +209,8 @@ final class EditPageTests: XCTestCase {
         XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 0.8)
         XCTAssertTrue(app.buttons["header.you"].isHittable)
+        XCTAssertEqual(app.buttons[id].frame.minY, y, accuracy: 1, "the feed has not moved")
+        keep(app, "again-closed")
         XCTAssertFalse(app.buttons["first.go"].exists)
 
         openEdit(app)
