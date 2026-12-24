@@ -13,9 +13,9 @@ final class ComposerTests: XCTestCase {
     @MainActor
     private func openComposer(_ app: XCUIApplication, _ kind: String) {
         // In the centre, as a finger does. In Xcode Cloud, at large text sizes, tap() picks a corner of its frame, outside the round button.
-        app.buttons["plus"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.buttons["plus"].tapMiddle()
         Thread.sleep(forTimeInterval: 1)  // the bloom has settled; a tap on an item still travelling misses it
-        app.buttons["plus.\(kind)"].tap()
+        app.buttons["plus.\(kind)"].tapMiddle()
         XCTAssertTrue(app.buttons["composer.close"].waitForExistence(timeout: 3))
     }
 
@@ -33,7 +33,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testPostReadsWordThenCircleInEveryComposer() {
         let app = launch()
-        for kind in ["text", "photo", "music", "voice"] {
+        for kind in ["text", "image", "spot", "audio"] {
             openComposer(app, kind)
             let post = app.buttons["composer.post"]
             XCTAssertEqual(post.label, "Post")
@@ -56,14 +56,14 @@ final class ComposerTests: XCTestCase {
         let app = launchAtTheLargestTextSize(place: "Friedrichshain-Kreuzberg am Landwehrkanal")
         let place = element(app, "composer.place")
         let post = app.buttons["composer.post"]
-        for kind in ["voice", "text"] {
+        for kind in ["audio", "text"] {
             openComposer(app, kind)
             XCTAssertTrue(place.waitForExistence(timeout: 3))
             Thread.sleep(forTimeInterval: 1)  // the sheet and keyboard have settled
             XCTAssertGreaterThan(place.frame.height, 40, "\(kind): the name wraps")
             XCTAssertLessThanOrEqual(place.frame.maxY, post.frame.minY, kind)
             XCTAssertLessThanOrEqual(post.frame.maxY, app.frame.maxY, kind)
-            if kind == "voice" {
+            if kind == "audio" {
                 app.buttons["composer.close"].tap()
                 XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 4))
             }
@@ -74,7 +74,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testAtTheLargestStandardTextSizeAnOrdinaryPlaceIsWhole() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL", "-demoPhoto", "YES"], place: "Prenzlauer Berg")
-        openComposer(app, "photo")
+        openComposer(app, "image")
         let place = element(app, "composer.place")
         XCTAssertTrue(place.waitForExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
@@ -88,7 +88,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testPostWhileTheSongIsLookedUpStillPostsItsPreview() {
         let app = launch(["-demoMusic", "playing", "-demoStoreID", "slow", "-noLinks", "YES"])
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let row = app.buttons["composer.song.apple-music"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         row.tap()
@@ -103,7 +103,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testAPhotoThatWillNotLoadSaysSo() {
         let app = launch(["-demoPick", "broken"])
-        openComposer(app, "photo")
+        openComposer(app, "image")
         XCTAssertTrue(app.staticTexts["composer.photo.failed"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["composer.post"].isEnabled)
     }
@@ -113,7 +113,7 @@ final class ComposerTests: XCTestCase {
     func testReturnEndsAFullLengthPlace() {
         let full = "Friedrichshain-Kreuzberg am Landwehrkanal hinter der Bruecke"
         let app = launchAtTheLargestTextSize(place: full)
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         assertReturnEndsThePlace(app, full)
     }
 
@@ -175,7 +175,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testPostMusic() {
         let app = launch()
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let post = app.buttons["composer.post"]
         XCTAssertFalse(post.isEnabled)
         let pick = app.buttons["composer.song.cover-dreams"]
@@ -191,7 +191,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testTheChosenCoverPlaysAndPausesItsPreview() {
         let app = launch()
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let cover = app.buttons["composer.preview"]
         XCTAssertFalse(cover.exists, "nothing chosen, nothing to hear")
         app.buttons["composer.song.cover-dreams"].tap()
@@ -217,7 +217,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testTheSongPlayingInAppleMusicIsOfferedChosenAndPosted() {
         let app = launch(["-demoMusic", "playing"])
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let row = app.buttons["composer.song.apple-music"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         XCTAssertEqual(row.label, "Playing in Apple Music, Heroes, David Bowie")
@@ -238,7 +238,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testComingBackReadsWhatAppleMusicPlaysNow() {
         let app = launch(["-demoMusic", "changes"])
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let row = app.buttons["composer.song.apple-music"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         XCTAssertEqual(row.label, "Playing in Apple Music, Heroes, David Bowie")
@@ -251,7 +251,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testAChosenAppleMusicSongWithAStoreIdCanBeHeard() {
         let app = launch(["-demoMusic", "played", "-demoStoreID", "594061856"])
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let row = app.buttons["composer.song.apple-music"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         XCTAssertEqual(row.label, "Last played in Apple Music, Heroes, David Bowie")
@@ -270,7 +270,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testAppleMusicIsAskedOnlyOnItsRow() {
         let app = launch(["-demoMusic", "ask"])
-        openComposer(app, "music")
+        openComposer(app, "audio")
         let ask = app.buttons["composer.music.ask"], row = app.buttons["composer.song.apple-music"]
         XCTAssertTrue(ask.waitForExistence(timeout: 3))
         XCTAssertFalse(row.exists)
@@ -283,7 +283,7 @@ final class ComposerTests: XCTestCase {
     func testRefusedOrSilentAppleMusicShowsNoRow() {
         for (demo, song) in [("refused", "refused"), ("none", "nothing played")] {
             let app = launch(["-demoMusic", demo])
-            openComposer(app, "music")
+            openComposer(app, "audio")
             XCTAssertTrue(app.buttons["composer.song.cover-dreams"].waitForExistence(timeout: 3))
             XCTAssertFalse(app.buttons["composer.song.apple-music"].exists, song)
             XCTAssertFalse(app.buttons["composer.music.ask"].exists, song)
@@ -300,7 +300,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testPostPhoto() {
         let app = launch(["-demoPhoto", "YES"])
-        openComposer(app, "photo")
+        openComposer(app, "image")
         let post = app.buttons["composer.post"]
         XCTAssertTrue(post.isEnabled)
         post.tap()
@@ -311,7 +311,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testCropCancelKeepsDoneAppliesAndReopeningHasTheLastCrop() {
         let app = launch(["-demoPhoto", "YES"])
-        openComposer(app, "photo")
+        openComposer(app, "image")
         let crop = app.buttons["composer.photo.crop"], pick = app.buttons["composer.photo.pick"]
         XCTAssertTrue(crop.waitForExistence(timeout: 3))
         XCTAssertEqual(crop.label, "Crop photo")
@@ -365,14 +365,14 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testPostPhotoUnderReduceMotion() {
         let app = launch(["-demoPhoto", "YES", "-reduceMotionDemo", "YES"])
-        openComposer(app, "photo")
+        openComposer(app, "image")
         app.buttons["composer.post"].tap()
         assertOnTop(app.buttons["Photo by You"], in: app)
     }
 
     @MainActor
     private func typeAndSwipeDown(_ app: XCUIApplication) {
-        openComposer(app, "music")
+        openComposer(app, "audio")
         app.buttons["composer.song.cover-dreams"].tap()
         Thread.sleep(forTimeInterval: 1)  // the sheet grows for the line; a drag from its old header misses
         let from = app.staticTexts["composer.kind"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -540,7 +540,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testCloseWithNothingEnteredJustCloses() {
         let app = launch()
-        openComposer(app, "music")
+        openComposer(app, "audio")
         app.buttons["composer.close"].tap()
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
     }
@@ -581,6 +581,115 @@ final class ComposerTests: XCTestCase {
         assertOnTop(app.staticTexts["On the roof"], in: app)
     }
 
+    // MARK: Spot (`-demoSpots YES` stands in for the lookup; with `-demoPlace` nothing is found)
+
+    @MainActor
+    func testASpotPickedWithTwoPeopleStandsOnTheFeedAndOnYourPage() {
+        let app = launch(["-demoSpots", "YES"])
+        openComposer(app, "spot")
+        let post = app.buttons["composer.post"], row = app.buttons["spot.row.Plötzensee"]
+        XCTAssertFalse(post.isEnabled)
+        XCTAssertFalse(element(app, "composer.place").exists, "a spot has no second place")
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "spot around")
+        app.textFields["spot.search"].tap()
+        app.typeText("pl")
+        row.tap()
+        XCTAssertTrue(post.isEnabled)
+        app.textFields["spot.search"].tap()
+        app.typeText("\n")  // Done keeps what was chosen
+        XCTAssertTrue(row.isSelected)
+        let maya = app.buttons["spot.with.Maya"], jonas = app.buttons["spot.with.Jonas"]
+        XCTAssertTrue(maya.waitForExistence(timeout: 3))
+        maya.tap()
+        jonas.tap()
+        XCTAssertTrue(maya.isSelected && jonas.isSelected)
+        keep(app, "spot chosen")
+        post.tap()
+        XCTAssertTrue(post.waitForNonExistence(timeout: 4))
+        let spot = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'You are at Plötzensee, Wedding, Berlin, with Maya and Jonas'")).firstMatch
+        XCTAssertTrue(spot.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "spot on the feed")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'name.' AND label == 'You'")).firstMatch.tap()
+        XCTAssertTrue(element(app, "page.head").waitForExistence(timeout: 3))
+        XCTAssertTrue(spot.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "spot on your page")
+    }
+
+    @MainActor
+    func testAtTheLargestTextSizeASpotWithInitialsStandsOnTheFeed() {
+        let app = launchAtTheLargestTextSize(["-demoSpots", "YES"])
+        openComposer(app, "spot")
+        let row = app.buttons["spot.row.Plötzensee"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let ana = app.buttons["spot.with.Ana"], bram = app.buttons["spot.with.Bram"]
+        XCTAssertTrue(ana.waitForExistence(timeout: 3))
+        for person in [ana, bram] {
+            for _ in 0..<6 where !person.isHittable { app.buttons["spot.with.Maya"].swipeLeft() }
+            person.tap()
+        }
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'You are at Plötzensee, Wedding, Berlin, with Ana and Bram'")).firstMatch.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "spot initials at the largest size")
+    }
+
+    @MainActor
+    func testATypedSpotWithNothingFoundCanBeShared() {
+        let app = launch()
+        openComposer(app, "spot")
+        let field = app.textFields["spot.search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        keep(app, "spot nothing around")
+        Thread.sleep(forTimeInterval: 1)
+        field.tap()
+        field.typeText("The roof")
+        let row = app.buttons["spot.row.The roof"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["composer.post"].isEnabled, "typed, not chosen")
+        field.typeText(String(repeating: "a", count: 90))
+        XCTAssertEqual((field.value as? String)?.count, 80, "the field shows what is shared")
+        keep(app, "spot typed long")
+        app.buttons["spot.search.clear"].tap()
+        XCTAssertTrue(app.staticTexts["Type where you are."].waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("The roof")
+        row.tap()
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'You are at The roof'")).firstMatch.waitForExistence(timeout: 6))
+    }
+
+    // MARK: Audio
+
+    @MainActor
+    func testAChosenSongAndARecordingPutEachOtherAside() {
+        let app = launch(["-demoVoice", "YES"])
+        openComposer(app, "audio")
+        let record = app.buttons["voice.record"], dreams = app.buttons["composer.song.cover-dreams"]
+        XCTAssertTrue(record.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Record your voice"].exists)
+        keep(app, "audio")
+        dreams.tap()
+        XCTAssertTrue(record.waitForNonExistence(timeout: 3))
+        keep(app, "audio song")
+        dreams.tap()
+        XCTAssertTrue(record.waitForExistence(timeout: 3))
+        record.tap()
+        XCTAssertTrue(dreams.waitForNonExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 2)
+        keep(app, "audio recording")
+        record.tap()
+        XCTAssertTrue(app.buttons["voice.again"].waitForExistence(timeout: 4))
+        keep(app, "audio take")
+        app.buttons["voice.again"].tap()
+        XCTAssertTrue(dreams.waitForExistence(timeout: 3))
+    }
+
     // MARK: Voice (`-demoVoice YES`: "recording" plays out from a bundled clip; the simulator's microphone does not work in tests)
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -592,7 +701,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testRecordPostPlayAndRead() {
         let app = launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""])
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         let post = app.buttons["composer.post"], record = app.buttons["voice.record"]
         XCTAssertFalse(post.isEnabled)
         record.tap()
@@ -632,10 +741,26 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(transcript.label.contains("That's him"))
     }
 
+    /// "Read it" borrows its target from above, where the disc is when there is no line.
+    @MainActor
+    func testWithoutALineTheFootOfTheDiscStillPlays() {
+        let app = launch(["-demoVoice", "YES", "-noLinks", "YES", "-musicService", ""])
+        openComposer(app, "audio")
+        app.buttons["voice.record"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["voice.record"].tap()
+        XCTAssertTrue(app.buttons["voice.play"].waitForExistence(timeout: 4))
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 2)  // the moment arrives
+        firstButton(app, "play.").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+        XCTAssertTrue(app.buttons["focus.readit"].waitForExistence(timeout: 3))  // only the listening layout has it
+    }
+
     @MainActor
     func testAtTheLargestTextSizeATakesTimeStaysOnOneLine() {
         let app = launchAtTheLargestTextSize(["-demoVoice", "YES"])
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         app.buttons["voice.record"].tap()
         Thread.sleep(forTimeInterval: 2)
         app.buttons["voice.record"].tap()
@@ -651,7 +776,7 @@ final class ComposerTests: XCTestCase {
     func testDiscardARecording() {
         let app = launch(["-demoVoice", "YES"])
         let before = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'play.'")).count
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         app.buttons["voice.record"].tap()
         XCTAssertTrue(app.staticTexts["voice.transcript"].waitForExistence(timeout: 4))
         let from = app.staticTexts["composer.kind"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -666,7 +791,7 @@ final class ComposerTests: XCTestCase {
     @MainActor
     func testRecordAgainReplacesTheTake() {
         let app = launch(["-demoVoice", "YES"])
-        openComposer(app, "voice")
+        openComposer(app, "audio")
         app.buttons["voice.record"].tap()
         XCTAssertTrue(app.staticTexts["voice.transcript"].waitForExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 1)

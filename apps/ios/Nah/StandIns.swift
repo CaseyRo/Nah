@@ -11,14 +11,15 @@ struct Avatar: View {
 
     var body: some View {
         let side = size * (scales ? scale : 1)
-        if let face = person.face {
-            Image(face).resizable().scaledToFill().frame(width: side, height: side).clipShape(.circle)
+        if let image = person.picture.map(Image.init(uiImage:)) ?? person.face.map({ Image($0) }) {
+            image.resizable().scaledToFill().frame(width: side, height: side).clipShape(.circle)
                 .overlay { SwiftUI.Circle().strokeBorder(Color.photoEdge, lineWidth: 0.5) }
                 .accessibilityHidden(true)  // the name is beside it
         } else {
-            Text(person.name.prefix(1))
+            Text(person.ownName.prefix(1))
                 .font(size < 32 ? .caption2.weight(.semibold) : size < 64 ? .footnote.weight(.semibold) : .title.weight(.semibold))
                 .foregroundStyle(.ink)
+                .dynamicTypeSize(...(scales ? DynamicTypeSize.accessibility5 : .xxxLarge))  // larger, an initial outgrows a face of a fixed size
                 .frame(width: side, height: side)
                 .background(.pomegranateLight, in: .circle)
                 .accessibilityHidden(true)  // as the pictures: the name is beside it
@@ -72,6 +73,14 @@ private struct DiscStyle: ButtonStyle {
 struct ReactionButton: View {
     let id: Int
     let motion: Bool
+    /// In a song's focus the disc is a pill with its name, and the row covers the width of both actions.
+    var wide: (pill: CGFloat, row: CGFloat)?
+    /// The pill's glyph, from its leading edge: where the chosen one lands.
+    @State private var glyph: CGFloat = 16
+    /// The height of the button under the row: a wide row is never lower than the pill it covers.
+    @State private var tall: CGFloat = 56
+    /// A wide row lies over its button, so it is switched on and off whole, never faded: on before it grows, off after it has folded.
+    @State private var solid = false
     @Environment(Reacting.self) private var feed
     /// The pill is out; false is folded behind the disc. The pill is opaque the whole way, so nothing shows through it.
     @State private var pill = false
@@ -94,36 +103,55 @@ struct ReactionButton: View {
     @Environment(\.onPage) private var onPage
     private var isOpen: Bool { feed.open == id && feed.focusing == inFocus && (inFocus || feed.paged == onPage) }
     private var mine: Reaction? { feed.mine[id] }
-    /// From the disc's centre to the first reaction's centre, and between two reactions.
-    private let first: CGFloat = 46, step: CGFloat = 44
-    private var width: CGFloat { 5 * step + 8 }
+    private var width: CGFloat { wide?.row ?? 228 }
+    private var height: CGFloat { wide == nil ? 44 : tall }
+    private var step: CGFloat { (width - 8) / 5 }
+    /// From the button's leading edge: its middle, where its glyph rests, and each reaction's place in the row.
+    private var middle: CGFloat { wide.map { $0.pill / 2 } ?? 16 }
+    private var rest: CGFloat { wide == nil ? 16 : glyph }
+    private func slot(_ i: Int) -> CGFloat { (wide == nil ? 40 : 4) + step * (CGFloat(i) + 0.5) }
 
     var body: some View {
-        Button {
+        styled(Button {
             guard !busy else { return }
             Task { feed.open = isOpen ? nil : id }  // after a tap-outside fold on the same touch, so it cannot undo this
         } label: {
-            ZStack {
+            let icon = ZStack {
                 if let mine {
                     ReactionFace(reaction: mine).transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
-                    Image(systemName: "heart").font(.system(size: 15)).foregroundStyle(.text2).transition(.scale(scale: 0.6).combined(with: .opacity))
+                    Image(systemName: "heart").font(.system(size: wide == nil ? 15 : 19)).foregroundStyle(.text2).transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
             .opacity(outgoing ? 0 : 1)
-        }
-        .buttonStyle(DiscStyle()).padding(-6)
-        .overlay {
-            if let shown {
-                ReactionFace(reaction: shown).scaleEffect(26 / 22 * grow).allowsHitTesting(false)
-                    .offset(x: flying == nil ? first + step * CGFloat(Reaction.allCases.firstIndex(of: shown) ?? 0) : 0)
+            if wide == nil {
+                icon
+            } else {
+                HStack(spacing: 8) {
+                    icon.frame(width: 22, height: 22)
+                        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named("react")).midX }) { glyph = $0 }
+                    ZStack(alignment: .leading) {  // as wide as the longest name, so the glyph stays put
+                        ForEach(Reaction.allCases, id: \.self) { Text($0.label).hidden() }
+                        Text(mine?.label ?? "React")
+                    }
+                    .font(.label).foregroundStyle(.text1)
+                }
             }
-        }
+        })
+        .coordinateSpace(.named("react"))
+        .onGeometryChange(for: CGFloat.self, of: { max(56, $0.size.height) }) { tall = $0 }
         .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
         .accessibilityFocused($onDisc)
         .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
-        .background(alignment: .leading) { row }  // behind the disc, so everything comes out from under it
-        .zIndex(1)  // over the place beside it
+        .background(alignment: .leading) { if wide == nil { row } }  // behind the disc, so everything comes out from under it
+        .overlay(alignment: .leading) { if wide != nil { row } }  // over both pills
+        .overlay {
+            if let shown {
+                ReactionFace(reaction: shown).scaleEffect(26 / 22 * grow).allowsHitTesting(false)
+                    .offset(x: (flying == nil ? slot(Reaction.allCases.firstIndex(of: shown) ?? 0) : rest) - middle)
+            }
+        }
+        .zIndex(1)  // over what is beside it
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
         .onChange(of: isOpen) { _, open in
             guard !busy else { return }
@@ -131,19 +159,24 @@ struct ReactionButton: View {
         }
     }
 
+    @ViewBuilder private func styled(_ button: some View) -> some View {
+        if let wide { button.buttonStyle(PillStyle(width: wide.pill)).accessibilityIdentifier("focus.react") } else { button.buttonStyle(DiscStyle()).padding(-6) }
+    }
+
     private var row: some View {
         ZStack(alignment: .leading) {
             Capsule().fill(.surface1).overlay { Capsule().strokeBorder(Color.toastEdge, lineWidth: 1) }
                 .shadow(color: pill ? Color.clockShadow : .clear, radius: 8, y: 4)
-                .frame(width: pill ? width : 32, height: pill ? 44 : 32)  // a disc's size behind the disc, then the pill
-                .offset(x: pill ? 0 : -36)
+                .frame(width: pill ? width : wide?.pill ?? 32, height: pill || wide != nil ? height : 32)  // the button's size, then the pill
+                .offset(x: pill || wide != nil ? 0 : -36)
+                .animation(nil) { $0.opacity(solid || wide == nil ? 1 : 0) }
             HStack(spacing: 0) {
                 ForEach(Array(Reaction.allCases.enumerated()), id: \.offset) { item($0.offset, $0.element) }
             }
             .padding(.horizontal, 4)
         }
-        .frame(width: width, height: 44)
-        .offset(x: 36)  // 4pt clear of the disc
+        .frame(width: width, height: height)
+        .offset(x: wide == nil ? 36 : 0)  // 4pt clear of the disc
         .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.row = $0 } }
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
@@ -158,11 +191,12 @@ struct ReactionButton: View {
                 if mine == r { SwiftUI.Circle().fill(.surface3).frame(width: 36, height: 36) }  // the current one
                 ReactionFace(reaction: r).scaleEffect(26 / 22 * (isFlying ? grow : home ? 1 : 0.5))
             }
-            .frame(width: 44, height: 44).contentShape(.circle)
+            .frame(width: step, height: height).contentShape(.rect)
         }
         .buttonStyle(PressStyle())
-        .offset(x: home ? 0 : -(first + step * CGFloat(i)))
-        .opacity(isFlying ? 0 : fading ? 0 : 1)  // the flying one is drawn over the disc instead
+        .offset(x: home ? 0 : rest - slot(i))
+        // The flying one is drawn over the disc instead; folded ones hide behind the disc, or over a pill are not drawn.
+        .opacity(isFlying || fading || (wide != nil && !out.contains(i)) ? 0 : 1)
         .accessibilityLabel(r.label)
         .accessibilityAddTraits(mine == r ? .isSelected : [])
         .accessibilityFocused($focus, equals: r)
@@ -189,7 +223,7 @@ struct ReactionButton: View {
                     withAnimation(.easeOut(duration: 0.125)) { grow = 22 / 26 }
                     try? await Task.sleep(for: .milliseconds(125))
                 }
-                unseen { feed.mine[id] = r; flying = nil; shown = nil; outgoing = false }
+                unseen { feed.mine[id] = r; flying = nil; shown = nil; outgoing = false; solid = false }
                 landed += 1
             }
             try? await Task.sleep(for: .milliseconds(200))  // the pill has folded
@@ -202,6 +236,7 @@ struct ReactionButton: View {
 
     /// The pill grows from the disc on the bloom spring; the reactions follow it out one by one, 30ms apart, Smile first.
     private func unfold() {
+        solid = true
         animate(.bloomScale) { pill = true }
         Task {
             for i in 0..<5 {
@@ -213,7 +248,7 @@ struct ReactionButton: View {
     }
 
     private func fold() {
-        animate(.easeInOut(duration: 0.25)) { pill = false }
+        withAnimation(motion ? .easeInOut(duration: 0.25) : nil) { pill = false } completion: { if !pill { solid = false } }
         animate(.easeOut(duration: 0.25)) { out = [] }
     }
 
@@ -337,5 +372,24 @@ struct FlowLayout: Layout {
             maxX = max(maxX, x - spacing)
         }
         return (points, CGSize(width: maxX, height: y + rowH))
+    }
+}
+
+/// A chip (DESIGN.md Chips): 36pt high in a 44pt target, Pomegranate Tint when chosen.
+struct Chip: View {
+    let title: String
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.label).foregroundStyle(on ? Color.ink : .text1)
+                .padding(.horizontal, 14).padding(.vertical, 8).frame(minWidth: 44, minHeight: 36)
+                .background(on ? Color.pomegranateTint : .surface1, in: .rect(cornerRadius: 18))
+                .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.surface4, lineWidth: 1) }
+                .frame(minHeight: 44).contentShape(.rect)
+                .animation(.easeInOut(duration: 0.2), value: on)
+        }
+        .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

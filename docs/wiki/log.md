@@ -86,3 +86,10 @@ Later the same day: three gotchas from the first cloud runs, by hand (COS-873).
 **New topics:** none
 **Sources scanned:** 2
 **Sources changed:** 2: apps/ios/README.md and DESIGN.md, for the header photo, the quieter dates and a hundred friends (CDI-2475, CDI-2476). No contradictions between the sources.
+
+## 2026-12-24
+
+**Topics updated:** ios
+**New topics:** none
+**Sources scanned:** 3
+**Sources changed:** 3: apps/ios/README.md, DESIGN.md and ADR-0006, for the first run, Edit, compact reactions and the feedback of Casey and Emma of 23 December (CDI-2477 to CDI-2483). The README said the app asks Apple two things; with a spot it is three, corrected in the README.

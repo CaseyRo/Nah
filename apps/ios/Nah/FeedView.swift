@@ -50,9 +50,23 @@ private struct Watching<Content: View>: View {
 struct FeedView: View {
     /// State, as ending a connection takes someone out of it.
     @State var circle: Circle
+    /// Your profile, if one was ever kept.
+    @State private var you: Profile?
+    /// Edit your page is up.
+    @State private var editing = false
+    /// The first run, lying over the feed until you have arrived.
+    @State private var firstRun: Profile?
+    /// Arriving: what of the feed is there. Nil once everything is.
+    @State private var arrival: Arrival?
+    /// Your face on its way from the photo screen to its bead: who, where and how large.
+    @State private var flight: (person: Person, at: CGPoint, size: CGFloat)?
+    @State private var bead = CGPoint.zero
+    /// The questions behind the travelling face have gone.
+    @State private var faded = false
+    @State private var landings = 0
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
-    @State private var splash = !Splash.skipped
+    @State private var splash: Bool
     /// Where the screen's middle and the header's wordmark are, for the opening screen's glide.
     @State private var screenMid: CGFloat = 0
     @State private var wordMid: CGFloat = 0
@@ -72,6 +86,11 @@ struct FeedView: View {
     @State private var focus: Focus?
     @State private var reacting = Reacting()
     @State private var labelYs: [Int: CGFloat] = [:]
+    /// Where each day's line and name stand, by its midnight.
+    @State private var dayFrames: [Date: CGRect] = [:]
+    /// What the days are named against.
+    @State private var now = Date.now
+    @Environment(\.scenePhase) private var scenePhase
     @State private var scrolled = Scrolled()
     /// Reduce Motion: the moment whose time stands out, the one nearest the middle.
     @State private var emphases = Emphases()
@@ -108,6 +127,16 @@ struct FeedView: View {
     #else
     private let demoReduce = false
     #endif
+    private enum Arrival: Comparable { case covered, flying, landed, worded }
+
+    init(circle: Circle, you: Profile? = nil, firstRun: Profile? = nil) {
+        _circle = State(initialValue: circle)
+        _you = State(initialValue: you)
+        _firstRun = State(initialValue: firstRun)
+        _arrival = State(initialValue: firstRun == nil ? nil : .covered)
+        _splash = State(initialValue: !Splash.skipped && firstRun == nil)  // the first run is there in its place
+    }
+
     private static let nothingNew = "Tomorrow isn't here yet."
     private static let relax = "Hey, relax. There's nothing new here to find."
     /// The held gap, tall enough for the line at any text size.
@@ -117,9 +146,7 @@ struct FeedView: View {
     /// The pull still has its moment to bring.
     private var waiting: Bool { !arrived && circle.arriving != nil }
     private var pulling: Bool { refreshClockVisible(holding: holding, pull: pull) }
-    private var clockLabels: [ClockLabel] {
-        (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }
-    }
+    private var items: [FeedItem] { feedItems(added + circle.moments) }
 
     private var home: some View {
         ZStack {
@@ -128,10 +155,12 @@ struct FeedView: View {
                 .ignoresSafeArea()
             VStack(spacing: 0) {
                 header.zIndex(1)  // the gliding wordmark passes over the feed
-                Rectangle().fill(.surface4).frame(height: 1).opacity(splash ? 0 : 1)
+                    .opacity(arrival == nil ? 1 : 0)
+                Rectangle().fill(.surface4).frame(height: 1).opacity(splash || arrival != nil ? 0 : 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
-                        Watching { TimelineClockLayer(labels: clockLabels, middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
+                        let days = items  // split here, not on every frame of the scroll
+                        Watching { TimelineClockLayer(labels: clockLabels(days, labelYs: labelYs, lineYs: dayFrames), middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
                             .opacity(pulling ? 0 : 1)  // the pull has its own clock
                     }
                 }
@@ -155,8 +184,8 @@ struct FeedView: View {
             // No accessibilityHidden on an ancestor of the feed: while false it un-hides what is hidden inside. What lies on top is modal instead.
             .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
-            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post)
-                .opacity(splash ? 0 : 1)
+            PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, people: circle.members(circleSize), onPost: post)
+                .opacity(splash || arrival != nil ? 0 : 1)
         }
     }
 
@@ -166,17 +195,21 @@ struct FeedView: View {
                 home
                     .toolbar(.hidden, for: .navigationBar)
                     .background(EdgeSwipeBack())
-                    .navigationDestination(for: Route.self) { route in
-                        switch route {
-                        case .person(let p):
-                            PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
-                                       focus: FocusLink(space: pageZoom, open: open),
-                                       end: p == circle.me ? nil : { leaving = p; path.removeLast() })
-                                .onDisappear { if leaving == p { end(p) } }  // the page has gone, so the rows are seen to close up
-                        case .circle:
-                            CirclePage(circle: circle, size: $circleSize, open: openPage)
-                        }
-                    }
+                    .navigationDestination(for: Route.self, destination: destination)
+            }
+            .fullScreenCover(isPresented: $editing) {
+                EditPage(profile: you ?? Profile(circle.me), done: save, close: { editing = false }, again: runAgain)
+            }
+            if let profile = firstRun {
+                // Someone with a profile has arrived before: this is the run from Edit, which can be left.
+                FirstRun(profile: profile, travelling: flight != nil, arrive: arrive, close: leaveRun)
+                    .opacity(faded ? 0 : 1)  // the question fades while the face is on its way
+                    .allowsHitTesting(flight == nil)
+                    .transition(.opacity).zIndex(20)
+            }
+            if let flight {
+                Face(person: flight.person, size: flight.size)
+                    .position(flight.at).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).zIndex(21)
             }
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
@@ -190,7 +223,11 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: landings)
         .onChange(of: reduced) { emphasise() }  // switched while the app is open
+        // Midnight with the app open, and coming back to it on another day: the days are named again.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = .now }
+        .onChange(of: scenePhase) { now = .now }
         .onChange(of: path) {
             (reacting.open, reacting.paged) = (nil, !path.isEmpty)
             if path.isEmpty, resized { resized = false; position.scrollTo(edge: .top) }  // asked while the circle covers it, it does not hold under Reduce Motion
@@ -200,6 +237,12 @@ struct FeedView: View {
             resized = true
         }
         #if DEBUG
+        .task {  // `-demoEdit YES`: your page with Edit open, for stills
+            guard UserDefaults.standard.bool(forKey: "demoEdit") else { return }
+            openPage(circle.me)
+            try? await Task.sleep(for: .seconds(1))
+            editing = true
+        }
         .task {  // `-demoPerson 1`: open that person's page, for stills
             if UserDefaults.standard.object(forKey: "demoPerson") != nil, let p = circle.people.first(where: { $0.id == UserDefaults.standard.integer(forKey: "demoPerson") }) { openPage(p) }
         }
@@ -222,6 +265,98 @@ struct FeedView: View {
         }
     }
 
+    /// Edit's "Done": you are changed everywhere you occur, and nothing else moves.
+    private func save(_ profile: Profile) {
+        ProfileStore().replace(with: profile)
+        you = profile
+        let next = circle.with(profile)
+        (circle, added) = (next, added.map(next.yours))
+        editing = false
+    }
+
+    // shortcut: goes with the prototype, as "See the first run again" does.
+    private func runAgain() {
+        let now = you ?? Profile(circle.me), store = ProfileStore()
+        if you == nil { store.replace(with: now) }  // there to come back to after a restart
+        store.again.save(now.again)
+        store.again.savePictures(now.again)
+        withTransaction(Transaction(animation: nil)) {
+            (you, firstRun, arrival, faded, path) = (now, now.again, .covered, false, [])
+        }
+        editing = false
+    }
+
+    private func closeRun() {
+        try? FileManager.default.removeItem(at: ProfileStore().again.folder)
+        withAnimation(.easeOut(duration: 0.25)) { (firstRun, arrival) = (nil, nil) }
+    }
+
+    private var leaveRun: (() -> Void)? {
+        if you == nil { return nil }
+        return { closeRun() }
+    }
+
+    @ViewBuilder private func destination(_ route: Route) -> some View {
+        switch route {
+        case .person(let pushed): page(pushed.id == circle.me.id ? circle.me : pushed)  // yours may have been edited since the push
+        case .circle: CirclePage(circle: circle, size: $circleSize, open: openPage)
+        }
+    }
+
+    private func page(_ p: Person) -> some View {
+        let mine = p == circle.me
+        let end: (() -> Void)? = mine ? nil : { leaving = p; path.removeLast() }
+        let edit: (() -> Void)? = mine ? { reacting.open = nil; editing = true } : nil
+        return PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: mine,
+                          focus: FocusLink(space: pageZoom, open: open), end: end, edit: edit)
+            .onDisappear { if leaving == p { self.end(p) } }  // the page has gone, so the rows are seen to close up
+    }
+
+    /// The first run is over: `from` is where your face stands on the photo screen.
+    private func arrive(_ profile: Profile, from: CGRect) {
+        var next = circle.with(profile, arriving: true)
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "demoQuiet") { next = next.quiet(inviter: "Maya") }
+        #endif
+        you = profile
+        added.removeAll { $0.by.id == next.me.id }  // as on a first arrival
+        withTransaction(Transaction(animation: nil)) {
+            circle = next
+            position.scrollTo(edge: .top)  // run again from a feed scrolled down, the face lands there
+        }
+        if reduced {
+            landings += 1
+            withAnimation(.easeInOut(duration: 0.5)) { (firstRun, arrival) = (nil, nil) }
+            focusFirst(after: 600)
+            return
+        }
+        // The face takes its own place in one frame, unanimated: faded in, it would blink.
+        withTransaction(Transaction(animation: nil)) { flight = (next.me, CGPoint(x: from.midX, y: from.midY), from.width) }
+        withAnimation(.easeOut(duration: 0.25)) { faded = true }
+        Task {
+            func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
+            await wait(80)  // the row underneath has been laid out and says where its bead is
+            withAnimation(.bloomScale) { flight?.size = 28; arrival = .flying }  // the rail draws itself
+            withAnimation(.bloom) { flight?.at = bead }
+            await wait(450)
+            landings += 1
+            await wait(250)  // the spring has come to rest: the row's own face takes over
+            withTransaction(Transaction(animation: nil)) { (arrival, flight, firstRun) = (.landed, nil, nil) }
+            await wait(120)
+            withAnimation(.bloom) { arrival = .worded }
+            await wait(300)
+            withAnimation(.easeOut(duration: 0.4)) { arrival = nil }
+            focusFirst(after: 450)
+        }
+    }
+
+    private func focusFirst(after ms: Int) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(ms))
+            focused = circle.moments.first?.id
+        }
+    }
+
     private func openPage(_ person: Person) {
         reacting.open = nil
         if case .person = path.last { return }  // a second tap during the push adds nothing
@@ -239,9 +374,13 @@ struct FeedView: View {
     private func end(_ person: Person) {
         let rows = added + circle.moments
         let offset = scrolled.middleY - clockMid
-        let tops = rows.map { (labelYs[$0.id] ?? 0) - 27 }  // a row's top is this far above its time's middle
-        let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] <= offset }
-        let height = above.reduce(0) { $0 + tops[$1 + 1] - tops[$1] }
+        let tops = rows.map { (labelYs[$0.id] ?? 0) - Lane.top - 11 }  // a row's top is this far above its time's middle
+        let days = rows.map { Calendar.current.startOfDay(for: $0.at) }
+        let head = { (i: Int) in i == 0 || days[i] != days[i - 1] ? dayFrames[days[i]]?.height ?? 0 : 0 }  // a day's name above row i
+        let above = rows.indices.dropLast().filter { rows[$0].by == person && tops[$0 + 1] - head($0 + 1) <= offset }
+        // A day that empties up there takes its name along.
+        let emptied = Set(days).subtracting(rows.indices.filter { !above.contains($0) }.map { days[$0] })
+        let height = above.reduce(0) { $0 + tops[$1 + 1] - head($1 + 1) - tops[$1] } + emptied.reduce(0) { $0 + (dayFrames[$1]?.height ?? 0) }
         let ids = Set(above.map { rows[$0].id })
         let landing = rows.indices.first { rows[$0].by != person && tops[$0] >= offset }.map { rows[$0].id }
         withTransaction(Transaction(animation: nil)) {
@@ -256,7 +395,7 @@ struct FeedView: View {
             if reduced { feedShown = false }
             withAnimation(reduced ? nil : .settle) {
                 circle = circle.without(person)
-                added.removeAll { $0.by == person }
+                added = added.without(person)
             }
             if reduced { withAnimation(.easeOut(duration: 0.25)) { feedShown = true } }
             if path.isEmpty { focused = landing ?? circle.moments.last?.id }  // back on the circle, VoiceOver stays there
@@ -309,17 +448,31 @@ struct FeedView: View {
                 if reduced, let line {
                     refreshLine(line).padding(.top, 12).transition(.opacity)
                 }
-                ForEach(added) { m in
-                    row(m, arriving: true).opacity(m.id == circle.arriving?.id && !arrivedShown ? 0 : 1)
-                        .transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
-                }
                 VStack(spacing: 0) {
-                    ForEach(circle.moments) { row($0) }
-                    VStack(alignment: .leading, spacing: 12) {
-                        EndOfFeedSprig(still: reduced)
-                        Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
+                    let feed = items, new = Set(added.map(\.id))
+                    ForEach(feed) { item in
+                        if let m = item.moment {
+                            let isNew = new.contains(m.id)
+                            row(m, arriving: isNew).compositingGroup()  // fades as one picture, or the folded reactions show through their disc
+                                .opacity(arrival != nil && m.id != Moment.firstID || m.id == circle.arriving?.id && !arrivedShown ? 0 : 1)
+                                .transition(!isNew ? .opacity : reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
+                        } else {
+                            day(item, in: feed, new: new)
+                        }
+                    }
+                    Group {
+                        if let inviter = circle.quietInviter {
+                            Text("\(inviter) invited you. It's quiet here for now.").font(.marker).foregroundStyle(.text2)
+                                .fixedSize(horizontal: false, vertical: true).padding(.trailing, 16)
+                        } else {
+                            VStack(alignment: .leading, spacing: 12) {
+                                EndOfFeedSprig(still: reduced)
+                                Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
+                            }
+                        }
                     }
                     .padding(.leading, Lane.content).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    .opacity(arrival == nil ? 1 : 0)
                 }
                 .scrollTargetLayout()
             }
@@ -384,16 +537,28 @@ struct FeedView: View {
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
         let emphasis = emphases[m.id]
+        let first = m.id == Moment.firstID ? arrival : nil
         return Watching {
             MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: emphasis.on, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
+                      here: first.map { ($0 >= .landed, $0 >= .worded, $0 >= .flying) },
+                      onBead: m.id == Moment.firstID ? { bead = $0 } : nil,
                       clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                       labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0; emphasise() }))
         }
         .accessibilityFocused($focused, equals: m.id)
     }
 
+    /// `feed` is what is laid out, `new` what was posted or pulled.
+    private func day(_ item: FeedItem, in feed: [FeedItem], new: Set<Int>) -> some View {
+        // The day's newest moment, which the name arrives with.
+        let ids = feed.filter { $0.day == item.day }.compactMap(\.moment?.id), top = ids.first ?? 0
+        return DayLine(name: dayName(item.day, now: now), first: item.id == feed.first?.id, motion: !reduced, arriving: new.contains(top))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(feedSpace)) }, action: { dayFrames[item.day] = $0 })
+            .opacity(arrival != nil || ids == [circle.arriving?.id] && !arrivedShown ? 0 : 1)  // a day that already stands stays
+    }
+
     private func emphasise() {
-        let id = reduced ? nearestLabelID(labels: clockLabels, middleY: scrolled.middleY) : nil
+        let id = reduced ? nearestLabelID(labels: (added + circle.moments).compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } }, middleY: scrolled.middleY) : nil
         guard id != emphases.id else { return }
         if let old = emphases.id { emphases[old].on = false }
         if let id { emphases[id].on = true }

@@ -75,7 +75,7 @@ enum AppleMusic {
     }
 
     nonisolated private static func song(_ item: MPMediaItem, playing: Bool) -> NowSong? {
-        NowSong(title: item.title, artist: item.artist, art: item.artwork?.image(at: CGSize(width: 600, height: 600)),
+        NowSong(title: item.title, artist: item.artist, art: item.artwork?.image(at: CGSize(width: 1200, height: 1200)),
                 storeID: item.playbackStoreID, playing: playing)
     }
 

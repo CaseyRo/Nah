@@ -54,6 +54,7 @@ extension Font {
     /// A person's name at the top of their page: DESIGN.md Headline (Nunito 24/700, bundled).
     static var headline24: Font { .custom("Nunito-Bold", size: 24, relativeTo: .title2) }
     static var name: Font { .callout.weight(.semibold) }
+    static var day: Font { .subheadline.weight(.semibold) }
     static var moment: Font { .body }
     static var momentTitle: Font { .title3.weight(.semibold) }
     static var bodyLine: Font { .callout }
@@ -85,6 +86,11 @@ nonisolated enum Lane {
     static let pullDateScale: CGFloat = 0.6  // at xLarge, at 0.7 the month is cut off
     /// The content column starts 26pt right of the rail.
     static let content: CGFloat = rail + 26
+    /// DESIGN.md, Room: a row's padding above its first line, the room to the next moment's first line, between a moment's parts and above its foot.
+    static let top: CGFloat = 16
+    static let between: CGFloat = 64
+    static let part: CGFloat = 10
+    static let foot: CGFloat = 14
 }
 
 extension Animation {

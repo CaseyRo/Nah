@@ -51,6 +51,22 @@ struct GhostStyle: ButtonStyle {
     }
 }
 
+/// The two actions at the foot of a song: a Surface 1 pill of a given width, 56pt high, with a Surface 4 edge.
+struct PillStyle: ButtonStyle {
+    let width: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 8).padding(.vertical, 8)
+            .frame(width: width).frame(minHeight: 56)
+            .background(configuration.isPressed ? Color.surface2 : .surface1, in: .capsule)
+            .overlay { Capsule().strokeBorder(Color.surface4, lineWidth: 1) }
+            .contentShape(.capsule)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
 /// The pause/play disc of focus: 56pt Surface 3, a Text 1 glyph.
 struct PlayDisc: View {
     let playing: Bool
@@ -65,16 +81,18 @@ struct PlayDisc: View {
     }
 }
 
-/// A song in focus: its cover, a 30 second preview, and the one action to the reader's own service.
+/// A song in focus: its cover in the upper half; in the lower a 30 second preview and two actions, React and the reader's own service.
 struct SongFocus: View {
     let moment: Moment
     let title: String, artist: String, art: String
     @AppStorage("musicService") private var chosen = ""
     @State private var player = FocusPlayer()
     @State private var asking = false
-    @State private var openAfter = true
     @State private var links: SongLinks?
+    @Environment(Reacting.self) private var reacting
     @Environment(\.reducedMotion) private var reduced
+    @Environment(\.focusMine) private var mine
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -87,58 +105,110 @@ struct SongFocus: View {
     private var hasPreview: Bool { links?.previewUrl != nil && !player.failed }
 
     var body: some View {
-        ScrollView {
+        GeometryReader { safe in
+            // Halves of the whole screen, edges included.
+            let half = (safe.size.height + safe.safeAreaInsets.top + safe.safeAreaInsets.bottom) / 2
             VStack(spacing: 0) {
-                // The whole screen width from the very top edge, behind the status bar and Dynamic Island.
-                Color.clear.aspectRatio(1, contentMode: .fit).overlay { SongCover(art: art, picture: moment.picture).font(.system(size: 64)) }.clipped()
-                    .accessibilityElement().accessibilityLabel("Cover of \(title)").accessibilityAddTraits(.isImage)  // the audit reads the lettering on a big cover
-                VStack(spacing: 0) {
-                Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center).padding(.top, 24)
-                Text(artist).font(.subheadline).foregroundStyle(.text2).padding(.top, 4)
-                if hasPreview {
-                    Waveform(seed: moment.id, bar: 3, height: 56, played: player.played(whole: reduced), playing: player.playing)
-                        .frame(width: 292).padding(.top, 28).accessibilityHidden(true)
-                    HStack {
-                        Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
-                        Spacer()
-                        Text("a 30 second sample").foregroundStyle(.text2)
-                    }
-                    .font(.nahCaption).frame(width: 292).padding(.top, 8)
-                    PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 16)
-                }
-                Button { listen() } label: { Text("Listen in \(service.rawValue)").font(.label).foregroundStyle(.text1) }
-                    .buttonStyle(PrimaryStyle()).padding(.top, 28).accessibilityIdentifier("focus.listen")
-                if !chosen.isEmpty {
-                    Button { openAfter = false; asking = true } label: {
-                        Text("Change").font(.label).foregroundStyle(.text2).padding(.vertical, 12).contentShape(.rect)
-                    }
-                    .buttonStyle(PressStyle()).padding(.vertical, -4)
-                }
-                    FocusReactions(moment: moment).padding(.top, 20)
-                }
-                .padding(.horizontal, 24).padding(.bottom, 24)
+                cover.frame(height: half)
+                lower(width: safe.size.width, foot: safe.safeAreaInsets.bottom + 16).frame(height: half)
             }
+            .modifier(LeaveFromTop())
+            .ignoresSafeArea()
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .modifier(LeaveFromTop())
-        .ignoresSafeArea(.container, edges: .top)
-        .scrollEdgeEffectHidden(true, for: .top)  // the system's edge snaps; the status bar's own backing fades
         .mediaStatusBar(backing: .surface2)
         .accessibilityElement(children: .contain).accessibilityLabel("Song, \(title) by \(artist)").accessibilityIdentifier("focus")
         .confirmationDialog("Where do you listen?", isPresented: $asking, titleVisibility: .visible) {
-            ForEach(MusicService.allCases) { s in Button(s.rawValue) { choose(s) } }
+            ForEach(MusicService.allCases) { s in Button(s.rawValue) { chosen = s.rawValue; open(s) } }
         }
         .task { await player.run(url: links?.previewUrl, fallback: 30, autoplay: true) }
         .onChange(of: scenePhase) { if scenePhase != .active { player.pause() } }
     }
 
-    private func listen() {
-        if chosen.isEmpty { openAfter = true; asking = true } else { open(service) }
+    /// The whole screen width from the very top edge, behind the status bar and Dynamic Island.
+    private var cover: some View {
+        Color.clear.overlay { SongCover(art: art, picture: moment.picture).font(.system(size: 64)) }.clipped()
+            .accessibilityHidden(true)
+            // An element of its own: the filled image reaches past the screen's sides.
+            .overlay { Color.clear.contentShape(.rect).accessibilityElement().accessibilityLabel("Cover of \(title)").accessibilityAddTraits(.isImage) }  // the audit reads the lettering on a big cover
     }
 
-    private func choose(_ s: MusicService) {
-        chosen = s.rawValue
-        if openAfter { open(s) }
+    @ViewBuilder private func lower(width: CGFloat, foot: CGFloat) -> some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView {
+                VStack(spacing: 0) {
+                    sample(waveform: true)
+                    actions(width: width).padding(.bottom, foot)
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            VStack(spacing: 0) {
+                // In the middle of the room; the waveform gives way first, then it scrolls.
+                ViewThatFits(in: .vertical) {
+                    sample(waveform: true)
+                    sample(waveform: false)
+                    ScrollView { sample(waveform: false) }
+                }
+                .frame(maxHeight: .infinity)
+                actions(width: width).padding(.bottom, foot)
+            }
+        }
+    }
+
+    private func sample(waveform: Bool) -> some View {
+        VStack(spacing: 0) {
+            Text(title).font(.momentTitle).foregroundStyle(.text1).multilineTextAlignment(.center)
+            Text(artist).font(.subheadline).foregroundStyle(.text2).multilineTextAlignment(.center).padding(.top, 4)
+            if hasPreview {
+                if waveform {
+                    Waveform(seed: moment.id, bar: 3, height: 56, played: player.played(whole: reduced), playing: player.playing)
+                        .frame(width: 292).padding(.top, 16).accessibilityHidden(true)
+                }
+                HStack {
+                    Text(clipTime(Int(player.elapsed))).foregroundStyle(.text1).accessibilityIdentifier("focus.elapsed")
+                    Spacer()
+                    Text("a 30 second sample").foregroundStyle(.text2)
+                }
+                .font(.nahCaption).frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 292).padding(.top, 8)
+                PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 12)
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 12)
+    }
+
+    /// The same width and height: the reaction (on your own song, who reacted) and the way to your service.
+    private func actions(width: CGFloat) -> some View {
+        let stacked = typeSize.isAccessibilitySize, both = width - 48
+        let each = stacked || (mine && moment.reactions.isEmpty) ? both : (both - 12) / 2
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            if !mine {
+                ReactionButton(id: moment.id, motion: !reduced, wide: (each, both))
+            } else if !moment.reactions.isEmpty {
+                ReactorList(moment: moment, ground: .surface1, pill: each)
+            }
+            Button { if chosen.isEmpty { asking = true } else { open(service) } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.up.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(.onPomegranate)
+                        .frame(width: 32, height: 32).background(.pomegranate, in: .circle)
+                    Text(service.rawValue).font(.label).foregroundStyle(.text1).lineLimit(stacked ? nil : 1).minimumScaleFactor(0.7)
+                }
+            }
+            .buttonStyle(PillStyle(width: each))
+            .contentShape(.contextMenuPreview, .capsule)
+            .contextMenu {
+                Picker("Where do you listen?", selection: $chosen) {
+                    ForEach(MusicService.allCases) { Text($0.rawValue).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+            }
+            .accessibilityHidden(!stacked && reacting.open == moment.id)  // side by side it is under the open row, VoiceOver would still find it by touch
+            .accessibilityLabel("Listen in \(service.rawValue)").accessibilityIdentifier("focus.listen")
+            .accessibilityActions {
+                ForEach(MusicService.allCases) { s in Button("Use \(s.rawValue)") { chosen = s.rawValue } }
+            }
+        }
+        .padding(.horizontal, 24)
     }
 
     private func open(_ s: MusicService) {

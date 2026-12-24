@@ -12,7 +12,7 @@ struct PersonPageTests {
             let theirs = circle.moments(of: p)
             #expect(theirs.allSatisfy { $0.by == p })
             #expect(zip(theirs, theirs.dropFirst()).allSatisfy { $0.at > $1.at })
-            #expect((4...9).contains(theirs.count), "\(p.name): \(theirs.count)")
+            #expect((4...10).contains(theirs.count), "\(p.name): \(theirs.count)")
             guard case .text = theirs.last?.body else { Issue.record("\(p.name)'s first moment is not a text"); continue }
         }
         // Older moments stay off the feed, and all of them are older than it.
@@ -36,6 +36,16 @@ struct PersonPageTests {
         #expect(left.first { $0.id == 2 }?.reactions.map(\.0.name) == ["Maya"])
         #expect(after.arriving == nil)  // the pull's moment was Sam's
         #expect(circle.without(circle.people[1]).arriving?.id == circle.arriving?.id)
+    }
+
+    @Test func endingAConnectionTakesTheirNameOutOfSpots() {
+        let circle = Circle.mocked(now: .now)
+        let maya = circle.people[1], lotte = circle.people[5]
+        func names(_ c: Nah.Circle, _ id: Int) -> [String] {
+            if case .spot(_, _, let with) = (c.moments + c.earlier).first(where: { $0.id == id })?.body { with.map(\.name) } else { [] }
+        }
+        #expect(names(circle, 17) == ["You"] && names(circle, 144) == [maya.name, lotte.name])
+        #expect(names(circle.without(maya), 144) == [lotte.name])
     }
 
     @Test func theCaptionLineDropsWhatIsDeclined() {

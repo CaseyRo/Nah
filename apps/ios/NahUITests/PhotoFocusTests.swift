@@ -235,9 +235,9 @@ final class PhotoFocusTests: XCTestCase {
     @MainActor
     func testAPortraitPhotoDoesNotTurnAndShowsNoHint() {
         let app = launch(["-demoPhoto", "portrait"])
-        app.buttons["plus"].tap()
+        app.buttons["plus"].tapMiddle()
         Thread.sleep(forTimeInterval: 1)
-        app.buttons["plus.photo"].tap()
+        app.buttons["plus.image"].tapMiddle()
         let post = app.buttons["composer.post"]
         XCTAssertTrue(post.waitForExistence(timeout: 3))
         post.tap()

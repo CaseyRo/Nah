@@ -75,7 +75,7 @@ struct FocusReactions: View {
 
     var body: some View {
         // Your own moment with no reactions has no foot: an empty one is a nameless element for VoiceOver.
-        if !mine || !moment.reactions.isEmpty { Group { if mine { ReactorList(moment: moment).padding(overPhoto ? 12 : 0).background(overPhoto ? Color.surface1 : .clear, in: .rect(cornerRadius: 22)) } else { ReactionButton(id: moment.id, motion: !reduced) } }
+        if !mine || !moment.reactions.isEmpty { Group { if mine { ReactorList(moment: moment, ground: overPhoto ? .surface1 : .surface2).padding(overPhoto ? 12 : 0).background(overPhoto ? Color.surface1 : .clear, in: .rect(cornerRadius: 22)) } else { ReactionButton(id: moment.id, motion: !reduced) } }
             .frame(maxWidth: .infinity, alignment: .leading) }  // the disc at the leading edge, so the row has the width it has on the feed
     }
 }
@@ -196,6 +196,7 @@ struct FocusView: View {
         case .voice(let seconds, let line): VoiceFocus(moment: m, seconds: seconds, line: line, reading: focus.reading)
         case .music(let title, let artist, let art): SongFocus(moment: m, title: title, artist: artist, art: art)
         case .text(let title, let text): TextFocus(moment: m, title: title, text: text)
+        case .spot: EmptyView()  // a spot has no focus: its row holds everything
         case .deleted: EmptyView()
         }
     }

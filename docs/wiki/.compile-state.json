@@ -1,5 +1,5 @@
 {
-  "last_compiled": "2026-12-23",
+  "last_compiled": "2026-12-24",
   "mode": "codebase",
   "topics": [
     "server",
@@ -33,7 +33,7 @@
     "docs/decisions/0003-connection-model.md": "83a2dc01d1979d5253734460dc9ccbb557a2b045",
     "docs/decisions/0004-no-counts-anywhere.md": "8aaaf53744ca185bdf27c405af08bf99c1bc640d",
     "docs/decisions/0005-ritual-onboarding.md": "e7fa023a964f4b59689e452859498e286980f40e",
-    "docs/decisions/0006-three-moment-types.md": "a9b3e7ca764d574e854d01fb16dba5162ce76735",
+    "docs/decisions/0006-three-moment-types.md": "deb502297caff8902faf9a3b2cfbedd1913ebac7",
     "docs/decisions/0007-respectful-notifications.md": "82ec8f73c10c848b5b87cc2bdfc3e20416b8822a",
     "docs/decisions/0008-mvp-scope.md": "2383b3806d2e95c0b0aade251b8a387b32bfc128",
     "docs/decisions/0009-circles-not-one-circle.md": "72f2d0d22ddcfe96269c8dcb12f1f61f178ef883",
@@ -46,9 +46,9 @@
     "docs/decisions/0016-the-moment-envelope.md": "97bc4788b66586577acdd6d9770c7c2201890cd7",
     "docs/decisions/0017-one-network-of-a-hundred-and-fifty.md": "874b3a3260e2159029adbcc09e86b27771a7dcfe",
     "docs/decisions/0018-reactions-the-poster-sees.md": "2aba0d83c26ebac908bcca958f10037154235dee",
-    "DESIGN.md": "6a11533eb0977218462191f871a7d37413682663",
+    "DESIGN.md": "0f465a050c4f9240a1f500df2b2c56340c1169c8",
     "PRODUCT.md": "d8c9fcd9367a922307e81f94c9c13ac6e5062ca7",
     "apps/server/compose.yaml": "199be894fa584c98e397d4c3d62a1fe50b41466b",
-    "apps/ios/README.md": "60ebe307a57b2a16ce3380110f81fd938c7b27d4"
+    "apps/ios/README.md": "a3fd137247ccefcd981cbbfac96cb13b372881cf"
   }
 }

@@ -270,11 +270,12 @@ nonisolated final class TakeWriter: @unchecked Sendable {
 
 /// The record control: a 64pt Pomegranate disc, Pomegranate Hover while pressed. The one red thing in the sheet.
 struct RecordStyle: ButtonStyle {
+    var size: CGFloat = 64
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .frame(width: 64, height: 64)
+            .frame(width: size, height: size)
             .background(!enabled ? Color.surface5 : configuration.isPressed ? Color.pomegranateHover : Color.pomegranate, in: .circle)
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

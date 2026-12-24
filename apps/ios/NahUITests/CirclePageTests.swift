@@ -50,7 +50,7 @@ final class CirclePageTests: XCTestCase {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 2, dy: 0))
         edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 320, dy: 0)))
         XCTAssertTrue(app.staticTexts["circle.title"].waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["plus"].isHittable)
+        XCTAssertTrue(app.buttons["name.1"].isHittable)
     }
 
     @MainActor
@@ -122,8 +122,8 @@ final class CirclePageTests: XCTestCase {
         app.buttons["page.back"].tap()
         XCTAssertTrue(app.staticTexts["circle.title"].waitForNonExistence(timeout: 3))
         Thread.sleep(forTimeInterval: 1)
-        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'name.'")).firstMatch
-        XCTAssertEqual(first.frame.minY, app.buttons["header.you"].frame.maxY, accuracy: 40)
+        let day = app.staticTexts.matching(identifier: "day").firstMatch  // the first day's name is the top of the feed
+        XCTAssertEqual(day.frame.minY, app.buttons["header.you"].frame.maxY, accuracy: 40)
     }
 
     /// What VoiceOver reads, from the app's own list: you, then everyone by name, and nothing for the ring's line.

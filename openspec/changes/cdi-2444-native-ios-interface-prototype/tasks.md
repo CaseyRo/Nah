@@ -125,11 +125,31 @@ Your circle and a person's page (CDI-2468), to board 11, `DESIGN.md` (A person's
 - [x] 16.1 The date under a time is a footnote to it (CDI-2475); verify stills at normal and the largest standard text, 4.5:1 in light and dark, and that VoiceOver still says the weekday
 - [x] 16.2 A header photo behind the name on a person's page (CDI-2475); verify the words keep 4.5:1 on a white photo, stills in light, dark and the largest text sizes, and a page without one unchanged
 - [x] 16.3 A hundred friends (CDI-2476): your circle and the feed follow a long press on "Your circle"; verify scrolling stays smooth and write the findings in the issue
-- [ ] 16.4 Both together, the full suites, and a build on Casey's phone
+- [x] 16.4 Both together, the full suites, and a build on Casey's phone
 
-## Later slices
+## 17. Reactions that do not take over
 
-This joins the file as a task group when its turn comes: the first run, which also brings the screens behind "Edit" on your own page.
+- [x] 17.1 From the fourth person on, reactions under your moment are one line, with everyone in a sheet after a tap (CDI-2477); verify unit and UI tests at 3, 4 and 25, no number anywhere, and stills on the feed, in focus and over a turned photo
+
+## 18. The first run
+
+To boards 14 to 16, the `joining` and `who-you-are` specs and `DESIGN.md` (The first run, Edit your page) (CDI-2478).
+
+- [x] 18.1 The missing screens drawn and approved by Casey; verify the rulings stand in `DESIGN.md`
+- [x] 18.2 The first run from the invitation to the arrival on the feed; verify UI tests through all of it with answers, with "Rather not tell" everywhere and without a photo, a film of the arrival, and stills at every text size
+- [x] 18.3 Edit on your own page, header photo and face included, and "See the first run again"; verify UI tests that a change shows on the feed, the page and your circle, and survives a restart
+- [ ] 18.4 The slice checked as a whole with the reactions, the full suites run, and a build on Casey's phone
+
+## 19. Feedback of Casey and Emma, 23 December
+
+One test build with all of it, the reactions (17) and the first run (18).
+
+- [x] 19.1 The clock without a second hand (CDI-2479); verify stills of both clocks and that nothing still turns with the seconds
+- [x] 19.2 More room around every moment (CDI-2480); verify stills before and after, and the tests that depend on where rows stand
+- [x] 19.3 A separator between the days (CDI-2481); verify unit tests for the names around midnight and UI tests for posting, pulling and ending a connection
+- [x] 19.4 Place as a moment, sound as one type (CDI-2482); verify Casey chose the look, ADR-0006 says it, and UI tests share each kind
+- [x] 19.5 A song in focus in two equal halves with both actions at the foot (CDI-2483); verify the halves by measurement on three phones
+- [ ] 19.6 Everything together: each definition of done checked, a ponytail review, the full suites, one pull request, and a build on both phones
 
 ## Workflow follow-up
 

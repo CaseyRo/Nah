@@ -11,6 +11,14 @@ struct Person: Identifiable, Hashable {
     var gender: String? = nil
     var pronouns: String? = nil
     var orientation: String? = nil
+    /// Yours from the first run: your own name (on screens you stay "You"), your first moment's words, and pictures that are no asset.
+    var called: String? = nil
+    var said: String? = nil
+    var picture: UIImage? = nil
+    var cover: UIImage? = nil
+
+    /// The name on their page and behind their initial.
+    var ownName: String { called ?? name }
 
     /// The page's caption line; nil when all three are declined.
     var about: String? {
@@ -30,13 +38,15 @@ struct Moment: Identifiable {
         case photo(image: String, line: String?)
         case voice(seconds: Int, line: String?)
         case music(title: String, artist: String, art: String)
+        /// Where someone is, and who is there with them; a short line is `line`.
+        case spot(name: String, area: String?, with: [Person])
         case deleted
     }
 
     let id: Int
-    let by: Person
+    var by: Person
     var at: Date
-    let body: Body
+    var body: Body
     var place: String?
     /// A voice moment's audio resource (an m4a in Audio/) and what was said; kept off `Body.voice` so its patterns stay as they are.
     var audio: String? = nil
@@ -63,6 +73,8 @@ struct Circle {
     var gone: Set<Int> = []
     /// What the extra people shared in the feed's days; `sized` puts in those who are in the circle.
     var others: [Moment] = []
+    /// Who invited you, when nobody has posted yet.
+    var quietInviter: String?
 
     /// Everything on one person's page, newest first; `added` is what was posted or pulled since launch.
     func moments(of person: Person, added: [Moment] = []) -> [Moment] {
@@ -72,11 +84,9 @@ struct Circle {
     /// Whether the connection still stands; you always have yourself.
     func has(_ person: Person) -> Bool { !gone.contains(person.id) }
 
-    /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments included.
+    /// The circle once a connection has ended: nothing of theirs is left, their reactions on others' moments and their name at a spot included.
     func without(_ person: Person) -> Circle {
-        func kept(_ all: [Moment]) -> [Moment] {
-            all.filter { $0.by != person }.map { var m = $0; m.reactions.removeAll { $0.0 == person }; return m }
-        }
+        func kept(_ all: [Moment]) -> [Moment] { all.without(person) }
         return Circle(me: me, people: people.filter { $0 != person }, moments: kept(moments), arriving: arriving.flatMap { kept([$0]).first }, earlier: kept(earlier), gone: gone.union([person.id]), others: kept(others))
     }
 
@@ -126,10 +136,11 @@ struct Circle {
             Moment(id: 6, by: jonas, at: at(0, 11, 20), body: .text(title: "Ten years in this flat", tenYears)),
             Moment(id: 7, by: lotte, at: at(0, 8, 5), body: .text(title: nil, "First coffee on the balcony since October. Scarf, two jumpers, worth it.")),
             Moment(id: 8, by: bram, at: at(-1, 22, 31), body: .music(title: "Harvest Moon", artist: "Neil Young", art: "cover-harvest-moon")),
+            Moment(id: 17, by: sam, at: at(-1, 20, 30), body: .spot(name: "The pier", area: "Scheveningen", with: [me]), line: "Come and find us."),
             Moment(id: 9, by: ana, at: at(-1, 18, 47), body: .photo(image: "photo-craft", line: "She built it herself. I only held the glue."), place: "Kitchen table"),
             Moment(id: 10, by: me, at: at(-1, 13, 10), body: .text(title: nil, "Passed. First try."), reactions: [(ana, .wow), (jonas, .love), (lotte, .smile)]),
             Moment(id: 11, by: sam, at: at(-1, 9, 15), body: .voice(seconds: 18, line: "Listen to this blackbird."), audio: "voice-sam", transcript: "Listen. That's him. Same branch every morning.\n[a blackbird sings]"),
-            Moment(id: 12, by: lotte, at: at(-2, 20, 5), body: .photo(image: "photo-soup", line: "Tuesday soup club, week nine.")),
+            Moment(id: 12, by: lotte, at: at(-2, 20, 5), body: .photo(image: "photo-soup", line: "Soup club, week nine.")),
             Moment(id: 13, by: maya, at: at(-2, 12, 0), body: .text(title: nil, "Told my boss today. It went better than every version I rehearsed.")),
             Moment(id: 14, by: jonas, at: at(-6, 17, 25), body: .text(title: nil, "Flat viewing number fourteen. This one has a window.")),
             Moment(id: 15, by: ana, at: at(-6, 10, 40), body: .music(title: "Lovesong", artist: "The Cure", art: "cover-lovesong")),
@@ -184,6 +195,7 @@ struct Circle {
             song(131, ana, -17, 20, 45, "Here Comes the Sun", "The Beatles", "cover-here-comes-the-sun"),
             schoolWalk(132, ana, -52, 8, 20, "Our walk, for when you miss the neighbourhood."),
             text(133, ana, -105, 21, 30, "That she lost her first tooth and put it in my coat pocket"),
+            Moment(id: 144, by: jonas, at: at(-8, 14, 0), body: .spot(name: "Volkspark Rehberge", area: "Wedding, Berlin", with: [maya, lotte])),
             photo(141, jonas, -21, 19, 0, "photo-craft", "Built a shelf. It is nearly level."),
             song(142, jonas, -49, 22, 35, "Take On Me", "a-ha", "cover-take-on-me"),
             text(143, jonas, -88, 13, 25, "That I'm looking for a window that gets the afternoon"),
@@ -197,8 +209,19 @@ struct Circle {
         ]
         // The extras' one first moment each: pages only, never the feed.
         let firsts = extras.enumerated().map { i, p in text(201 + i, p, -150 - i, 12, 0, firstLines[i % firstLines.count]) }
+        var (feed, past) = (moments, (older + firsts).sorted { $0.at > $1.at })
+        #if DEBUG
+        // `-demoReacted 105`: that moment of yours gets five reactions, so the one line can be tried on a photo or a voice.
+        let reacted = UserDefaults.standard.integer(forKey: "demoReacted")
+        func demo(_ m: Moment) -> Moment {
+            var m = m
+            if m.id == reacted { m.reactions = [(maya, .smile), (sam, .love), (ana, .wow), (jonas, .love), (lotte, .smile)] }
+            return m
+        }
+        (feed, past) = (feed.map(demo), past.map(demo))
+        #endif
         let arriving = Moment(id: 16, by: sam, at: now, body: .text(title: nil, "Kettle's on. Anyone still up?"))
-        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: moments, arriving: arriving, earlier: (older + firsts).sorted { $0.at > $1.at },
+        return Circle(me: me, people: [me, maya, sam, ana, jonas, lotte, bram], moments: feed, arriving: arriving, earlier: past,
                       others: Self.hundred(at: at, walk: anaWords))
     }
 }
@@ -233,5 +256,17 @@ extension Circle {
     func members(_ size: Int) -> [Person] {
         (people.filter { $0 != me } + Self.extras.prefix(max(0, size - 6)).filter { !gone.contains($0.id) })
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+}
+
+extension [Moment] {
+    /// These moments with nothing of `person` in them.
+    func without(_ person: Person) -> [Moment] {
+        filter { $0.by != person }.map {
+            var m = $0
+            m.reactions.removeAll { $0.0 == person }
+            if case .spot(let name, let area, let with) = m.body { m.body = .spot(name: name, area: area, with: with.filter { $0 != person }) }
+            return m
+        }
     }
 }

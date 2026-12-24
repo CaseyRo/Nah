@@ -31,7 +31,7 @@ See `proposal.md` for why. What shapes the approach:
 
 **The mocked circle is plain values.** `Person` and `Moment` are value types, and the mocked circle is a fixed list of them. No protocol or store sits in front of it yet; the feed takes a list of moments. That is the whole seam, and it is enough until a real client exists.
 
-**The clock's reading is one pure function.** Given where each moment's time label sits in the scrolled content and where the middle line is, it returns the time the hands show, how far the second hand has turned, and the date. It is tested without any view. The view only draws that reading and fades in and out with the scroll. The rules come from `DESIGN.md`: true time across a gap of up to twelve hours; across a longer gap the hands turn about once round the dial and the date changes at the midpoint.
+**The clock's reading is one pure function.** Given where each moment's time label sits in the scrolled content and where the middle line is, it returns the time the hands show and the date. It is tested without any view. The view only draws that reading and fades in and out with the scroll. The rules come from `DESIGN.md`: true time across a gap of up to twelve hours; across a longer gap the hands turn about once round the dial and the date changes at the midpoint.
 
 **Design values live in one file,** named as `DESIGN.md` names them (Surface 1 to 5, Text 1 to 4, Pomegranate), each with its light and dark value. No view carries a literal colour.
 

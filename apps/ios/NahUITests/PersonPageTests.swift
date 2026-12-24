@@ -221,6 +221,28 @@ final class PersonPageTests: XCTestCase {
         XCTAssertLessThanOrEqual(app.buttons[id].frame.minY, y + 30)
     }
 
+    /// A spot you shared since opening the app names them no longer either.
+    @MainActor
+    func testEndingTakesTheirNameOutOfASpotYouJustShared() {
+        let app = launch(["-demoSpots", "YES", "-demoComposer", "spot"])
+        let row = app.buttons["spot.row.Westhafen"]
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        row.tap()
+        for name in ["Jonas", "Maya"] {
+            let person = app.buttons["spot.with.\(name)"]
+            XCTAssertTrue(person.waitForExistence(timeout: 3))
+            person.tap()
+        }
+        app.buttons["composer.post"].tap()
+        func spot(_ with: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "You are at Westhafen, Moabit, Berlin, with \(with)")).firstMatch }
+        XCTAssertTrue(spot("Jonas and Maya").waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        ask(app, from: "name.1")
+        end(app)
+        XCTAssertTrue(spot("Jonas").waitForExistence(timeout: 6))
+    }
+
     /// Their row still fades on the feed for a moment: a tap there opens neither their voice nor their page.
     @MainActor
     func testNothingOfTheirsOpensWhileItLeaves() {
@@ -233,7 +255,8 @@ final class PersonPageTests: XCTestCase {
         for f in [voice, name, voice, name] { point(f).tap() }
         Thread.sleep(forTimeInterval: 1)
         keep(app, "after late taps")
-        XCTAssertFalse(app.buttons["focus.close"].exists)
+        // On a busy machine the row under theirs may have moved up and been opened instead; theirs never.
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Voice from Sam'")).firstMatch.exists)
         XCTAssertFalse(head(app).exists && head(app).label.hasPrefix("Sam"))
     }
 

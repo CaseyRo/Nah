@@ -9,6 +9,8 @@ struct PersonPage: View {
     let focus: FocusLink
     /// Ends the connection with them; nil on your own page.
     var end: (() -> Void)? = nil
+    /// Opens Edit; only on your own page.
+    var edit: (() -> Void)? = nil
     @State private var asking = false
     /// "End connection" was chosen; it happens once the question has left.
     @State private var ending = false
@@ -31,15 +33,17 @@ struct PersonPage: View {
     private var shown: ArraySlice<Moment> { moments.prefix(pages * pageLength) }
     private var clockLabels: [ClockLabel] { shown.compactMap { m in labelYs[m.id].map { ClockLabel(id: m.id, y: $0, time: m.at) } } }
     /// Their first moment, the answer they gave on arriving.
-    private var first: String? { if case .text(_, let words) = moments.last?.body { words } else { nil } }
+    private var first: String? { quote(of: person, moments: moments) }
+    private var header: Image? { person.cover.map(Image.init(uiImage:)) ?? person.header.map({ Image($0) }) }
+    private var hasHeader: Bool { header != nil }
 
     /// The photo is still under the status bar or the controls.
-    private var photoUnderBar: Bool { person.header != nil && scroll.offset < headHeight }
+    private var photoUnderBar: Bool { hasHeader && scroll.offset < headHeight }
     /// How far down from the controls' top the photo still reaches: Back's lane ground starts below it.
-    private var photoFoot: CGFloat { person.header == nil ? 0 : min(44, max(0, headHeight - scroll.offset)) }
+    private var photoFoot: CGFloat { !hasHeader ? 0 : min(44, max(0, headHeight - scroll.offset)) }
 
     /// The clock's date would not read on a photo: it waits until the head's foot is above the dial.
-    private var clockOnPhoto: Bool { person.header != nil && headHeight - scroll.offset > clockMid - 30 }
+    private var clockOnPhoto: Bool { hasHeader && headHeight - scroll.offset > clockMid - 30 }
 
     var body: some View {
         let nearest = reduced ? nearestLabelID(labels: clockLabels, middleY: middleY) : nil
@@ -47,7 +51,7 @@ struct PersonPage: View {
         ScrollView {
             VStack(spacing: 0) {
                 head
-                if person.header == nil { Rectangle().fill(.surface4).frame(height: 1) }
+                if !hasHeader { Rectangle().fill(.surface4).frame(height: 1) }
                 VStack(spacing: 0) {
                     ForEach(shown) { m in
                         MomentRow(moment: m, isMine: isMine, focus: focus, emphasis: m.id == nearest, motion: !reduced, onPage: true, dated: dated.contains(m.id),
@@ -76,7 +80,7 @@ struct PersonPage: View {
         }, action: { middleY = $1 })
         .onScrollGeometryChange(for: HeadScroll.self, of: {
             HeadScroll(offset: $0.contentOffset.y + $0.contentInsets.top, inset: $0.contentInsets.top)
-        }, action: { if person.header != nil { scroll = $1 } })
+        }, action: { if hasHeader || isMine { scroll = $1 } })  // yours can gain a photo while it is up
         .onScrollGeometryChange(for: CGFloat.self, of: { ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2 }, action: { clockMid = $1 })
         .onScrollPhaseChange { _, phase in
             scrolling = phase.isScrolling
@@ -93,9 +97,9 @@ struct PersonPage: View {
         .overlay(alignment: .top) {
             Color.clear.frame(height: 0).background(.surface2, ignoresSafeAreaEdges: .top).opacity(photoUnderBar ? 0 : 1)
         }
-        .overlay(alignment: .top) { if person.header != nil { barFade } }
+        .overlay(alignment: .top) { if hasHeader { barFade } }
         .overlay(alignment: .topLeading) { BackButton(onPhoto: photoUnderBar, photoFoot: photoFoot) }
-        .overlay(alignment: .topTrailing) { if end != nil { more } }
+        .overlay(alignment: .topTrailing) { if end != nil { more } else if let edit { editButton(edit) } }
         .sheet(isPresented: $asking, onDismiss: { if ending { end?() } }) { question }
         .background(Color.surface2.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -120,6 +124,20 @@ struct PersonPage: View {
         }
         .padding(.trailing, 10)
         .accessibilityLabel("More").accessibilityIdentifier("page.more")
+        .accessibilitySortPriority(1)
+    }
+
+    /// Where More is on someone else's page: on a Surface 1 pill over the photo, on the ground otherwise.
+    private func editButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text("Edit").font(.label).foregroundStyle(.text1)
+                .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 32)
+                .background(photoUnderBar ? Color.surface1 : .surface2, in: .capsule)  // solid, as photos pass under it
+                .frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).padding(.trailing, 16)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // it must not reach the face
+        .accessibilityIdentifier("page.edit")
         .accessibilitySortPriority(1)
     }
 
@@ -166,10 +184,10 @@ struct PersonPage: View {
     }
 
     /// Filling the head and on up behind the status bar; pulled down, it grows from its foot.
-    private func photo(_ name: String) -> some View {
+    private func photo(_ image: Image) -> some View {
         let height = headHeight + scroll.inset
         return Color.clear.frame(height: height)
-            .overlay { Image(name).resizable().scaledToFill().accessibilityHidden(true) }
+            .overlay { image.resizable().scaledToFill().accessibilityHidden(true) }
             .clipped()
             .scaleEffect(reduced ? 1 : 1 + max(0, -scroll.offset) / height, anchor: .bottom)
             .allowsHitTesting(false)
@@ -178,26 +196,26 @@ struct PersonPage: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: 0) {
             Avatar(person: person, size: 80, scales: false)
-            Text(person.name).font(.headline24).tracking(-0.24).foregroundStyle(.text1).padding(.top, 16)
+            Text(person.ownName).font(.headline24).tracking(-0.24).foregroundStyle(.text1).padding(.top, 16)
             if let about = person.about {
-                Text(about).font(.nahCaption).foregroundStyle(person.header == nil ? .text2 : .text1).padding(.top, 8)  // Text 2 is too faint on a photo
+                Text(about).font(.nahCaption).foregroundStyle(hasHeader ? .text1 : .text2).padding(.top, 8)  // Text 2 is too faint on a photo
             }
             if let first { Text("\u{201C}\(first)\u{201D}").font(.moment).lineSpacing(3).foregroundStyle(.text1).padding(.top, 24) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, Lane.content).padding(.trailing, 16).padding(.bottom, 24)
-        .modifier(OnPhoto(on: person.header != nil))
+        .modifier(OnPhoto(on: hasHeader))
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { wordsHeight = $0 })
         .padding(.top, 52)
         // With a photo the head is at least 400pt from the screen's top edge.
-        .frame(minHeight: person.header == nil ? nil : max(0, 400 - scroll.inset), alignment: .bottom)
+        .frame(minHeight: hasHeader ? max(0, 400 - scroll.inset) : nil, alignment: .bottom)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { headHeight = $0 })
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([person.name, person.about?.replacingOccurrences(of: " · ", with: ", "), first].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityLabel([person.ownName, person.about?.replacingOccurrences(of: " · ", with: ", "), first].compactMap { $0 }.joined(separator: ". "))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("page.head")
         // Outside the element: the uncropped picture would otherwise set the head's VoiceOver frame.
-        .background(alignment: .bottom) { if let header = person.header { photo(header) } }
+        .background(alignment: .bottom) { if let header { photo(header) } }
     }
 }
 
@@ -224,6 +242,8 @@ private struct OnPhoto: ViewModifier {
 
 /// A pushed page's way back, over a hidden navigation bar.
 struct BackButton: View {
+    /// What it does where nothing was pushed.
+    var action: (() -> Void)? = nil
     /// A header photo lies under it: it stands on focus's disc instead of the lane's ground.
     var onPhoto = false
     /// The photo's foot, from the button's top: the ground covers only what is below it.
@@ -231,7 +251,7 @@ struct BackButton: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Button { dismiss() } label: {
+        Button { if let action { action() } else { dismiss() } } label: {
             Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.text1)
                 .discTarget(onPhoto)
                 // Solid ground as wide as the time lane: the only thing that passes here is the lane's own times.
