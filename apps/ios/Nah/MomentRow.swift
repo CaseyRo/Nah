@@ -93,7 +93,7 @@ struct MomentRow: View {
                     .frame(width: 8, height: 8).landing(motion, landed: faceIn).offset(x: Lane.rail - Lane.content - 4)
             } else if !onPage {
                 Avatar(person: moment.by, size: 28, scales: false)
-                    .onGeometryChange(for: CGPoint.self, of: { onBead == nil ? .zero : CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) }, action: { onBead?($0) })
+                    .onGeometryChange(for: CGPoint.self, of: { [wanted = onBead != nil] in wanted ? CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) : .zero }, action: { onBead?($0) })
                     .padding(3).background(.surface2, in: .circle)
                     .contentShape(.interaction, SwiftUI.Circle().inset(by: -5))  // 44pt
                     .onTapGesture { openPerson?() }
