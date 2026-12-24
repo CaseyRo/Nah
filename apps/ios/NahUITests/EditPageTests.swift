@@ -23,6 +23,8 @@ final class EditPageTests: XCTestCase {
 
     @MainActor
     private func openEdit(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1.5)  // right after an installation the first tap can be lost
         tap(app, "header.you")
         tap(app, "page.edit")
         XCTAssertTrue(app.buttons["edit.done"].waitForExistence(timeout: 3))
