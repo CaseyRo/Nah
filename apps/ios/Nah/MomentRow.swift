@@ -26,9 +26,9 @@ private struct MomentText: View {
                 }
             if full > shown + 1 {
                 Button { focus?.open(Focus(moment: moment)) } label: {
-                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.vertical, 14).contentShape(.rect)
+                    Text("Read on").font(.label).foregroundStyle(.text2).padding(.top, 20).padding(.bottom, 8).contentShape(.rect)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readon.\(moment.id)")
+                .buttonStyle(PressStyle()).padding(.top, -20).padding(.bottom, -8).accessibilityIdentifier("readon.\(moment.id)")
             }
         }
         .focusSource(full > shown + 1 ? focus : nil, Focus(moment: moment))  // title, excerpt and "Read on" together: like the focus it grows into
@@ -216,13 +216,14 @@ struct MomentRow: View {
                 Text("\(seconds / 60):\(String(format: "%02d", seconds % 60))").font(.nahCaption).foregroundStyle(.text2)
             }
             .padding(.trailing, 16)
+            .zIndex(1)  // without a line, "Read it" borrows room from the disc: what you see of the disc still plays
             caption(line)
             if moment.transcript != nil {
                 Button { focus?.open(Focus(moment: moment, reading: true)) } label: {
                     Text("Read it").font(.label).foregroundStyle(.text2).focusSource(focus, Focus(moment: moment, reading: true))
-                        .padding(.vertical, 14).contentShape(.rect)
+                        .padding(.top, 20).padding(.bottom, 8).contentShape(.rect)
                 }
-                .buttonStyle(PressStyle()).padding(.vertical, -6).accessibilityIdentifier("readit.\(moment.id)")
+                .buttonStyle(PressStyle()).padding(.top, -20).padding(.bottom, -8).accessibilityIdentifier("readit.\(moment.id)")
             }
         case .music(let title, let artist, let art):
             Button { focus?.open(Focus(moment: moment)) } label: {
