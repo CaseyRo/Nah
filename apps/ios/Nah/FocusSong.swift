@@ -168,7 +168,7 @@ struct SongFocus: View {
                     Spacer()
                     Text("a 30 second sample").foregroundStyle(.text2)
                 }
-                .font(.nahCaption).frame(width: 292).padding(.top, 8)
+                .font(.nahCaption).frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 292).padding(.top, 8)
                 PlayDisc(playing: player.playing, action: player.toggle).padding(.top, 12)
             }
         }
