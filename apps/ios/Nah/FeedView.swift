@@ -386,7 +386,8 @@ struct FeedView: View {
                 }
                 VStack(spacing: 0) {
                     ForEach(circle.moments) { m in
-                        row(m).opacity(arrival == nil || m.id == Moment.firstID ? 1 : 0)
+                        row(m).compositingGroup()  // fades as one picture, or the folded reactions show through their disc
+                            .opacity(arrival == nil || m.id == Moment.firstID ? 1 : 0)
                     }
                     Group {
                         if let inviter = circle.quietInviter {

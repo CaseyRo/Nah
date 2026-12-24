@@ -42,6 +42,8 @@ struct FirstRunTests {
         #expect(Answer.own(" x ").isGiven && Answer.declined.isGiven)
         #expect(Answer.declined.shown == nil)
         #expect((ProfileLimit.name, ProfileLimit.ownWords, ProfileLimit.words) == (50, 40, 2000))
+        #expect("  Kim ".taken(50) == "Kim" && String(repeating: "a", count: 51).taken(50).count == 50)
+        #expect("  abc def".taken(4) == "abc")
         #expect(Step.beat.resumed == .question && Step.gender.resumed == .gender)
         #expect(Step.invited.back == nil && Step.name.back == .invited && Step.beat.back == nil && Step.question.back == nil && Step.photo.back == nil)
     }
@@ -105,12 +107,17 @@ struct FirstRunTests {
     @Test func aProfileIsSavedAndReadAgain() throws {
         let store = ProfileStore(folder: URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory))
         defer { try? FileManager.default.removeItem(at: store.folder) }
-        #expect(!store.exists && store.load() == nil)
+        #expect(!store.exists && !store.unreadable && store.load() == nil)
         var p = kim
         p.face = picture(900, 1200)
         p.header = picture(4000, 3000)
         store.save(p)
         store.savePictures(p)
+        let json = store.folder.appending(path: "profile.json").path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: json)
+        #expect(store.unreadable)  // as on a locked phone
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: json)
+        #expect(!store.unreadable)
         let read = try #require(store.load())
         #expect((read.step, read.name, read.gender, read.pronouns, read.orientation, read.words) == (p.step, p.name, p.gender, p.pronouns, p.orientation, p.words))
         #expect(read.face?.pixels == CGSize(width: 600, height: 600))

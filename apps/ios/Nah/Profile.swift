@@ -24,6 +24,11 @@ nonisolated func suggestedPronouns(for gender: Answer?) -> Answer? {
     }
 }
 
+extension String {
+    /// Trimmed and cut at the limit: a fast typist can get past the field's own stop.
+    nonisolated func taken(_ limit: Int) -> String { String(trimmed.prefix(limit)).trimmed }
+}
+
 nonisolated enum ProfileLimit {
     static let name = 50, ownWords = 40, words = 2000
     static let face: CGFloat = 600, header: CGFloat = 2000
@@ -91,6 +96,8 @@ nonisolated struct ProfileStore {
     var folder = URL.applicationSupportDirectory.appending(path: "profile", directoryHint: .isDirectory)
     private var json: URL { folder.appending(path: "profile.json") }
     var exists: Bool { FileManager.default.fileExists(atPath: json.path) }
+    /// There, but not to be read: the phone is still locked.
+    var unreadable: Bool { exists && (try? Data(contentsOf: json)) == nil }
 
     func load() -> Profile? {
         guard let data = try? Data(contentsOf: json), var profile = try? JSONDecoder().decode(Profile.self, from: data) else { return nil }

@@ -187,4 +187,55 @@ final class FirstRunTests: XCTestCase {
         for title in ["Rather not tell"] { chip(app, title) }
         goOn(app)
     }
+
+    /// The field for your own words stays above the button, on the screen with the most chips.
+    @MainActor
+    func testOwnWordsStayAboveTheButton() {
+        for size in ["L", "XL", "XXXL"] {
+            let app = launch(["-firstRunStep", "4", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + size])
+            XCTAssertTrue(app.buttons["In my own words"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.8)
+            if !app.buttons["In my own words"].isHittable { app.swipeUp() }
+            app.buttons["In my own words"].tap()
+            type(app, "Whoever makes me laugh")
+            Thread.sleep(forTimeInterval: 0.8)
+            let field = app.textFields["first.field"].frame, go = app.buttons["first.go"].frame
+            XCTAssertLessThanOrEqual(field.maxY, go.minY, size)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            (shot.name, shot.lifetime) = ("own-" + size, .keepAlways)
+            add(shot)
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testTheNameStopsAtFiftyCharacters() {
+        let app = launch(["-firstRunStep", "1"])
+        let field = app.textFields["first.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        field.typeText(String(repeating: "x", count: 60))  // after the demo's "Kim"
+        goOn(app)
+        chip(app, "Woman")
+        for _ in 0..<2 { goOn(app) }
+        let greeting = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Hey Kim'")).firstMatch
+        XCTAssertTrue(greeting.waitForExistence(timeout: 3))
+        XCTAssertEqual(greeting.label, "Hey Kim\(String(repeating: "x", count: 47)), great to have you here.")
+    }
+
+    @MainActor
+    func testAPhotoThatLoadsAfterNotNowIsDropped() {
+        let app = launch(["-firstRunStep", "7", "-demoPick", "late"])
+        XCTAssertTrue(app.buttons["first.photo.choose"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        app.buttons["first.photo.choose"].tap()
+        app.buttons["first.photo.skip"].tap()
+        XCTAssertTrue(app.buttons["plus"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        let again = launch(reset: false)
+        XCTAssertTrue(again.buttons["plus"].waitForExistence(timeout: 5))
+        XCTAssertFalse(again.buttons["first.photo.skip"].exists)
+        XCTAssertFalse(again.buttons["first.photo.use"].exists)
+    }
 }

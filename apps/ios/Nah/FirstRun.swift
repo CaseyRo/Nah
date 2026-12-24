@@ -9,6 +9,8 @@ struct FirstRun: View {
     let travelling: Bool
     let arrive: (Profile, CGRect) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Done: nothing that comes late, such as a photo still loading, is kept any more.
+    @State private var over = false
 
     private var store: ProfileStore { ProfileStore() }
 
@@ -19,6 +21,7 @@ struct FirstRun: View {
         }
         // Every answer is kept as it is typed, so leaving halfway loses nothing.
         .onChange(of: profile) { old, new in
+            guard !over else { return }
             store.save(new)
             if old.face != new.face || old.header != new.header { store.savePictures(new) }
         }
@@ -34,7 +37,7 @@ struct FirstRun: View {
     @ViewBuilder private var screen: some View {
         switch profile.step {
         case .invited: InvitedScreen { go(.name) }
-        case .name: NameQuestion(name: $profile.name, back: back) { profile.name = profile.name.trimmed; go(.gender) }
+        case .name: NameQuestion(name: $profile.name, back: back) { go(.gender) }
         case .gender:
             ChoiceQuestion(question: "How would you describe your gender?", hint: Self.circleOnly,
                            choices: ["Woman", "Man", "Non-binary"], answer: $profile.gender, back: back) {
@@ -52,7 +55,6 @@ struct FirstRun: View {
         case .beat: SlowBeat(name: profile.name) { go(.question) }
         case .question, .done:
             RealQuestion(words: $profile.words) {
-                profile.words = profile.words.trimmed
                 profile.at = .now
                 go(.photo)
             }
@@ -60,6 +62,7 @@ struct FirstRun: View {
             PhotoQuestion(name: profile.name, face: $profile.face, travelling: travelling) { from in
                 var done = profile
                 done.step = .done  // kept before anything moves: ended mid-arrival, it does not start again
+                over = true
                 store.save(done)
                 arrive(done, from)
             }
@@ -75,6 +78,8 @@ struct QuestionScreen<Content: View, Buttons: View>: View {
     let question: String
     var hint: String?
     var back: (() -> Void)?
+    /// The text of a field at the foot of the answer, while it is open: it is kept above the pinned button.
+    var follow: String?
     /// Given the height left under the heading for an answer that scrolls itself.
     @ViewBuilder let answer: (_ room: CGFloat) -> Content
     @ViewBuilder let buttons: Buttons
@@ -82,6 +87,7 @@ struct QuestionScreen<Content: View, Buttons: View>: View {
     @State private var columnHeight: CGFloat = 200
     @State private var buttonsHeight: CGFloat = 48
     @State private var risen = false
+    @State private var position = ScrollPosition()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focused: Bool
     @ScaledMetric(relativeTo: .title) private var line = 34
@@ -113,6 +119,10 @@ struct QuestionScreen<Content: View, Buttons: View>: View {
                 .padding(.horizontal, 32).padding(.top, 30).padding(.bottom, 8)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollPosition($position)
+            .onChange(of: [columnHeight, buttonsHeight, height, CGFloat(follow?.count ?? -1)]) {  // height: the keyboard came
+                if follow != nil { position.scrollTo(edge: .bottom) }
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack {
                     if let back { BackButton(action: back) }
@@ -202,15 +212,20 @@ struct NameQuestion: View {
     private static let hint = "Only your circle sees it. You can change it later."
     private var ready: Bool { !name.trimmed.isEmpty }
 
+    private func take() {
+        name = name.taken(ProfileLimit.name)
+        done()
+    }
+
     var body: some View {
         QuestionScreen(question: "What do the people closest to you call you?", back: back) { _ in
             VStack(alignment: .leading, spacing: 8) {
-                LineField(text: $name, limit: ProfileLimit.name, label: "Your name", hint: Self.hint) { if ready { done() } }
+                LineField(text: $name, limit: ProfileLimit.name, label: "Your name", hint: Self.hint) { if ready { take() } }
                     .textContentType(.givenName)
                 Text(Self.hint).font(.marker).foregroundStyle(.text2).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
             }
         } buttons: {
-            GoOn(ready: ready, action: done)
+            GoOn(ready: ready, action: take)
         }
     }
 }
@@ -227,7 +242,7 @@ struct ChoiceQuestion: View {
     private var own: String? { if case .own(let s) = answer { s } else { nil } }
 
     var body: some View {
-        QuestionScreen(question: question, hint: hint, back: back) { _ in
+        QuestionScreen(question: question, hint: hint, back: back, follow: own) { _ in
             VStack(alignment: .leading, spacing: 16) {
                 FlowLayout(spacing: 8) {
                     ForEach(choices, id: \.self) { choice in
@@ -250,7 +265,7 @@ struct ChoiceQuestion: View {
     }
 
     private func finish() {
-        if let own { answer = .own(own.trimmed) }
+        if let own { answer = .own(own.taken(ProfileLimit.ownWords)) }
         done()
     }
 }
@@ -301,7 +316,10 @@ private struct RealQuestion: View {
                 .onChange(of: words) { if words.count > ProfileLimit.words { words = String(words.prefix(ProfileLimit.words)) } }
                 .onAppear { focused = true }
         } buttons: {
-            GoOn(title: "Share", ready: !words.trimmed.isEmpty, action: done)
+            GoOn(title: "Share", ready: !words.trimmed.isEmpty) {
+                words = words.taken(ProfileLimit.words)
+                done()
+            }
         }
     }
 }
@@ -334,6 +352,7 @@ private struct PhotoQuestion: View {
     @State private var picking = false
     @State private var picked: PhotosPickerItem?  // nil again once loaded, so it says whether a photo is on its way
     @State private var failed = false
+    @State private var left = false
     @State private var frame = CGRect.zero
 
     var body: some View {
@@ -357,10 +376,10 @@ private struct PhotoQuestion: View {
             if face == nil {
                 Button(action: choose) { Text("Choose a photo").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(PrimaryStyle(glyph: "camera")).accessibilityIdentifier("first.photo.choose")
-                Button { done(frame) } label: { Text("Not now").font(.label).foregroundStyle(.text1) }
+                Button(action: leave) { Text("Not now").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(GhostStyle()).accessibilityIdentifier("first.photo.skip")
             } else {
-                Button { done(frame) } label: { Text("Use this one").font(.label).foregroundStyle(.text1) }
+                Button(action: leave) { Text("Use this one").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(PrimaryStyle(glyph: "checkmark")).accessibilityIdentifier("first.photo.use")
                 Button(action: choose) { Text("Choose another").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(GhostStyle()).accessibilityIdentifier("first.photo.another")
@@ -371,7 +390,15 @@ private struct PhotoQuestion: View {
         .task(id: picked) {
             guard let item = picked else { return }
             failed = false
-            let data = try? await item.loadTransferable(type: Data.self)
+            var data: Data?
+            #if DEBUG
+            if UserDefaults.standard.string(forKey: "demoPick") == "late" {  // loads just after you have given up on it
+                while !left, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+                try? await Task.sleep(for: .milliseconds(100))
+                data = UIImage(named: "face-maya")?.jpegData(compressionQuality: 1)
+            }
+            #endif
+            if data == nil { data = try? await item.loadTransferable(type: Data.self) }
             var image: UIImage?
             if let data { image = await UIImage.picked(data) }
             guard !Task.isCancelled else { return }
@@ -383,9 +410,15 @@ private struct PhotoQuestion: View {
         .task {  // `-demoArrive YES`: goes on by itself after two seconds, for films
             guard UserDefaults.standard.bool(forKey: "demoArrive") else { return }
             try? await Task.sleep(for: .seconds(3))
-            done(frame)
+            leave()
         }
         #endif
+    }
+
+    private func leave() {
+        left = true
+        picked = nil  // cancels a photo still loading
+        done(frame)
     }
 
     private func choose() {
