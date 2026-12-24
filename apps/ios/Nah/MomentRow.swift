@@ -318,6 +318,7 @@ private struct SpotWords: View {
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)  // at the largest sizes a page otherwise squeezes the lines away
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([by.id == 0 ? "You are at \(name)" : "\(by.name) is at \(name)", area, people].compactMap { $0 }.joined(separator: ", "))
     }
