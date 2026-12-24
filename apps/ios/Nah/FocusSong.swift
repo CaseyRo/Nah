@@ -202,7 +202,7 @@ struct SongFocus: View {
                 }
                 .pickerStyle(.inline)
             }
-            .allowsHitTesting(reacting.open != moment.id)  // the context menu's platform view would otherwise take taps from the row over it
+            .accessibilityHidden(reacting.open == moment.id)  // under the open row, VoiceOver would still find it by touch
             .accessibilityLabel("Listen in \(service.rawValue)").accessibilityIdentifier("focus.listen")
             .accessibilityActions {
                 ForEach(MusicService.allCases) { s in Button("Use \(s.rawValue)") { chosen = s.rawValue } }
