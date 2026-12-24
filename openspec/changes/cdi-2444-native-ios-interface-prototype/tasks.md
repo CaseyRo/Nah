@@ -140,6 +140,17 @@ To boards 14 to 16, the `joining` and `who-you-are` specs and `DESIGN.md` (The f
 - [ ] 18.3 Edit on your own page, header photo and face included, and "See the first run again"; verify UI tests that a change shows on the feed, the page and your circle, and survives a restart
 - [ ] 18.4 The slice checked as a whole with the reactions, the full suites run, and a build on Casey's phone
 
+## 19. Feedback of Casey and Emma, 23 December
+
+One test build with all of it, the reactions (17) and the first run (18).
+
+- [ ] 19.1 The clock without a second hand (CDI-2479); verify stills of both clocks and that nothing still turns with the seconds
+- [ ] 19.2 More room around every moment (CDI-2480); verify stills before and after, and the tests that depend on where rows stand
+- [ ] 19.3 A separator between the days (CDI-2481); verify unit tests for the names around midnight and UI tests for posting, pulling and ending a connection
+- [ ] 19.4 Place as a moment, sound as one type (CDI-2482); verify Casey chose the look, ADR-0006 says it, and UI tests share each kind
+- [ ] 19.5 A song in focus in two equal halves with both actions at the foot (CDI-2483); verify the halves by measurement on three phones
+- [ ] 19.6 Everything together: each definition of done checked, a ponytail review, the full suites, one pull request, and a build on both phones
+
 ## Workflow follow-up
 
 - Archive the change when Casey accepts the prototype as the base for the MVP; CDI-2444 moves to In Review then.
