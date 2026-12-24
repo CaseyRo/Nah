@@ -1,6 +1,6 @@
 # Nah? for iPhone
 
-The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing, and keeps nothing but what the first run asks you (see The first run). It looks up two things, both with Apple: the name of the place you are in, and the preview of a song chosen from Apple Music (see Composer). iOS 27, iPhone, portrait; only a landscape photo in focus turns with the phone (`Orientation.swift`).
+The native SwiftUI app, built as an interface prototype. Every person and moment in it is mocked and lives in `Nah/Circle.swift`; it sends nothing, and keeps nothing but what the first run asks you (see The first run). It asks Apple three things and nobody else anything: the name of the place you are in, places around you or matching what you type for a spot, and the preview of a song chosen from Apple Music (see Composer). iOS 27, iPhone, portrait; only a landscape photo in focus turns with the phone (`Orientation.swift`).
 
 ## Run it
 
