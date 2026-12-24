@@ -68,7 +68,6 @@ struct PlusMenu: View {
                     .animation(noMotion ? nil : .easeOut(duration: raised ? 0.3 : 0.25), value: raised)
                 }
                 .buttonStyle(DiscStyle())
-                .accessibilityActivationPoint(.center)  // left to the system it can be a corner, off the disc, when a row's photo lies under it
                 .accessibilityLabel("New moment")
                 .accessibilityValue(isOpen ? "open" : "closed")
                 .accessibilityIdentifier("plus")
@@ -139,8 +138,7 @@ struct PlusMenu: View {
                 .background { Color.clear.contentShape(Rectangle()) }
         }
         .buttonStyle(.plain)
-        .contentShape(.accessibility, SwiftUI.Circle())  // VoiceOver's frame stays on the disc, not the disc and word together
-        .accessibilityActivationPoint(.center)
+        .contentShape(.accessibility, SwiftUI.Circle())  // VoiceOver's frame and activation point stay on the disc, not the disc and word together
         .offset(x: dx, y: dy)
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
