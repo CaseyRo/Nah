@@ -16,7 +16,7 @@ private struct MomentText: View {
     @State private var full: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Lane.part) {
             if let title { Text(title).font(.momentTitle).foregroundStyle(.text1) }
             Text(text).font(.moment).lineSpacing(3).lineLimit(6)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { shown = $0 })
@@ -66,13 +66,8 @@ struct MomentRow: View {
     private var wordsIn: Bool { here?.words ?? (!arriving || wordsDone) }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            content.padding(.leading, Lane.content)
-            if dated {  // the date hangs from the lane and takes no room there: a short row is held at least this tall
-                VStack(spacing: 0) { Text(clock24(moment.at)).font(.nahCaption); day }.padding(.top, 3).hidden()
-            }
-        }
-            .padding(.top, 16).padding(.bottom, 20)
+        content.padding(.leading, Lane.content)
+            .padding(.top, Lane.top).padding(.bottom, Lane.between - Lane.top)  // a page's date hangs into this room
             .background(alignment: .leading) {  // behind the face: a bead on a thread
                 Rectangle().fill(.surface4).frame(width: 1).scaleEffect(y: here?.rail == false ? 0 : 1, anchor: .top).padding(.leading, Lane.width)
             }
@@ -180,7 +175,7 @@ struct MomentRow: View {
                 .padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .leading) { lane }
         } else if onPage {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Lane.part) {
                 momentBody
                 foot
             }
@@ -188,7 +183,7 @@ struct MomentRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .topLeading) { firstLine.hidden().overlay(alignment: .leading) { lane } }
         } else {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Lane.part) {
                 name
                 momentBody
                 foot
@@ -257,12 +252,13 @@ struct MomentRow: View {
     @ViewBuilder private var foot: some View {
         if isMine {
             if moment.place != nil || !moment.reactions.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Lane.part) {
                     if let place = moment.place { Text(place).font(.nahCaption).foregroundStyle(.text2) }
                     ReactorList(moment: moment)
                 }
                 // Ends before the + column (56pt disc and 24pt margin, with room); at accessibility sizes a name needs that room.
                 .padding(.trailing, typeSize.isAccessibilitySize ? 16 : 88)
+                .padding(.top, Lane.foot - Lane.part)
             }
         } else {
             HStack(spacing: 12) {
@@ -274,6 +270,7 @@ struct MomentRow: View {
                 }
             }
             .padding(.trailing, 16)
+            .padding(.top, Lane.foot - Lane.part)
         }
     }
 }
