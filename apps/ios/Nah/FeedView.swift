@@ -50,9 +50,17 @@ private struct Watching<Content: View>: View {
 struct FeedView: View {
     /// State, as ending a connection takes someone out of it.
     @State var circle: Circle
+    /// The first run, lying over the feed until you have arrived.
+    @State private var firstRun: Profile?
+    /// Arriving: what of the feed is there. Nil once everything is.
+    @State private var arrival: Arrival?
+    /// Your face on its way from the photo screen to its bead: who, where and how large.
+    @State private var flight: (person: Person, at: CGPoint, size: CGFloat)?
+    @State private var bead = CGPoint.zero
+    @State private var landings = 0
     @AppStorage("leftHand") private var leftHand = false
     @State private var plusOpen = false
-    @State private var splash = !Splash.skipped
+    @State private var splash: Bool
     /// Where the screen's middle and the header's wordmark are, for the opening screen's glide.
     @State private var screenMid: CGFloat = 0
     @State private var wordMid: CGFloat = 0
@@ -108,6 +116,15 @@ struct FeedView: View {
     #else
     private let demoReduce = false
     #endif
+    private enum Arrival: Comparable { case covered, flying, landed, worded }
+
+    init(circle: Circle, firstRun: Profile? = nil) {
+        _circle = State(initialValue: circle)
+        _firstRun = State(initialValue: firstRun)
+        _arrival = State(initialValue: firstRun == nil ? nil : .covered)
+        _splash = State(initialValue: !Splash.skipped && firstRun == nil)  // the first run is there in its place
+    }
+
     private static let nothingNew = "Tomorrow isn't here yet."
     private static let relax = "Hey, relax. There's nothing new here to find."
     /// The held gap, tall enough for the line at any text size.
@@ -128,7 +145,8 @@ struct FeedView: View {
                 .ignoresSafeArea()
             VStack(spacing: 0) {
                 header.zIndex(1)  // the gliding wordmark passes over the feed
-                Rectangle().fill(.surface4).frame(height: 1).opacity(splash ? 0 : 1)
+                    .opacity(arrival == nil ? 1 : 0)
+                Rectangle().fill(.surface4).frame(height: 1).opacity(splash || arrival != nil ? 0 : 1)
                 feed.overlay(alignment: .leading) {
                     if !reduced && !plusOpen {
                         Watching { TimelineClockLayer(labels: clockLabels, middleY: scrolled.middleY, scrolling: scrolled.moving && !pulling, shown: $clockShown) }.frame(width: Lane.width)
@@ -156,7 +174,7 @@ struct FeedView: View {
             .animation(reduced ? nil : .easeOut(duration: plusOpen ? 0.3 : 0.25), value: plusOpen)
             .onChange(of: plusOpen) { reacting.open = nil }
             PlusMenu(isOpen: $plusOpen, leftHand: leftHand, me: circle.me, onPost: post)
-                .opacity(splash ? 0 : 1)
+                .opacity(splash || arrival != nil ? 0 : 1)
         }
     }
 
@@ -178,6 +196,16 @@ struct FeedView: View {
                         }
                     }
             }
+            if let profile = firstRun {
+                FirstRun(profile: profile, travelling: flight != nil, arrive: arrive)
+                    .opacity(flight == nil ? 1 : 0)  // the question fades while the face is on its way
+                    .allowsHitTesting(flight == nil)
+                    .transition(.opacity).zIndex(20)
+            }
+            if let flight {
+                Face(person: flight.person, size: flight.size)
+                    .position(flight.at).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).zIndex(21)
+            }
             if splash { Splash(reduced: reduced, done: enter).transition(.opacity).zIndex(20) }
             if reduced, let focus {  // Reduce Motion: a 250ms crossfade in place, not the system's zoom
                 FocusView(focus: focus, onClose: { withAnimation(.easeInOut(duration: 0.25)) { self.focus = nil } }, isMine: focus.moment.by == circle.me)
@@ -190,6 +218,7 @@ struct FeedView: View {
         }
         .environment(reacting)
         .environment(\.reducedMotion, reduced)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: landings)
         .onChange(of: reduced) { emphasise() }  // switched while the app is open
         .onChange(of: path) {
             (reacting.open, reacting.paged) = (nil, !path.isEmpty)
@@ -218,6 +247,44 @@ struct FeedView: View {
         withAnimation(reduced ? .easeInOut(duration: 0.5) : .settle) { splash = false }
         Task {
             try? await Task.sleep(for: .milliseconds(600))
+            focused = circle.moments.first?.id
+        }
+    }
+
+    /// The first run is over: `from` is where your face stands on the photo screen.
+    private func arrive(_ profile: Profile, from: CGRect) {
+        var next = circle.with(profile, arriving: true)
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "demoQuiet") { next = next.quiet(inviter: "Maya") }
+        #endif
+        withTransaction(Transaction(animation: nil)) { circle = next }
+        if reduced {
+            landings += 1
+            withAnimation(.easeInOut(duration: 0.5)) { (firstRun, arrival) = (nil, nil) }
+            focusFirst(after: 600)
+            return
+        }
+        withAnimation(.easeOut(duration: 0.25)) { flight = (next.me, CGPoint(x: from.midX, y: from.midY), from.width) }
+        Task {
+            func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
+            await wait(80)  // the row underneath has been laid out and says where its bead is
+            withAnimation(.bloomScale) { flight?.size = 28; arrival = .flying }  // the rail draws itself
+            withAnimation(.bloom) { flight?.at = bead }
+            await wait(450)
+            landings += 1
+            await wait(250)  // the spring has come to rest: the row's own face takes over
+            withTransaction(Transaction(animation: nil)) { (arrival, flight, firstRun) = (.landed, nil, nil) }
+            await wait(120)
+            withAnimation(.bloom) { arrival = .worded }
+            await wait(300)
+            withAnimation(.easeOut(duration: 0.4)) { arrival = nil }
+            focusFirst(after: 450)
+        }
+    }
+
+    private func focusFirst(after ms: Int) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(ms))
             focused = circle.moments.first?.id
         }
     }
@@ -314,12 +381,22 @@ struct FeedView: View {
                         .transition(reduced ? .opacity.animation(.easeOut(duration: 0.25)) : .identity)
                 }
                 VStack(spacing: 0) {
-                    ForEach(circle.moments) { row($0) }
-                    VStack(alignment: .leading, spacing: 12) {
-                        EndOfFeedSprig(still: reduced)
-                        Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
+                    ForEach(circle.moments) { m in
+                        row(m).opacity(arrival == nil || m.id == Moment.firstID ? 1 : 0)
+                    }
+                    Group {
+                        if let inviter = circle.quietInviter {
+                            Text("\(inviter) invited you. It's quiet here for now.").font(.marker).foregroundStyle(.text2)
+                                .fixedSize(horizontal: false, vertical: true).padding(.trailing, 16)
+                        } else {
+                            VStack(alignment: .leading, spacing: 12) {
+                                EndOfFeedSprig(still: reduced)
+                                Text("You're all caught up.").font(.marker).foregroundStyle(.text2)
+                            }
+                        }
                     }
                     .padding(.leading, Lane.content).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    .opacity(arrival == nil ? 1 : 0)
                 }
                 .scrollTargetLayout()
             }
@@ -384,8 +461,11 @@ struct FeedView: View {
 
     private func row(_ m: Moment, arriving: Bool = false) -> some View {
         let emphasis = emphases[m.id]
+        let first = m.id == Moment.firstID ? arrival : nil
         return Watching {
             MomentRow(moment: m, isMine: m.by == circle.me, focus: FocusLink(space: zoom, open: open), emphasis: emphasis.on, motion: !reduced, arriving: arriving, openPerson: { openPage(m.by) },
+                      here: first.map { ($0 >= .landed, $0 >= .worded, $0 >= .flying) },
+                      onBead: m.id == Moment.firstID ? { bead = $0 } : nil,
                       clockMid: clockMid, clockAmount: clockShown && !pulling && !reduced ? 1 : 0,
                       labelY: Binding(get: { labelYs[m.id] ?? 0 }, set: { labelYs[m.id] = $0; emphasise() }))
         }

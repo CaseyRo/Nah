@@ -208,16 +208,7 @@ struct Cropper: View {
         withAnimation(reduceMotion ? nil : .settle) { crop = next.clamped(in: photo.pixels) }
     }
 
-    /// A shape chip (DESIGN.md Chips).
     private func chip(_ shape: CropShape) -> some View {
-        let on = crop.shape == shape
-        return Button { move { $0.shape = shape } } label: {
-            Text(shape.rawValue).font(.label).foregroundStyle(on ? Color.ink : .text1)
-                .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 36)
-                .background(on ? Color.pomegranateTint : .surface1, in: .capsule)
-                .overlay { Capsule().strokeBorder(Color.surface4, lineWidth: 1) }
-                .frame(minHeight: 44).contentShape(.rect)
-        }
-        .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("crop.shape.\(shape.rawValue)")
+        Chip(title: shape.rawValue, on: crop.shape == shape) { move { $0.shape = shape } }.accessibilityIdentifier("crop.shape.\(shape.rawValue)")
     }
 }

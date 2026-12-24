@@ -11,12 +11,12 @@ struct Avatar: View {
 
     var body: some View {
         let side = size * (scales ? scale : 1)
-        if let face = person.face {
-            Image(face).resizable().scaledToFill().frame(width: side, height: side).clipShape(.circle)
+        if let image = person.picture.map(Image.init(uiImage:)) ?? person.face.map({ Image($0) }) {
+            image.resizable().scaledToFill().frame(width: side, height: side).clipShape(.circle)
                 .overlay { SwiftUI.Circle().strokeBorder(Color.photoEdge, lineWidth: 0.5) }
                 .accessibilityHidden(true)  // the name is beside it
         } else {
-            Text(person.name.prefix(1))
+            Text(person.ownName.prefix(1))
                 .font(size < 32 ? .caption2.weight(.semibold) : size < 64 ? .footnote.weight(.semibold) : .title.weight(.semibold))
                 .foregroundStyle(.ink)
                 .frame(width: side, height: side)
@@ -337,5 +337,24 @@ struct FlowLayout: Layout {
             maxX = max(maxX, x - spacing)
         }
         return (points, CGSize(width: maxX, height: y + rowH))
+    }
+}
+
+/// A chip (DESIGN.md Chips): 36pt high in a 44pt target, Pomegranate Tint when chosen.
+struct Chip: View {
+    let title: String
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.label).foregroundStyle(on ? Color.ink : .text1)
+                .padding(.horizontal, 14).padding(.vertical, 8).frame(minWidth: 44, minHeight: 36)
+                .background(on ? Color.pomegranateTint : .surface1, in: .rect(cornerRadius: 18))
+                .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.surface4, lineWidth: 1) }
+                .frame(minHeight: 44).contentShape(.rect)
+                .animation(.easeInOut(duration: 0.2), value: on)
+        }
+        .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

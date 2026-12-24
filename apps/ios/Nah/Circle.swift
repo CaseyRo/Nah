@@ -11,6 +11,14 @@ struct Person: Identifiable, Hashable {
     var gender: String? = nil
     var pronouns: String? = nil
     var orientation: String? = nil
+    /// Yours from the first run: your own name (on screens you stay "You"), your first moment's words, and pictures that are no asset.
+    var called: String? = nil
+    var said: String? = nil
+    var picture: UIImage? = nil
+    var cover: UIImage? = nil
+
+    /// The name on their page and behind their initial.
+    var ownName: String { called ?? name }
 
     /// The page's caption line; nil when all three are declined.
     var about: String? {
@@ -34,7 +42,7 @@ struct Moment: Identifiable {
     }
 
     let id: Int
-    let by: Person
+    var by: Person
     var at: Date
     let body: Body
     var place: String?
@@ -63,6 +71,8 @@ struct Circle {
     var gone: Set<Int> = []
     /// What the extra people shared in the feed's days; `sized` puts in those who are in the circle.
     var others: [Moment] = []
+    /// Who invited you, when nobody has posted yet.
+    var quietInviter: String?
 
     /// Everything on one person's page, newest first; `added` is what was posted or pulled since launch.
     func moments(of person: Person, added: [Moment] = []) -> [Moment] {

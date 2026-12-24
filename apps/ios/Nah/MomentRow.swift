@@ -50,6 +50,9 @@ struct MomentRow: View {
     var dated = false
     /// Opens the poster's page from the name or the face; nil where there is nowhere to go.
     var openPerson: (() -> Void)?
+    /// Arriving from the first run: what of this row is there yet, and where its bead is on the screen.
+    var here: (face: Bool, words: Bool, rail: Bool)?
+    var onBead: ((CGPoint) -> Void)?
     /// The scrolling clock's dial centre in the scroll view and how visible it is (0 or 1): the lane time labels fade out of its way.
     var clockMid: CGFloat = 0
     var clockAmount: CGFloat = 0
@@ -59,8 +62,8 @@ struct MomentRow: View {
     @State private var faceDone = false
     @State private var wordsDone = false
     @State private var born = CACurrentMediaTime()  // the insert's own clock: .task starts some ms after it
-    private var faceIn: Bool { !arriving || faceDone }
-    private var wordsIn: Bool { !arriving || wordsDone }
+    private var faceIn: Bool { here?.face ?? (!arriving || faceDone) }
+    private var wordsIn: Bool { here?.words ?? (!arriving || wordsDone) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -70,7 +73,9 @@ struct MomentRow: View {
             }
         }
             .padding(.top, 16).padding(.bottom, 20)
-            .background(alignment: .leading) { Rectangle().fill(.surface4).frame(width: 1).padding(.leading, Lane.width) }  // behind the face: a bead on a thread
+            .background(alignment: .leading) {  // behind the face: a bead on a thread
+                Rectangle().fill(.surface4).frame(width: 1).scaleEffect(y: here?.rail == false ? 0 : 1, anchor: .top).padding(.leading, Lane.width)
+            }
             .task {
                 guard arriving, motion else { return }
                 // The refresh clock starts fading at this same instant; the face waits 80ms from the insert so the two never share pixels.
@@ -88,6 +93,7 @@ struct MomentRow: View {
                     .frame(width: 8, height: 8).landing(motion, landed: faceIn).offset(x: Lane.rail - Lane.content - 4)
             } else if !onPage {
                 Avatar(person: moment.by, size: 28, scales: false)
+                    .onGeometryChange(for: CGPoint.self, of: { onBead == nil ? .zero : CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) }, action: { onBead?($0) })
                     .padding(3).background(.surface2, in: .circle)
                     .contentShape(.interaction, SwiftUI.Circle().inset(by: -5))  // 44pt
                     .onTapGesture { openPerson?() }
