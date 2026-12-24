@@ -310,9 +310,10 @@ struct ReactorList: View {
             } label: {
                 // As large as the text asks for, or as one line allows; a pill too narrow for all the faces shows fewer.
                 ViewThatFits(in: .horizontal) {
-                    ForEach(Array(stride(from: line.faces.count, through: pill == nil ? line.faces.count : 1, by: -1)), id: \.self) { faces in
-                        ForEach(Array(stride(from: typeScale, through: min(typeScale, 0.8), by: -0.05)), id: \.self) { row(line, faces: faces, scale: $0) }
-                    }
+                    // One flat list: ViewThatFits traps on a ForEach inside a ForEach.
+                    let scales = Array(stride(from: typeScale, through: min(typeScale, 0.8), by: -0.05))
+                    let options = stride(from: line.faces.count, through: pill == nil ? line.faces.count : 1, by: -1).flatMap { n in scales.map { (faces: n, scale: $0) } }
+                    ForEach(options.indices, id: \.self) { row(line, faces: options[$0].faces, scale: options[$0].scale) }
                 }
                 .padding(.vertical, pill == nil ? 13 : 0).contentShape(.rect)
             }
