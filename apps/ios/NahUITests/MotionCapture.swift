@@ -271,7 +271,7 @@ final class MotionCapture: XCTestCase {
         Thread.sleep(forTimeInterval: 4)
     }
 
-    private func openComposer(_ app: XCUIApplication, _ kind: String) {
+    @MainActor private func openComposer(_ app: XCUIApplication, _ kind: String) {
         app.buttons["plus"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         Thread.sleep(forTimeInterval: 1.2)
         app.buttons["plus.\(kind)"].tapMiddle()
