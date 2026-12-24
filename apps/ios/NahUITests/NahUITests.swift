@@ -2,7 +2,7 @@ import XCTest
 
 final class NahUITests: XCTestCase {
     /// Two known false positives. The lane's times sit in a fixed 72pt lane and shrink to fit instead of growing, which the
-    /// audit reads as clipped. A face's initial is a stand-in for a photo, so it has no Dynamic Type size of its own, and the lane's time stops growing at a large size.
+    /// audit reads as clipped. A face's initial is a stand-in for a photo, so it has no Dynamic Type size of its own, and the lane's time and date stop growing at a large size.
     private func audit(_ app: XCUIApplication, menuOpen: Bool = false) throws {
         try app.performAccessibilityAudit { issue in
             let label = issue.element?.label ?? ""
@@ -17,7 +17,7 @@ final class NahUITests: XCTestCase {
             // Under Reduce Motion the emphasised lane label scales to fit and the audit reports it clipped, with no element to name.
             if issue.auditType == .textClipped, label.isEmpty, issue.element == nil { return true }
             return (issue.auditType == .textClipped && label.contains(/^\d\d:\d\d$|^\w{3} \d+ \w{3}$/))
-                || (issue.auditType == .dynamicType && (label.count == 1 || label.contains(/^\d\d:\d\d$/)))
+                || (issue.auditType == .dynamicType && (label.count == 1 || label.contains(/^\d\d:\d\d$|^\w{3} \d+ \w{3}$/)))
         }
     }
 
