@@ -41,7 +41,7 @@ struct PersonPageTests {
     @Test func endingAConnectionTakesTheirNameOutOfSpots() {
         let circle = Circle.mocked(now: .now)
         let maya = circle.people[1], lotte = circle.people[5]
-        func names(_ c: Circle, _ id: Int) -> [String] {
+        func names(_ c: Nah.Circle, _ id: Int) -> [String] {
             if case .spot(_, _, let with) = (c.moments + c.earlier).first(where: { $0.id == id })?.body { with.map(\.name) } else { [] }
         }
         #expect(names(circle, 17) == ["You"] && names(circle, 144) == [maya.name, lotte.name])
