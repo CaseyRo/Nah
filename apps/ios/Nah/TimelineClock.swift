@@ -37,16 +37,6 @@ nonisolated func clockReading(labels: [ClockLabel], middleY: CGFloat) -> ClockRe
     return clockStep(from: a.time, to: b.time, f: Double((middleY - a.y) / (b.y - a.y)))
 }
 
-/// How far the second hand moves, in turns, as the middle line goes from `old` to `new`:
-/// one turn per moment passed, turning the way the time does: back (negative) as the feed scrolls into the past, forward toward now.
-nonisolated func secondHandAdvance(labels: [ClockLabel], from old: CGFloat, to new: CGFloat) -> Double {
-    let (lo, hi) = (min(old, new), max(old, new))
-    return (new > old ? -1 : 1) * zip(labels, labels.dropFirst()).reduce(0) { sum, step in
-        let overlap = min(hi, step.1.y) - max(lo, step.0.y)
-        return overlap > 0 ? sum + Double(overlap / (step.1.y - step.0.y)) : sum
-    }
-}
-
 nonisolated func nearestLabelID(labels: [ClockLabel], middleY: CGFloat) -> Int? {
     labels.min { abs($0.y - middleY) < abs($1.y - middleY) }?.id
 }
@@ -60,7 +50,6 @@ func clockDate(_ d: Date) -> String {
 
 private struct ClockFace: View {
     let time: Date
-    let turn: Double
     /// How far a refresh's jump into the future has got: 1 is a day, the hour hand twice round.
     var jump = 0.0
 
@@ -84,7 +73,6 @@ private struct ClockFace: View {
                 let sec: Double = h * 3600 + m * 60 + s
                 c.stroke(spoke((sec / 43200 + 2 * jump) * 2 * .pi, from: 0, to: 11), with: .color(.text1), style: round(3))
                 c.stroke(spoke((sec.truncatingRemainder(dividingBy: 3600) / 3600 + 8 * jump) * 2 * .pi, from: 0, to: 16), with: .color(.text1), style: round(1.5))
-                c.stroke(spoke(turn * 2 * .pi, from: -4, to: 18), with: .color(.pomegranate), style: round(1.25))
                 c.fill(Path(ellipseIn: CGRect(x: 24 - 1.75, y: 24 - 1.75, width: 3.5, height: 3.5)), with: .color(.pomegranate))
             }
         }
@@ -101,8 +89,6 @@ struct TimelineClockLayer: View {
     let scrolling: Bool
 
     @Binding var shown: Bool
-    @State private var secondTurn = 0.0
-    @State private var lastTick = Date.distantPast
     @State private var hide: Task<Void, Never>?
 
     var body: some View {
@@ -111,7 +97,7 @@ struct TimelineClockLayer: View {
             // The visible area's midpoint: the layer's own centre sits half the bottom inset too low.
             let mid = (g.size.height + g.safeAreaInsets.top - g.safeAreaInsets.bottom) / 2
             if let reading {
-                ClockFace(time: reading.time, turn: secondTurn).position(x: Lane.clockX, y: mid)
+                ClockFace(time: reading.time).position(x: Lane.clockX, y: mid)
                 Text(clockDate(reading.day))
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(Lane.pullDateScale)
@@ -124,13 +110,6 @@ struct TimelineClockLayer: View {
         .opacity(shown ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onChange(of: middleY) { old, new in
-            // A fling passes moments faster than the eye can follow a hand; past three turns a second it would seem to run backwards.
-            let now = Date(), dt = min(now.timeIntervalSince(lastTick), 1.0 / 30)
-            let step = secondHandAdvance(labels: labels, from: old, to: new)
-            secondTurn += step.sign == .minus ? max(step, -3 * dt) : min(step, 3 * dt)
-            lastTick = now
-        }
         .onChange(of: scrolling) { _, now in
             hide?.cancel()
             if now {
@@ -151,20 +130,21 @@ nonisolated func refreshIsNagging(pulls: [Date], now: Date) -> Bool {
     pulls.filter { now.timeIntervalSince($0) <= 60 }.count >= 3
 }
 
-/// The clock of a pull to refresh: it reads now, its second hand sweeping, today's date under it.
+/// The clock of a pull to refresh: it reads now, today's date under it.
 /// From `jumpStart` its hands race a day ahead, easing in and out, and the date steps to tomorrow with them.
 struct PullClock: View {
     var jumpStart: Date?
     static let jumpTime = 1.2
 
     var body: some View {
-        TimelineView(.animation) { ctx in
+        // Every frame only for the jump; otherwise once a second keeps the minute right.
+        TimelineView(.animation(minimumInterval: jumpStart == nil ? 1 : nil)) { ctx in
             let t = jumpStart.map { min(max(ctx.date.timeIntervalSince($0) / Self.jumpTime, 0), 1) } ?? 0
             let jump = t * t * (3 - 2 * t)
             let date = clockDate(ctx.date.addingTimeInterval(86_400 * jump))
             VStack(spacing: 2) {
                 // Mid-jump the hands run clockwise eight times and twice; at 1 they are back on now's reading, a day on.
-                ClockFace(time: ctx.date, turn: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) / 60, jump: jump)
+                ClockFace(time: ctx.date, jump: jump)
                 Text(date)
                     .font(.caption.weight(.medium)).foregroundStyle(.text2)
                     .lineLimit(1).minimumScaleFactor(Lane.pullDateScale)
