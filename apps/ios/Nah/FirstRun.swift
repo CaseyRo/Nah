@@ -8,16 +8,28 @@ struct FirstRun: View {
     /// The face has left for the rail: the one here is gone.
     let travelling: Bool
     let arrive: (Profile, CGRect) -> Void
+    /// Run again from Edit: the way back to the feed, from the invitation.
+    var close: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Done: nothing that comes late, such as a photo still loading, is kept any more.
     @State private var over = false
 
-    private var store: ProfileStore { ProfileStore() }
+    private var store: ProfileStore { close == nil ? ProfileStore() : ProfileStore().again }
 
     var body: some View {
         ZStack {
             Color.surface2.ignoresSafeArea()
             screen.id(profile.step).transition(.opacity)
+        }
+        .overlay(alignment: .topTrailing) {
+            if let close, profile.step == .invited {
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
+                        .frame(width: 44, height: 44).contentShape(.circle)
+                }
+                .buttonStyle(PressStyle()).padding(.trailing, 10)
+                .accessibilityLabel("Close").accessibilityIdentifier("first.close")
+            }
         }
         // Every answer is kept as it is typed, so leaving halfway loses nothing.
         .onChange(of: profile) { old, new in
@@ -37,21 +49,8 @@ struct FirstRun: View {
     @ViewBuilder private var screen: some View {
         switch profile.step {
         case .invited: InvitedScreen { go(.name) }
-        case .name: NameQuestion(name: $profile.name, back: back) { go(.gender) }
-        case .gender:
-            ChoiceQuestion(question: "How would you describe your gender?", hint: Self.circleOnly,
-                           choices: ["Woman", "Man", "Non-binary"], answer: $profile.gender, back: back) {
-                profile.suggestPronouns()
-                go(.pronouns)
-            }
-        case .pronouns:
-            ChoiceQuestion(question: "Which pronouns should people use for you?",
-                           hint: suggestedPronouns(for: profile.gender) == nil ? Self.circleOnly : "We suggested one from your answer. Change it if it isn't right.",
-                           choices: ["she/her", "he/him", "they/them"],
-                           answer: Binding(get: { profile.pronouns }, set: { profile.pronouns = $0; profile.ownPronouns = true }), back: back) { go(.orientation) }
-        case .orientation:
-            ChoiceQuestion(question: "And your sexuality?", hint: Self.circleOnly,
-                           choices: ["Straight", "Gay", "Lesbian", "Bisexual", "Pansexual", "Asexual", "Queer"], answer: $profile.orientation, back: back) { go(.beat) }
+        case .name, .gender, .pronouns, .orientation:
+            AboutYou(step: profile.step, profile: $profile, back: back) { go(Step(rawValue: profile.step.rawValue + 1)!) }
         case .beat: SlowBeat(name: profile.name) { go(.question) }
         case .question, .done:
             RealQuestion(words: $profile.words) {
@@ -63,13 +62,43 @@ struct FirstRun: View {
                 var done = profile
                 done.step = .done  // kept before anything moves: ended mid-arrival, it does not start again
                 over = true
-                store.save(done)
+                // Run again, your profile is replaced only now.
+                if close == nil { store.save(done) } else { ProfileStore().replace(with: done) }
                 arrive(done, from)
             }
         }
     }
+}
+
+/// One of the four questions about you, as the first run asks it and as Edit opens it, without its button there.
+struct AboutYou: View {
+    let step: Step
+    @Binding var profile: Profile
+    var back: (() -> Void)?
+    var button = true
+    let done: () -> Void
 
     private static let circleOnly = "Only your circle sees this, on your page. You can change or remove it at any time."
+
+    var body: some View {
+        switch step {
+        case .name: NameQuestion(name: $profile.name, back: back, button: button, done: done)
+        case .gender:
+            ChoiceQuestion(question: "How would you describe your gender?", hint: Self.circleOnly,
+                           choices: ["Woman", "Man", "Non-binary"], answer: $profile.gender, back: back, button: button) {
+                if button { profile.suggestPronouns() }  // in Edit every row is its own
+                done()
+            }
+        case .pronouns:
+            ChoiceQuestion(question: "Which pronouns should people use for you?",
+                           hint: !button || suggestedPronouns(for: profile.gender) == nil ? Self.circleOnly : "We suggested one from your answer. Change it if it isn't right.",
+                           choices: ["she/her", "he/him", "they/them"],
+                           answer: Binding(get: { profile.pronouns }, set: { profile.pronouns = $0; profile.ownPronouns = true }), back: back, button: button, done: done)
+        default:
+            ChoiceQuestion(question: "And your sexuality?", hint: Self.circleOnly,
+                           choices: ["Straight", "Gay", "Lesbian", "Bisexual", "Pansexual", "Asexual", "Queer"], answer: $profile.orientation, back: back, button: button, done: done)
+        }
+    }
 }
 
 /// Every screen's shape: the question's first line 74pt under the status bar, then the hint, the answer and the button, 24pt apart.
@@ -188,6 +217,7 @@ private struct LineField: View {
     let limit: Int
     let label: String
     var hint = ""
+    var submitLabel = SubmitLabel.continue
     var submit: () -> Void = {}
     @FocusState private var focused: Bool
 
@@ -195,7 +225,7 @@ private struct LineField: View {
         VStack(spacing: 8) {
             TextField("", text: $text)
                 .font(.title2).foregroundStyle(.text1).tint(.pomegranate).focused($focused)
-                .submitLabel(.continue).onSubmit(submit).textInputAutocapitalization(.words)
+                .submitLabel(submitLabel).onSubmit(submit).textInputAutocapitalization(.words)
                 .accessibilityLabel(label).accessibilityHint(hint).accessibilityIdentifier("first.field")
             Rectangle().fill(.text1).frame(height: 1.5)
         }
@@ -208,6 +238,7 @@ private struct LineField: View {
 struct NameQuestion: View {
     @Binding var name: String
     var back: (() -> Void)?
+    var button = true
     let done: () -> Void
     private static let hint = "Only your circle sees it. You can change it later."
     private var ready: Bool { !name.trimmed.isEmpty }
@@ -220,12 +251,12 @@ struct NameQuestion: View {
     var body: some View {
         QuestionScreen(question: "What do the people closest to you call you?", back: back) { _ in
             VStack(alignment: .leading, spacing: 8) {
-                LineField(text: $name, limit: ProfileLimit.name, label: "Your name", hint: Self.hint) { if ready { take() } }
+                LineField(text: $name, limit: ProfileLimit.name, label: "Your name", hint: Self.hint, submitLabel: button ? .continue : .done) { if ready { take() } }
                     .textContentType(.givenName)
                 Text(Self.hint).font(.marker).foregroundStyle(.text2).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
             }
         } buttons: {
-            GoOn(ready: ready, action: take)
+            if button { GoOn(ready: ready, action: take) }
         }
     }
 }
@@ -237,6 +268,7 @@ struct ChoiceQuestion: View {
     let choices: [String]
     @Binding var answer: Answer?
     var back: (() -> Void)?
+    var button = true
     let done: () -> Void
 
     private var own: String? { if case .own(let s) = answer { s } else { nil } }
@@ -253,14 +285,14 @@ struct ChoiceQuestion: View {
                 }
                 .accessibilityElement(children: .contain).accessibilityLabel(hint)
                 if own != nil {
-                    LineField(text: Binding(get: { own ?? "" }, set: { if own != nil { answer = .own($0) } }), limit: ProfileLimit.ownWords, label: "In your own words") {
+                    LineField(text: Binding(get: { own ?? "" }, set: { if own != nil { answer = .own($0) } }), limit: ProfileLimit.ownWords, label: "In your own words", submitLabel: button ? .continue : .done) {
                         if answer?.isGiven == true { finish() }
                     }
                     .textInputAutocapitalization(.never)
                 }
             }
         } buttons: {
-            GoOn(ready: answer?.isGiven == true, action: finish)
+            if button { GoOn(ready: answer?.isGiven == true, action: finish) }
         }
     }
 

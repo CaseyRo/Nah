@@ -50,6 +50,10 @@ private struct Watching<Content: View>: View {
 struct FeedView: View {
     /// State, as ending a connection takes someone out of it.
     @State var circle: Circle
+    /// Your profile, if one was ever kept.
+    @State private var you: Profile?
+    /// Edit your page is up.
+    @State private var editing = false
     /// The first run, lying over the feed until you have arrived.
     @State private var firstRun: Profile?
     /// Arriving: what of the feed is there. Nil once everything is.
@@ -120,8 +124,9 @@ struct FeedView: View {
     #endif
     private enum Arrival: Comparable { case covered, flying, landed, worded }
 
-    init(circle: Circle, firstRun: Profile? = nil) {
+    init(circle: Circle, you: Profile? = nil, firstRun: Profile? = nil) {
         _circle = State(initialValue: circle)
+        _you = State(initialValue: you)
         _firstRun = State(initialValue: firstRun)
         _arrival = State(initialValue: firstRun == nil ? nil : .covered)
         _splash = State(initialValue: !Splash.skipped && firstRun == nil)  // the first run is there in its place
@@ -188,18 +193,24 @@ struct FeedView: View {
                     .background(EdgeSwipeBack())
                     .navigationDestination(for: Route.self) { route in
                         switch route {
-                        case .person(let p):
+                        case .person(let pushed):
+                            let p = pushed.id == circle.me.id ? circle.me : pushed  // yours may have been edited since the push
                             PersonPage(person: p, moments: circle.moments(of: p, added: added), isMine: p == circle.me,
                                        focus: FocusLink(space: pageZoom, open: open),
-                                       end: p == circle.me ? nil : { leaving = p; path.removeLast() })
+                                       end: p == circle.me ? nil : { leaving = p; path.removeLast() },
+                                       edit: p == circle.me ? { reacting.open = nil; editing = true } : nil)
                                 .onDisappear { if leaving == p { end(p) } }  // the page has gone, so the rows are seen to close up
                         case .circle:
                             CirclePage(circle: circle, size: $circleSize, open: openPage)
                         }
                     }
             }
+            .fullScreenCover(isPresented: $editing) {
+                EditPage(profile: you ?? Profile(circle.me), done: save, close: { editing = false }, again: runAgain)
+            }
             if let profile = firstRun {
-                FirstRun(profile: profile, travelling: flight != nil, arrive: arrive)
+                // Someone with a profile has arrived before: this is the run from Edit, which can be left.
+                FirstRun(profile: profile, travelling: flight != nil, arrive: arrive, close: you == nil ? nil : closeRun)
                     .opacity(faded ? 0 : 1)  // the question fades while the face is on its way
                     .allowsHitTesting(flight == nil)
                     .transition(.opacity).zIndex(20)
@@ -231,6 +242,12 @@ struct FeedView: View {
             resized = true
         }
         #if DEBUG
+        .task {  // `-demoEdit YES`: your page with Edit open, for stills
+            guard UserDefaults.standard.bool(forKey: "demoEdit") else { return }
+            openPage(circle.me)
+            try? await Task.sleep(for: .seconds(1))
+            editing = true
+        }
         .task {  // `-demoPerson 1`: open that person's page, for stills
             if UserDefaults.standard.object(forKey: "demoPerson") != nil, let p = circle.people.first(where: { $0.id == UserDefaults.standard.integer(forKey: "demoPerson") }) { openPage(p) }
         }
@@ -253,12 +270,41 @@ struct FeedView: View {
         }
     }
 
+    /// Edit's "Done": you are changed everywhere you occur, and nothing else moves.
+    private func save(_ profile: Profile) {
+        ProfileStore().replace(with: profile)
+        you = profile
+        let next = circle.with(profile)
+        (circle, added) = (next, added.map(next.yours))
+        editing = false
+    }
+
+    // shortcut: goes with the prototype, as "See the first run again" does.
+    private func runAgain() {
+        let now = you ?? Profile(circle.me), store = ProfileStore()
+        if you == nil { store.replace(with: now) }  // there to come back to after a restart
+        store.again.save(now.again)
+        store.again.savePictures(now.again)
+        withTransaction(Transaction(animation: nil)) {
+            (you, firstRun, arrival, faded, path) = (now, now.again, .covered, false, [])
+            position.scrollTo(edge: .top)
+        }
+        editing = false
+    }
+
+    private func closeRun() {
+        try? FileManager.default.removeItem(at: ProfileStore().again.folder)
+        withAnimation(.easeOut(duration: 0.25)) { (firstRun, arrival) = (nil, nil) }
+    }
+
     /// The first run is over: `from` is where your face stands on the photo screen.
     private func arrive(_ profile: Profile, from: CGRect) {
         var next = circle.with(profile, arriving: true)
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "demoQuiet") { next = next.quiet(inviter: "Maya") }
         #endif
+        you = profile
+        added.removeAll { $0.by.id == next.me.id }  // as on a first arrival
         withTransaction(Transaction(animation: nil)) { circle = next }
         if reduced {
             landings += 1

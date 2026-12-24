@@ -19,7 +19,7 @@ private struct Root: View {
         Group {
             if let you {
                 let circle = Circle.mocked(now: .now).sized(CirclePage.startSize)
-                FeedView(circle: you.profile.map { circle.with($0) } ?? circle, firstRun: you.firstRun)
+                FeedView(circle: you.profile.map { circle.with($0) } ?? circle, you: you.profile, firstRun: you.firstRun)
             } else {
                 Color.surface2.ignoresSafeArea().onAppear(perform: read)
             }
