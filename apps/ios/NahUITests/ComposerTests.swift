@@ -627,6 +627,12 @@ final class ComposerTests: XCTestCase {
         let row = app.buttons["spot.row.The roof"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["composer.post"].isEnabled, "typed, not chosen")
+        field.typeText(String(repeating: "a", count: 90))
+        XCTAssertEqual((field.value as? String)?.count, 80, "the field shows what is shared")
+        app.buttons["spot.search.clear"].tap()
+        XCTAssertTrue(app.staticTexts["Type where you are."].waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("The roof")
         row.tap()
         app.buttons["composer.post"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'You are at The roof'")).firstMatch.waitForExistence(timeout: 6))

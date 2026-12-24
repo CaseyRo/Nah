@@ -314,6 +314,13 @@ struct ComposerTests {
         #expect(name("Haus 4, Hof 2, Berlin", "Berlin") == "Berlin")
         #expect(name("Prenzlauer Allee 194, Prenzlauer Berg, Berlin", "Berlin", district: "Pankow", precise: false) == "Berlin")
         #expect(name(nil, nil) == nil)
+        // A point of interest as MapKit gives it: the neighbourhood is in the full address alone.
+        func poi(_ short: String, _ full: String, street: String) -> String? {
+            Place.name(short: short, full: full, city: "Berlin", street: street, district: "Pankow", precise: true)
+        }
+        #expect(poi("Prenzlauer Allee 193, Berlin", "Prenzlauer Allee 193, Prenzlauer Berg, 10405 Berlin, Germany", street: "Prenzlauer Allee") == "Prenzlauer Berg")
+        #expect(poi("Columbiadamm, Berlin", "Tempelhofer Feld, Columbiadamm, 10965 Berlin, Germany", street: "Columbiadamm") == "Pankow")
+        #expect(poi("Prenzlauer Allee 193, Berlin", "Prenzlauer Allee 193, 10405 Berlin, Germany", street: "Prenzlauer Allee") == "Pankow")
     }
 
     @Test func aPostedMomentCarriesWhatWasEntered() throws {

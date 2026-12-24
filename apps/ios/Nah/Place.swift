@@ -30,7 +30,7 @@ enum Place {
 
     private static func name(of item: MKMapItem, precise: Bool) -> String? {
         // shortcut: MapKit has no replacement for the deprecated placemark's district, move over when it gets one.
-        name(short: item.address?.shortAddress, city: item.addressRepresentations?.cityName, street: item.placemark.thoroughfare,
+        name(short: item.address?.shortAddress, full: item.address?.fullAddress, city: item.addressRepresentations?.cityName, street: item.placemark.thoroughfare,
              district: item.placemark.subLocality, precise: precise)
     }
 
@@ -72,12 +72,15 @@ enum Place {
     }
 
     /// The neighbourhood, else the district, else the city; never a street or a house number. Berlin's district is the borough ("Pankow"),
-    /// and the name people use stands only in the short address: "Prenzlauer Allee 194, Prenzlauer Berg, Berlin".
+    /// and the name people use stands in the short address: "Prenzlauer Allee 194, Prenzlauer Berg, Berlin". A point of interest's short
+    /// address leaves it out, and then it stands before the postcode in the full one: "..., Prenzlauer Berg, 10405 Berlin, Germany".
     /// A rough location (the person shares only an approximate one) is good for the city alone.
-    nonisolated static func name(short: String?, city: String?, street: String?, district: String?, precise: Bool) -> String? {
+    nonisolated static func name(short: String?, full: String? = nil, city: String?, street: String?, district: String?, precise: Bool) -> String? {
         let parts = (short ?? "").components(separatedBy: ", ")
-        if precise, parts.count >= 3, parts.last == city, let hood = parts.dropLast().last,
-           hood != street, !hood.contains(where: \.isNumber) { return hood }
+        let long = (full ?? "").components(separatedBy: ", ")
+        let post = city.flatMap { city in long.firstIndex { $0.contains(city) && $0.contains(where: \.isNumber) } } ?? 0
+        let hoods = [parts.count >= 3 && parts.last == city ? parts[parts.count - 2] : nil, post >= 2 ? long[post - 1] : nil]
+        if precise, let hood = hoods.compactMap({ $0 }).first(where: { $0 != street && $0 != city && !$0.contains(where: \.isNumber) }) { return hood }
         return (precise ? district : nil) ?? city
     }
 

@@ -127,6 +127,7 @@ struct Composer: View {
     @State private var recorder = VoiceRecorder()
     @State private var player = FocusPlayer()
     @State private var nearby = Place.Nearby()
+    @State private var typed = ""
     @State private var around: [Spot] = []
     @State private var found: [Spot] = []
     @State private var posted = false
@@ -321,12 +322,8 @@ struct Composer: View {
                 .focused($field, equals: .place).submitLabel(.done)
                 .accessibilityLabel("Place").accessibilityIdentifier("composer.place")
             if set {
-                Button { draft.place = "" } label: {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink)
-                        .frame(width: 44, height: 44).contentShape(.rect)
-                }
-                .buttonStyle(PressStyle()).padding(.trailing, -14).padding(.leading, -10)
-                .accessibilityLabel("Remove place").accessibilityIdentifier("composer.place.clear")
+                clearButton(.ink) { draft.place = "" }.padding(.trailing, -14).padding(.leading, -10)
+                    .accessibilityLabel("Remove place").accessibilityIdentifier("composer.place.clear")
             }
         }
         .padding(.horizontal, 14).frame(minHeight: 36).frame(maxWidth: stacked ? .infinity : chipWidth)
@@ -336,6 +333,14 @@ struct Composer: View {
         .animation(.easeInOut(duration: 0.2), value: set)
         .contentShape(shape).onTapGesture { field = .place }
         .frame(minHeight: 44)
+    }
+
+    private func clearButton(_ colour: Color, clear: @escaping () -> Void) -> some View {
+        Button(action: clear) {
+            Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(colour)
+                .frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
     }
 
     // MARK: Types
@@ -441,10 +446,16 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.text2).accessibilityHidden(true)
-                TextField("", text: $draft.query, prompt: Text("Search or type a place").foregroundStyle(.text3))
+                TextField("", text: $typed, prompt: Text("Search or type a place").foregroundStyle(.text3))
                     .font(.moment).foregroundStyle(.text1).focused($field, equals: .spot).submitLabel(.done).autocorrectionDisabled()
                     .onSubmit { if !draft.query.trimmed.isEmpty { draft.spot = Place.rows(typed: draft.query, around: around, found: found).first } }
                     .accessibilityLabel("Search or type a place").accessibilityIdentifier("spot.search")
+                    // The field has its own words: cut in the draft alone, it would go on showing what is not shared.
+                    .onChange(of: typed) { typed = String($1.prefix(Limit.spot)); draft.query = typed }
+                if !typed.isEmpty {
+                    clearButton(.text2) { typed = "" }.padding(.trailing, -14)
+                        .accessibilityLabel("Clear text").accessibilityIdentifier("spot.search.clear")
+                }
             }
             .padding(.horizontal, 16).frame(minHeight: 44).background(.surface3, in: .capsule)
             .contentShape(.capsule).onTapGesture { field = .spot }
