@@ -137,7 +137,7 @@ To boards 14 to 16, the `joining` and `who-you-are` specs and `DESIGN.md` (The f
 
 - [x] 18.1 The missing screens drawn and approved by Casey; verify the rulings stand in `DESIGN.md`
 - [x] 18.2 The first run from the invitation to the arrival on the feed; verify UI tests through all of it with answers, with "Rather not tell" everywhere and without a photo, a film of the arrival, and stills at every text size
-- [ ] 18.3 Edit on your own page, header photo and face included, and "See the first run again"; verify UI tests that a change shows on the feed, the page and your circle, and survives a restart
+- [x] 18.3 Edit on your own page, header photo and face included, and "See the first run again"; verify UI tests that a change shows on the feed, the page and your circle, and survives a restart
 - [ ] 18.4 The slice checked as a whole with the reactions, the full suites run, and a build on Casey's phone
 
 ## 19. Feedback of Casey and Emma, 23 December
