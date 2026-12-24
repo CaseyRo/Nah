@@ -228,7 +228,7 @@ final class MotionCapture: XCTestCase {
         Thread.sleep(forTimeInterval: 4)
     }
 
-    /// A song: the preview plays under the waveform, the first tap on "Listen in" asks for a service, then "Change" is there.
+    /// A song: the preview plays under the waveform, the first tap on "Listen in" asks for a service, the pill then names it.
     func testFocusSong() throws { try focusSong() }
     func testFocusSongDark() throws { try focusSong() }  // the script puts the simulator in dark mode first
     private func focusSong() throws {

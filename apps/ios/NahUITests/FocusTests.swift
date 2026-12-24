@@ -175,15 +175,85 @@ final class FocusTests: XCTestCase {
         let listen = app.buttons["focus.listen"]
         XCTAssertTrue(listen.waitForExistence(timeout: 3))
         XCTAssertEqual(listen.label, "Listen in Apple Music")
-        XCTAssertFalse(app.buttons["Change"].exists)
         Thread.sleep(forTimeInterval: 1)
         try audit(app)
         listen.tap()
         let spotify = app.buttons["Spotify"]
         XCTAssertTrue(spotify.waitForExistence(timeout: 3))
         spotify.tap()
-        XCTAssertTrue(app.buttons["Change"].waitForExistence(timeout: 3))
+        for _ in 0..<30 where listen.label != "Listen in Spotify" { Thread.sleep(forTimeInterval: 0.1) }
         XCTAssertEqual(listen.label, "Listen in Spotify")
+        XCTAssertFalse(app.buttons["Change"].exists)
+        Thread.sleep(forTimeInterval: 1)
+        listen.press(forDuration: 1.2)  // the services again
+        let tidal = app.buttons["Tidal"]
+        XCTAssertTrue(tidal.waitForExistence(timeout: 3))
+        tidal.tap()
+        for _ in 0..<30 where listen.label != "Listen in Tidal" { Thread.sleep(forTimeInterval: 0.1) }
+        XCTAssertEqual(listen.label, "Listen in Tidal")
+    }
+
+    /// The cover has exactly the upper half; the two actions are one size, at the foot, clear of the home indicator.
+    @MainActor
+    func testSongInHalvesWithBothActionsAtTheFoot() throws {
+        let app = launch()
+        tap(app, "song.8")
+        let cover = app.images["Cover of Harvest Moon"], react = app.buttons["focus.react"], listen = app.buttons["focus.listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertEqual(cover.frame.height, screen.height / 2, accuracy: 0.5)
+        XCTAssertEqual(react.frame.width, listen.frame.width, accuracy: 0.5)
+        XCTAssertEqual(react.frame.height, 56, accuracy: 0.5)
+        XCTAssertEqual(listen.frame.height, 56, accuracy: 0.5)
+        XCTAssertEqual(react.frame.minY, listen.frame.minY, accuracy: 0.5)
+        XCTAssertEqual(listen.frame.minX - react.frame.maxX, 12, accuracy: 0.5)
+        XCTAssertEqual(listen.frame.maxY, screen.maxY - 34 - 16, accuracy: 0.5)  // 34pt of home indicator
+        XCTAssertLessThan(app.buttons["focus.disc"].frame.maxY, listen.frame.minY)
+    }
+
+    /// A song of your own with no sample and nobody's reaction yet: the cover keeps its half and the one action takes the width.
+    @MainActor
+    func testYourOwnSongWithNoSampleAndNoReactions() throws {
+        let app = launch(["-demoMusic", "playing", "-demoPlace", ""])
+        app.buttons["plus"].tap()
+        let music = app.buttons["plus.music"]
+        XCTAssertTrue(music.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        music.tap()
+        let row = app.buttons["composer.song.apple-music"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        app.buttons["composer.post"].tap()
+        XCTAssertTrue(app.buttons["composer.close"].waitForNonExistence(timeout: 6))
+        let posted = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song.' AND label CONTAINS 'Heroes'")).firstMatch
+        XCTAssertTrue(posted.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        posted.tap()
+        let listen = app.buttons["focus.listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertFalse(app.buttons["focus.disc"].exists)
+        XCTAssertFalse(app.buttons["focus.react"].exists)
+        XCTAssertEqual(listen.frame.width, screen.width - 48, accuracy: 0.5)
+        XCTAssertEqual(app.images["Cover of Heroes"].frame.height, screen.height / 2, accuracy: 0.5)
+        add(XCTAttachment(screenshot: XCUIScreen.main.screenshot()))
+    }
+
+    /// With one to three reactors your song's left pill shows them and opens the sheet too.
+    @MainActor
+    func testYourSongWithTwoReactorsOpensEveryone() throws {
+        let app = launch()
+        tap(app, "song.2")
+        let line = app.buttons["reactors.2"], listen = app.buttons["focus.listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(line.label, "Reactions from Maya, smile, Sam, love")
+        XCTAssertEqual(line.frame.width, listen.frame.width, accuracy: 0.5)
+        XCTAssertEqual(line.frame.height, listen.frame.height, accuracy: 0.5)
+        line.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Maya, smile"].firstMatch.waitForExistence(timeout: 3))
     }
 
     /// The cover fills the width from the top edge; the status bar is away until a tap on the cover, and another puts it back.
@@ -199,7 +269,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(cover.frame.minX, 0, accuracy: 0.5)
         XCTAssertEqual(cover.frame.minY, 0, accuracy: 0.5)
         XCTAssertEqual(cover.frame.width, screen.width, accuracy: 0.5)
-        XCTAssertEqual(cover.frame.height, screen.width, accuracy: 0.5)
+        XCTAssertEqual(cover.frame.height, screen.height / 2, accuracy: 0.5)
         XCTAssertFalse(bar.exists)
         let mark = close.frame
         XCTAssertGreaterThanOrEqual(mark.height, 44)
