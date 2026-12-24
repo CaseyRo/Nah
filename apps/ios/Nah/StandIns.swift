@@ -134,6 +134,10 @@ struct ReactionButton: View {
             }
         })
         .coordinateSpace(.named("react"))
+        .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
+        .accessibilityFocused($onDisc)
+        .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
+        .background(alignment: .leading) { if wide == nil { row } }  // behind the disc, so everything comes out from under it
         .overlay(alignment: .leading) { if wide != nil { row } }  // over both pills
         .overlay {
             if let shown {
@@ -141,10 +145,6 @@ struct ReactionButton: View {
                     .offset(x: (flying == nil ? slot(Reaction.allCases.firstIndex(of: shown) ?? 0) : rest) - middle)
             }
         }
-        .accessibilityLabel(mine.map { "Reacted with \($0.label)" } ?? "React")
-        .accessibilityFocused($onDisc)
-        .onGeometryChange(for: CGRect.self, of: { isOpen ? $0.frame(in: .global) : .zero }) { if isOpen { feed.disc = $0 } }
-        .background(alignment: .leading) { if wide == nil { row } }  // behind the disc, so everything comes out from under it
         .zIndex(1)  // over what is beside it
         .sensoryFeedback(.impact(flexibility: .soft), trigger: landed)
         .onChange(of: isOpen) { _, open in
