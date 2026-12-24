@@ -2,8 +2,9 @@ import XCTest
 
 final class DaysTests: XCTestCase {
     @MainActor
-    private func launch(_ args: [String] = []) -> XCUIApplication {
+    private func launch(_ args: [String] = [], zone: TimeZone? = nil) -> XCUIApplication {
         let app = XCUIApplication()
+        if let zone { app.launchEnvironment["TZ"] = zone.identifier }
         app.launchArguments = ["-noSplash", "YES", "-demoPlace", "", "-circleMoved", "YES"] + args
         app.launch()
         XCTAssertTrue(app.images["Nah?"].waitForExistence(timeout: 5))
@@ -55,6 +56,27 @@ final class DaysTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(days(app), mock[0] == today ? mock : [today] + mock)
         XCTAssertLessThan(app.descendants(matching: .any)[today].firstMatch.frame.minY, mine.frame.minY)
+    }
+
+    /// In a zone where it is past 22:00 the mock's newest day is already Today, whenever the test runs: its name stays.
+    @MainActor
+    func testPostingOnATodayThatStandsKeepsItsName() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        var east = 22 - utc.component(.hour, from: .now)
+        if east > 12 { east -= 24 }
+        let zone = TimeZone(identifier: "Etc/GMT" + (east > 0 ? "-\(east)" : "+\(-east)"))!  // the Etc names count the other way
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US")
+        format.timeZone = zone
+        format.dateFormat = "EEEE d MMMM"
+        let name = "Today, " + format.string(from: .now)
+        let app = launch(["-demoPosted", "YES"], zone: zone)
+        let mine = app.staticTexts["Coffee on the balcony again."]
+        XCTAssertTrue(mine.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(days(app).first, name)
+        keep(app, "posted on today")
     }
 
     @MainActor
