@@ -645,7 +645,7 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["composer.kind"].waitForNonExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 2)  // the moment arrives
         firstButton(app, "play.").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
-        XCTAssertTrue(app.staticTexts["focus.elapsed"].waitForExistence(timeout: 3))  // listening, not reading
+        XCTAssertTrue(app.buttons["focus.readit"].waitForExistence(timeout: 3))  // only the listening layout has it
     }
 
     @MainActor
