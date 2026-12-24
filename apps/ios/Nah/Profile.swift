@@ -187,7 +187,7 @@ nonisolated struct ProfileStore {
             guard var saved = load() else { return (nil, nil) }  // unreadable: nothing is overwritten
             if saved.step == .done {
                 var run = again.load()
-                run?.step = run?.step.resumed ?? .invited
+                if let step = run?.step { run?.step = step.resumed }
                 return (saved, run)
             }
             saved.step = saved.step.resumed
