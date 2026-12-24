@@ -538,23 +538,3 @@ final class ReactorSheetTests: XCTestCase {
         XCTAssertTrue(app.buttons["focus.close"].isHittable)
     }
 }
-
-final class TmpRowTests: XCTestCase {
-    @MainActor
-    func testRow() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-noSplash", "YES", "-noLinks", "YES", "-demoFocus", "8"]
-        app.launch()
-        let disc = app.buttons["focus.react"]
-        XCTAssertTrue(disc.waitForExistence(timeout: 8))
-        Thread.sleep(forTimeInterval: 1.5)
-        disc.tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = "row"; a.lifetime = .keepAlways; add(a)
-        for n in ["Smile", "Wink", "Sad", "Wow", "Love", "Listen in Tidal", "Listen in Apple Music"] { let e = app.buttons[n].firstMatch; if e.exists { print("TMP", n, e.frame, e.isHittable) } }
-        for n in ["Smile", "Wow"] { let e = app.buttons.matching(identifier: n).allElementsBoundByIndex.first; print("TMP all", n, e?.isHittable ?? false) }
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 270, dy: 796)).tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        print("TMP after", disc.label)
-    }
-}
