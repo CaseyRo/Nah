@@ -9,6 +9,8 @@ struct PersonPage: View {
     let focus: FocusLink
     /// Ends the connection with them; nil on your own page.
     var end: (() -> Void)? = nil
+    /// Opens Edit; only on your own page.
+    var edit: (() -> Void)? = nil
     @State private var asking = false
     /// "End connection" was chosen; it happens once the question has left.
     @State private var ending = false
@@ -78,7 +80,7 @@ struct PersonPage: View {
         }, action: { middleY = $1 })
         .onScrollGeometryChange(for: HeadScroll.self, of: {
             HeadScroll(offset: $0.contentOffset.y + $0.contentInsets.top, inset: $0.contentInsets.top)
-        }, action: { if hasHeader { scroll = $1 } })
+        }, action: { if hasHeader || isMine { scroll = $1 } })  // yours can gain a photo while it is up
         .onScrollGeometryChange(for: CGFloat.self, of: { ($0.containerSize.height + $0.contentInsets.top - $0.contentInsets.bottom) / 2 }, action: { clockMid = $1 })
         .onScrollPhaseChange { _, phase in
             scrolling = phase.isScrolling
@@ -97,7 +99,7 @@ struct PersonPage: View {
         }
         .overlay(alignment: .top) { if hasHeader { barFade } }
         .overlay(alignment: .topLeading) { BackButton(onPhoto: photoUnderBar, photoFoot: photoFoot) }
-        .overlay(alignment: .topTrailing) { if end != nil { more } }
+        .overlay(alignment: .topTrailing) { if end != nil { more } else if let edit { editButton(edit) } }
         .sheet(isPresented: $asking, onDismiss: { if ending { end?() } }) { question }
         .background(Color.surface2.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -122,6 +124,20 @@ struct PersonPage: View {
         }
         .padding(.trailing, 10)
         .accessibilityLabel("More").accessibilityIdentifier("page.more")
+        .accessibilitySortPriority(1)
+    }
+
+    /// Where More is on someone else's page: on a Surface 1 pill over the photo, on the ground otherwise.
+    private func editButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text("Edit").font(.label).foregroundStyle(.text1)
+                .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 32)
+                .background(photoUnderBar ? Color.surface1 : .surface2, in: .capsule)  // solid, as photos pass under it
+                .frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).padding(.trailing, 16)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)  // it must not reach the face
+        .accessibilityIdentifier("page.edit")
         .accessibilitySortPriority(1)
     }
 

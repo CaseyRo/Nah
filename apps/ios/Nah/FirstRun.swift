@@ -8,17 +8,32 @@ struct FirstRun: View {
     /// The face has left for the rail: the one here is gone.
     let travelling: Bool
     let arrive: (Profile, CGRect) -> Void
+    /// Run again from Edit: the way back to the feed, from the invitation.
+    var close: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Done: nothing that comes late, such as a photo still loading, is kept any more.
+    @State private var over = false
 
-    private var store: ProfileStore { ProfileStore() }
+    private var store: ProfileStore { close == nil ? ProfileStore() : ProfileStore().again }
 
     var body: some View {
         ZStack {
             Color.surface2.ignoresSafeArea()
             screen.id(profile.step).transition(.opacity)
         }
+        .overlay(alignment: .topTrailing) {
+            if let close, profile.step == .invited {
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.text1)
+                        .frame(width: 44, height: 44).contentShape(.circle)
+                }
+                .buttonStyle(PressStyle()).padding(.trailing, 10)
+                .accessibilityLabel("Close").accessibilityIdentifier("first.close")
+            }
+        }
         // Every answer is kept as it is typed, so leaving halfway loses nothing.
         .onChange(of: profile) { old, new in
+            guard !over else { return }
             store.save(new)
             if old.face != new.face || old.header != new.header { store.savePictures(new) }
         }
@@ -34,25 +49,11 @@ struct FirstRun: View {
     @ViewBuilder private var screen: some View {
         switch profile.step {
         case .invited: InvitedScreen { go(.name) }
-        case .name: NameQuestion(name: $profile.name, back: back) { profile.name = profile.name.trimmed; go(.gender) }
-        case .gender:
-            ChoiceQuestion(question: "How would you describe your gender?", hint: Self.circleOnly,
-                           choices: ["Woman", "Man", "Non-binary"], answer: $profile.gender, back: back) {
-                profile.suggestPronouns()
-                go(.pronouns)
-            }
-        case .pronouns:
-            ChoiceQuestion(question: "Which pronouns should people use for you?",
-                           hint: suggestedPronouns(for: profile.gender) == nil ? Self.circleOnly : "We suggested one from your answer. Change it if it isn't right.",
-                           choices: ["she/her", "he/him", "they/them"],
-                           answer: Binding(get: { profile.pronouns }, set: { profile.pronouns = $0; profile.ownPronouns = true }), back: back) { go(.orientation) }
-        case .orientation:
-            ChoiceQuestion(question: "And your sexuality?", hint: Self.circleOnly,
-                           choices: ["Straight", "Gay", "Lesbian", "Bisexual", "Pansexual", "Asexual", "Queer"], answer: $profile.orientation, back: back) { go(.beat) }
+        case .name, .gender, .pronouns, .orientation:
+            AboutYou(step: profile.step, profile: $profile, back: back) { go(Step(rawValue: profile.step.rawValue + 1)!) }
         case .beat: SlowBeat(name: profile.name) { go(.question) }
         case .question, .done:
             RealQuestion(words: $profile.words) {
-                profile.words = profile.words.trimmed
                 profile.at = .now
                 go(.photo)
             }
@@ -60,13 +61,44 @@ struct FirstRun: View {
             PhotoQuestion(name: profile.name, face: $profile.face, travelling: travelling) { from in
                 var done = profile
                 done.step = .done  // kept before anything moves: ended mid-arrival, it does not start again
-                store.save(done)
+                over = true
+                // Run again, your profile is replaced only now.
+                if close == nil { store.save(done) } else { ProfileStore().replace(with: done) }
                 arrive(done, from)
             }
         }
     }
+}
+
+/// One of the four questions about you, as the first run asks it and as Edit opens it, without its button there.
+struct AboutYou: View {
+    let step: Step
+    @Binding var profile: Profile
+    var back: (() -> Void)?
+    var button = true
+    let done: () -> Void
 
     private static let circleOnly = "Only your circle sees this, on your page. You can change or remove it at any time."
+
+    var body: some View {
+        switch step {
+        case .name: NameQuestion(name: $profile.name, back: back, button: button, done: done)
+        case .gender:
+            ChoiceQuestion(question: "How would you describe your gender?", hint: Self.circleOnly,
+                           choices: ["Woman", "Man", "Non-binary"], answer: $profile.gender, back: back, button: button) {
+                if button { profile.suggestPronouns() }  // in Edit every row is its own
+                done()
+            }
+        case .pronouns:
+            ChoiceQuestion(question: "Which pronouns should people use for you?",
+                           hint: !button || suggestedPronouns(for: profile.gender) == nil ? Self.circleOnly : "We suggested one from your answer. Change it if it isn't right.",
+                           choices: ["she/her", "he/him", "they/them"],
+                           answer: Binding(get: { profile.pronouns }, set: { profile.pronouns = $0; profile.ownPronouns = true }), back: back, button: button, done: done)
+        default:
+            ChoiceQuestion(question: "And your sexuality?", hint: Self.circleOnly,
+                           choices: ["Straight", "Gay", "Lesbian", "Bisexual", "Pansexual", "Asexual", "Queer"], answer: $profile.orientation, back: back, button: button, done: done)
+        }
+    }
 }
 
 /// Every screen's shape: the question's first line 74pt under the status bar, then the hint, the answer and the button, 24pt apart.
@@ -75,6 +107,8 @@ struct QuestionScreen<Content: View, Buttons: View>: View {
     let question: String
     var hint: String?
     var back: (() -> Void)?
+    /// The text of a field at the foot of the answer, while it is open: it is kept above the pinned button.
+    var follow: String?
     /// Given the height left under the heading for an answer that scrolls itself.
     @ViewBuilder let answer: (_ room: CGFloat) -> Content
     @ViewBuilder let buttons: Buttons
@@ -82,6 +116,7 @@ struct QuestionScreen<Content: View, Buttons: View>: View {
     @State private var columnHeight: CGFloat = 200
     @State private var buttonsHeight: CGFloat = 48
     @State private var risen = false
+    @State private var position = ScrollPosition()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focused: Bool
     @ScaledMetric(relativeTo: .title) private var line = 34
@@ -113,6 +148,10 @@ struct QuestionScreen<Content: View, Buttons: View>: View {
                 .padding(.horizontal, 32).padding(.top, 30).padding(.bottom, 8)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollPosition($position)
+            .onChange(of: [columnHeight, buttonsHeight, height, CGFloat(follow?.count ?? -1)]) {  // height: the keyboard came
+                if follow != nil { position.scrollTo(edge: .bottom) }
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack {
                     if let back { BackButton(action: back) }
@@ -178,6 +217,7 @@ private struct LineField: View {
     let limit: Int
     let label: String
     var hint = ""
+    var submitLabel = SubmitLabel.continue
     var submit: () -> Void = {}
     @FocusState private var focused: Bool
 
@@ -185,7 +225,7 @@ private struct LineField: View {
         VStack(spacing: 8) {
             TextField("", text: $text)
                 .font(.title2).foregroundStyle(.text1).tint(.pomegranate).focused($focused)
-                .submitLabel(.continue).onSubmit(submit).textInputAutocapitalization(.words)
+                .submitLabel(submitLabel).onSubmit(submit).textInputAutocapitalization(.words)
                 .accessibilityLabel(label).accessibilityHint(hint).accessibilityIdentifier("first.field")
             Rectangle().fill(.text1).frame(height: 1.5)
         }
@@ -198,19 +238,25 @@ private struct LineField: View {
 struct NameQuestion: View {
     @Binding var name: String
     var back: (() -> Void)?
+    var button = true
     let done: () -> Void
     private static let hint = "Only your circle sees it. You can change it later."
     private var ready: Bool { !name.trimmed.isEmpty }
 
+    private func take() {
+        name = name.taken(ProfileLimit.name)
+        done()
+    }
+
     var body: some View {
         QuestionScreen(question: "What do the people closest to you call you?", back: back) { _ in
             VStack(alignment: .leading, spacing: 8) {
-                LineField(text: $name, limit: ProfileLimit.name, label: "Your name", hint: Self.hint) { if ready { done() } }
+                LineField(text: $name, limit: ProfileLimit.name, label: "Your name", hint: Self.hint, submitLabel: button ? .continue : .done) { if ready { take() } }
                     .textContentType(.givenName)
                 Text(Self.hint).font(.marker).foregroundStyle(.text2).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
             }
         } buttons: {
-            GoOn(ready: ready, action: done)
+            if button { GoOn(ready: ready, action: take) }
         }
     }
 }
@@ -222,12 +268,13 @@ struct ChoiceQuestion: View {
     let choices: [String]
     @Binding var answer: Answer?
     var back: (() -> Void)?
+    var button = true
     let done: () -> Void
 
     private var own: String? { if case .own(let s) = answer { s } else { nil } }
 
     var body: some View {
-        QuestionScreen(question: question, hint: hint, back: back) { _ in
+        QuestionScreen(question: question, hint: hint, back: back, follow: own) { _ in
             VStack(alignment: .leading, spacing: 16) {
                 FlowLayout(spacing: 8) {
                     ForEach(choices, id: \.self) { choice in
@@ -238,19 +285,19 @@ struct ChoiceQuestion: View {
                 }
                 .accessibilityElement(children: .contain).accessibilityLabel(hint)
                 if own != nil {
-                    LineField(text: Binding(get: { own ?? "" }, set: { if own != nil { answer = .own($0) } }), limit: ProfileLimit.ownWords, label: "In your own words") {
+                    LineField(text: Binding(get: { own ?? "" }, set: { if own != nil { answer = .own($0) } }), limit: ProfileLimit.ownWords, label: "In your own words", submitLabel: button ? .continue : .done) {
                         if answer?.isGiven == true { finish() }
                     }
                     .textInputAutocapitalization(.never)
                 }
             }
         } buttons: {
-            GoOn(ready: answer?.isGiven == true, action: finish)
+            if button { GoOn(ready: answer?.isGiven == true, action: finish) }
         }
     }
 
     private func finish() {
-        if let own { answer = .own(own.trimmed) }
+        if let own { answer = .own(own.taken(ProfileLimit.ownWords)) }
         done()
     }
 }
@@ -295,13 +342,17 @@ private struct RealQuestion: View {
         let question = "What do you want to share with the ones closest to you right now?"
         QuestionScreen(question: question) { room in
             TextField("", text: $words, axis: .vertical)
-                .font(.moment).lineSpacing(3).foregroundStyle(.text1).tint(.pomegranate).focused($focused)
+                // No extra line spacing: a field that grows leaves no room for it and cuts into the first line.
+                .font(.moment).foregroundStyle(.text1).tint(.pomegranate).focused($focused)
                 .lineLimit(max(2, Int(room / line)))
                 .accessibilityLabel("Your first moment").accessibilityHint(question).accessibilityIdentifier("first.words")
                 .onChange(of: words) { if words.count > ProfileLimit.words { words = String(words.prefix(ProfileLimit.words)) } }
                 .onAppear { focused = true }
         } buttons: {
-            GoOn(title: "Share", ready: !words.trimmed.isEmpty, action: done)
+            GoOn(title: "Share", ready: !words.trimmed.isEmpty) {
+                words = words.taken(ProfileLimit.words)
+                done()
+            }
         }
     }
 }
@@ -334,6 +385,7 @@ private struct PhotoQuestion: View {
     @State private var picking = false
     @State private var picked: PhotosPickerItem?  // nil again once loaded, so it says whether a photo is on its way
     @State private var failed = false
+    @State private var left = false
     @State private var frame = CGRect.zero
 
     var body: some View {
@@ -357,10 +409,10 @@ private struct PhotoQuestion: View {
             if face == nil {
                 Button(action: choose) { Text("Choose a photo").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(PrimaryStyle(glyph: "camera")).accessibilityIdentifier("first.photo.choose")
-                Button { done(frame) } label: { Text("Not now").font(.label).foregroundStyle(.text1) }
+                Button(action: leave) { Text("Not now").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(GhostStyle()).accessibilityIdentifier("first.photo.skip")
             } else {
-                Button { done(frame) } label: { Text("Use this one").font(.label).foregroundStyle(.text1) }
+                Button(action: leave) { Text("Use this one").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(PrimaryStyle(glyph: "checkmark")).accessibilityIdentifier("first.photo.use")
                 Button(action: choose) { Text("Choose another").font(.label).foregroundStyle(.text1) }
                     .buttonStyle(GhostStyle()).accessibilityIdentifier("first.photo.another")
@@ -371,7 +423,15 @@ private struct PhotoQuestion: View {
         .task(id: picked) {
             guard let item = picked else { return }
             failed = false
-            let data = try? await item.loadTransferable(type: Data.self)
+            var data: Data?
+            #if DEBUG
+            if UserDefaults.standard.string(forKey: "demoPick") == "late" {  // loads just after you have given up on it
+                while !left, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+                try? await Task.sleep(for: .milliseconds(100))
+                data = UIImage(named: "face-maya")?.jpegData(compressionQuality: 1)
+            }
+            #endif
+            if data == nil { data = try? await item.loadTransferable(type: Data.self) }
             var image: UIImage?
             if let data { image = await UIImage.picked(data) }
             guard !Task.isCancelled else { return }
@@ -383,9 +443,15 @@ private struct PhotoQuestion: View {
         .task {  // `-demoArrive YES`: goes on by itself after two seconds, for films
             guard UserDefaults.standard.bool(forKey: "demoArrive") else { return }
             try? await Task.sleep(for: .seconds(3))
-            done(frame)
+            leave()
         }
         #endif
+    }
+
+    private func leave() {
+        left = true
+        picked = nil  // cancels a photo still loading
+        done(frame)
     }
 
     private func choose() {

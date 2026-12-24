@@ -640,17 +640,20 @@ struct Question<Words: View>: View {
 /// Swiping a sheet down with something entered cannot dismiss it (`interactiveDismissDisabled`), and UIKit does not report the
 /// attempt for this sheet, so a pan watcher on the window, running alongside the system's, asks instead. Only a swipe that
 /// starts in the top of the sheet (its handle and header) counts, so scrolling the text never asks.
-private struct DismissGuard: UIViewControllerRepresentable {
+struct DismissGuard: UIViewControllerRepresentable {
     let armed: Bool
+    /// How far down from the top a swipe may start.
+    var reach: CGFloat = 100
     let attempt: () -> Void
 
     func makeUIViewController(context: Context) -> Probe { Probe() }
-    func updateUIViewController(_ vc: Probe, context: Context) { (vc.armed, vc.attempt) = (armed, attempt)
+    func updateUIViewController(_ vc: Probe, context: Context) { (vc.armed, vc.reach, vc.attempt) = (armed, reach, attempt)
         DispatchQueue.main.async { vc.hook() }
     }
 
     final class Probe: UIViewController, UIGestureRecognizerDelegate {
         var armed = false
+        var reach: CGFloat = 100
         var attempt: () -> Void = {}
         private var start = CGPoint.zero
         private weak var hooked: UIView?
@@ -673,7 +676,7 @@ private struct DismissGuard: UIViewControllerRepresentable {
                 start = g.location(in: container)
                 start.y -= (parent?.view ?? view).convert(CGPoint.zero, to: nil).y  // from the sheet's top edge
             case .ended:
-                if armed, start.y < 100, g.translation(in: container).y > 60 { attempt() }
+                if armed, start.y < reach, g.translation(in: container).y > 60 { attempt() }
             default: break
             }
         }

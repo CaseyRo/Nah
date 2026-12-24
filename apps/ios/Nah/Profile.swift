@@ -24,6 +24,11 @@ nonisolated func suggestedPronouns(for gender: Answer?) -> Answer? {
     }
 }
 
+extension String {
+    /// Trimmed and cut at the limit: a fast typist can get past the field's own stop.
+    nonisolated func taken(_ limit: Int) -> String { String(trimmed.prefix(limit)).trimmed }
+}
+
 nonisolated enum ProfileLimit {
     static let name = 50, ownWords = 40, words = 2000
     static let face: CGFloat = 600, header: CGFloat = 2000
@@ -62,6 +67,33 @@ nonisolated struct Profile: Codable, Equatable {
     mutating func suggestPronouns() {
         if !ownPronouns { pronouns = suggestedPronouns(for: gender) }
     }
+
+    /// What going back from a question in Edit keeps: a valid answer, else the one before.
+    func settled(from before: Profile) -> Profile {
+        var p = self
+        let typed = name.taken(ProfileLimit.name)
+        p.name = typed.isEmpty ? before.name : typed
+        for answer in [\Profile.gender, \.pronouns, \.orientation] {
+            if p[keyPath: answer]?.isGiven == false { p[keyPath: answer] = before[keyPath: answer] }
+            else if case .own(let words) = p[keyPath: answer] { p[keyPath: answer] = .own(words.taken(ProfileLimit.ownWords)) }
+        }
+        return p
+    }
+}
+
+extension Profile {
+    /// Without a first run, you as the mock has you.
+    init(_ me: Person) {
+        self.init(step: .done, name: me.ownName, gender: me.gender.map(Answer.chosen), pronouns: me.pronouns.map(Answer.chosen),
+                  orientation: me.orientation.map(Answer.chosen), face: me.face.flatMap { UIImage(named: $0) }, header: me.header.flatMap { UIImage(named: $0) })
+    }
+
+    /// The first run once more: your answers in place, the real question empty.
+    var again: Profile {
+        var p = self
+        (p.step, p.words, p.at) = (.invited, "", nil)
+        return p
+    }
 }
 
 /// An installation is new when its data is about as old as the app's bundle. An update brings a new bundle to old data.
@@ -91,6 +123,8 @@ nonisolated struct ProfileStore {
     var folder = URL.applicationSupportDirectory.appending(path: "profile", directoryHint: .isDirectory)
     private var json: URL { folder.appending(path: "profile.json") }
     var exists: Bool { FileManager.default.fileExists(atPath: json.path) }
+    /// There, but not to be read: the phone is still locked.
+    var unreadable: Bool { exists && (try? Data(contentsOf: json)) == nil }
 
     func load() -> Profile? {
         guard let data = try? Data(contentsOf: json), var profile = try? JSONDecoder().decode(Profile.self, from: data) else { return nil }
@@ -122,6 +156,17 @@ nonisolated struct ProfileStore {
         try? data.write(to: url, options: [.atomic, .completeFileProtection])
     }
 
+    /// The first run gone through again, beside your profile, which stays as it is until you arrive.
+    // shortcut: goes with the prototype, as "See the first run again" does.
+    var again: ProfileStore { ProfileStore(folder: folder.appending(path: "again", directoryHint: .isDirectory)) }
+
+    /// `profile` is you now, and a run begun again is over.
+    func replace(with profile: Profile) {
+        save(profile)
+        savePictures(profile)
+        try? FileManager.default.removeItem(at: again.folder)
+    }
+
     /// At launch: your profile once the first run is done, or the first run still to be gone through.
     /// DEBUG builds do either only with `-firstRun YES`, so that no test, still or recording meets it by accident.
     func launch() -> (profile: Profile?, firstRun: Profile?) {
@@ -133,13 +178,18 @@ nonisolated struct ProfileStore {
             var demo = Profile(step: step, name: "Kim", gender: .chosen("Non-binary"), pronouns: .chosen("they/them"), orientation: .declined,
                                words: "That I start the new job on Monday, and I'm scared and happy.", at: .now)
             demo.face = defaults.string(forKey: "demoFace").flatMap { UIImage(named: $0) }
+            demo.header = defaults.string(forKey: "demoHeader").flatMap { UIImage(named: $0) }
             save(demo)
             savePictures(demo)
         }
         #endif
         if exists {
             guard var saved = load() else { return (nil, nil) }  // unreadable: nothing is overwritten
-            if saved.step == .done { return (saved, nil) }
+            if saved.step == .done {
+                var run = again.load()
+                if let step = run?.step { run?.step = step.resumed }
+                return (saved, run)
+            }
             saved.step = saved.step.resumed
             return (nil, saved)
         }
@@ -160,24 +210,30 @@ extension Circle {
     /// `arriving`: you have only just come, so your older mocked moments are not there.
     func with(_ profile: Profile, arriving new: Bool = false) -> Circle {
         var you = me
-        (you.called, you.said, you.picture, you.cover, you.face, you.header) = (profile.name.trimmed, profile.words, profile.face, profile.header, nil, nil)
+        (you.called, you.said, you.picture, you.cover, you.face, you.header) = (profile.name.trimmed, profile.words.isEmpty ? nil : profile.words, profile.face, profile.header, nil, nil)
         (you.gender, you.pronouns, you.orientation) = (profile.gender?.shown, profile.pronouns?.shown, profile.orientation?.shown)
-        func yours(_ m: Moment) -> Moment {
-            var m = m
-            if m.by == me { m.by = you }
-            m.reactions = m.reactions.map { ($0.0 == me ? you : $0.0, $0.1) }
-            return m
-        }
-        let dropped = Set((moments + earlier).filter { $0.by == me }.sorted { $0.at > $1.at }.map(\.id).suffix(new ? .max : 1))
-        func kept(_ all: [Moment]) -> [Moment] { all.filter { !dropped.contains($0.id) }.map(yours) }
+        // Applied again, as after Edit, your first moment is there already.
+        let insert = profile.at != nil && (new || !(moments + earlier).contains { $0.id == Moment.firstID })
+        let mine = (moments + earlier).filter { $0.by == me }.sorted { $0.at > $1.at }.map(\.id)
+        let dropped = Set(insert ? mine.suffix(new ? .max : 1) : [])
+        var next = Circle(me: you, people: people.map { $0 == me ? you : $0 }, moments: [], arriving: nil, earlier: [], gone: gone)
+        func kept(_ all: [Moment]) -> [Moment] { all.filter { !dropped.contains($0.id) }.map(next.yours) }
         var feed = kept(moments), past = kept(earlier)
-        if let at = profile.at {
+        if insert, let at = profile.at {
             let first = Moment(id: Moment.firstID, by: you, at: at, body: .text(title: nil, profile.words))
             if at >= feed.last?.at ?? .distantPast { feed = (feed + [first]).sorted { $0.at > $1.at } }
             else { past = (past + [first]).sorted { $0.at > $1.at } }
         }
-        return Circle(me: you, people: people.map { $0 == me ? you : $0 }, moments: feed, arriving: arriving.map(yours), earlier: past,
-                      gone: gone, others: others.map(yours))
+        next = Circle(me: you, people: next.people, moments: feed, arriving: arriving.map(next.yours), earlier: past, gone: gone, others: others.map(next.yours))
+        return next
+    }
+
+    /// `m` with you as you are now, as its poster and among its reactions.
+    func yours(_ m: Moment) -> Moment {
+        var m = m
+        if m.by.id == me.id { m.by = me }
+        m.reactions = m.reactions.map { ($0.0.id == me.id ? me : $0.0, $0.1) }
+        return m
     }
 
     /// The arrival when nobody has posted: only your moment, and the line that says so.
